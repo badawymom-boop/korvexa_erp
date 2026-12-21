@@ -170,46 +170,60 @@
       </div>
     </div>
   </section>
-
-  <section class="section" id="pricing">
-    <h2 class="section-title">باقات تناسب حجم أعمالك</h2>
-    <p class="section-sub">ابدأ تجربتك المجانية الآن بدون الحاجة لبطاقة بنكية</p>
-    <div class="grid">
+<section class="section" id="pricing">
+    <h2 class="section-title">باقات مرنة تكبر مع حجم أعمالك</h2>
+    <p class="section-sub">ادفع فقط على قدر احتياجك — ابدأ مجاناً لمدة 14 يوماً</p>
+    
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); max-width: 900px; margin: 0 auto;">
+      
+      <!-- الباقة التجريبية -->
       <div class="card pricing-card">
         <h3>الباقة التجريبية</h3>
         <div class="price">0 ج.م <span>/ 14 يوم</span></div>
         <ul class="features-list">
           <li>كامل مميزات النظام بدون قيود</li>
           <li>مزامنة سحابية فورية</li>
+          <li>حساب مدير + مستخدم واحد للتجربة</li>
           <li>دعم فني للبدء السريع</li>
         </ul>
         <a href="portal.html" class="btn btn-outline" style="width:100%">ابدأ التجربة المجانية</a>
       </div>
 
-      <div class="card pricing-card popular">
-        <div class="popular-tag">الأكثر طلباً</div>
-        <h3>باقة الأعمال (Pro)</h3>
-        <div class="price">500 ج.م <span>/ شهرياً</span></div>
+      <!-- الباقة المرنة (المدير + مستخدمين إضافيين) -->
+      <div class="card pricing-card popular" style="border: 2px solid #2563eb;">
+        <div class="popular-tag">الأكثر مرونة وتوفيراً</div>
+        <h3>باقة الأعمال (حسب الاستخدام)</h3>
+        
+        <!-- السعر الإجمالي المتغير -->
+        <div class="price" id="totalPriceDisplay">300 ج.م <span>/ شهرياً</span></div>
+        <div id="priceBreakdown" style="font-size: 0.85rem; color: #16a34a; font-weight: bold; margin-bottom: 15px;">
+          يشمل حساب المدير الأساسي (1 مستخدم)
+        </div>
+
+        <!-- حاسبة المستخدمين الإضافيين -->
+        <div style="background: rgba(37, 99, 235, 0.08); padding: 12px; border-radius: 10px; margin-bottom: 15px; text-align: center;">
+          <label style="display: block; font-size: 0.9rem; font-weight: bold; margin-bottom: 8px;">
+            كم مستخدم إضافي تحتاج؟ (كاشير / محاسب)
+          </label>
+          <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
+            <button type="button" onclick="changeUsers(-1)" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 1.2rem; font-weight: bold; cursor: pointer;">-</button>
+            <span id="extraUsersCount" style="font-size: 1.3rem; font-weight: bold; min-width: 30px;">0</span>
+            <button type="button" onclick="changeUsers(1)" style="width: 36px; height: 36px; border-radius: 8px; border: none; background: #2563eb; color: #fff; font-size: 1.2rem; font-weight: bold; cursor: pointer;">+</button>
+          </div>
+          <div style="font-size: 0.8rem; color: #64748b; margin-top: 6px;">
+            سعر المدير: <b id="lblAdminPrice">300</b> ج.م | كل مستخدم إضافي: <b id="lblExtraPrice">50</b> ج.م
+          </div>
+        </div>
+
         <ul class="features-list">
           <li>فواتير ومنتجات غير محدودة</li>
-          <li>تعدد المستخدمين والصلاحيات</li>
-          <li>نسخ احتياطي سحابي تلقائي</li>
+          <li>صلاحيات مخصصة لكل موظف (كاشير، مخزن، حسابات)</li>
+          <li>نسخ احتياطي ومزامنة سحابية لحظية</li>
           <li>تقارير أرباح ومبيعات متقدمة</li>
         </ul>
-        <a href="portal.html" class="btn btn-primary" style="width:100%">اشترك الآن</a>
+        <a id="subscribeBtn" href="portal.html?users=1" class="btn btn-primary" style="width:100%">اشترك الآن (1 مستخدم)</a>
       </div>
 
-      <div class="card pricing-card">
-        <h3>باقة الشركات والفروع</h3>
-        <div class="price">750 ج.م <span>/ شهرياً</span></div>
-        <ul class="features-list">
-          <li>إدارة فروع ومخازن متعددة</li>
-          <li>ربط مباشر بين الكاشير والإدارة</li>
-          <li>تخصيص الفواتير والهوية</li>
-          <li>أولوية الدعم الفني المباشر</li>
-        </ul>
-        <a href="portal.html" class="btn btn-outline" style="width:100%">تواصل معنا</a>
-      </div>
     </div>
   </section>
 
@@ -217,5 +231,44 @@
     جميع الحقوق محفوظة © 2026 منصة <b>Korvexa Cloud</b> لإدارة الأعمال السحابية
   </footer>
 
+  <!-- كود التحكم في الأسعار والحاسبة -->
+  <script>
+    // ==========================================
+    // عدّل أسعارك من هنا فقط في أي وقت:
+    const ADMIN_BASE_PRICE = 300;  // سعر اشتراك المدير الأساسي (ج.م)
+    const EXTRA_USER_PRICE = 50;   // سعر كل مستخدم إضافي (ج.م)
+    // ==========================================
+
+    let extraUsers = 0;
+
+    // عرض الأسعار الأساسية عند فتح الصفحة
+    document.getElementById('lblAdminPrice').textContent = ADMIN_BASE_PRICE;
+    document.getElementById('lblExtraPrice').textContent = EXTRA_USER_PRICE;
+    updatePricingUI();
+
+    function changeUsers(delta) {
+      extraUsers = Math.max(0, extraUsers + delta); // لا يقل عن 0
+      updatePricingUI();
+    }
+
+    function updatePricingUI() {
+      const totalUsers = 1 + extraUsers; // 1 مدير + الإضافيين
+      const totalPrice = ADMIN_BASE_PRICE + (extraUsers * EXTRA_USER_PRICE);
+
+      document.getElementById('extraUsersCount').textContent = extraUsers;
+      document.getElementById('totalPriceDisplay').innerHTML = `${totalPrice} ج.م <span>/ شهرياً</span>`;
+      
+      if (extraUsers === 0) {
+        document.getElementById('priceBreakdown').textContent = `يشمل حساب المدير الأساسي فقط (1 مستخدم)`;
+      } else {
+        document.getElementById('priceBreakdown').textContent = `${ADMIN_BASE_PRICE} ج.م مدير + (${extraUsers} × ${EXTRA_USER_PRICE} ج.م مستخدم إضافي)`;
+      }
+
+      // تحديث رابط الاشتراك بعدد المستخدمين المطلوبين
+      const btn = document.getElementById('subscribeBtn');
+      btn.href = `portal.html?users=${totalUsers}`;
+      btn.textContent = `اشترك الآن (${totalUsers} ${totalUsers === 1 ? 'مستخدم' : 'مستخدمين'})`;
+    }
+  </script>
 </body>
 </html>

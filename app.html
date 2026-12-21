@@ -12626,13 +12626,12 @@ function wireReporter(){
   };
 }
 wireReporter();
-
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW Error:', err));
-    });
-  }
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW Error:', err));
+  });
+}
 </script>
 </body>
 </html>
+

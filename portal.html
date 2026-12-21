@@ -106,13 +106,20 @@
       status.innerText = '❌ تعذر تحميل بيانات المتجر: ' + (profErr?.message || '');
       return;
     }
-
     // حفظ بيانات الجلسة والشركة تلقائياً لكي يقرأها برنامج Korvexa
     localStorage.setItem('korvexa_org_id', profile.organization_id);
     localStorage.setItem('korvexa_token', session.access_token);
-
+    // التحقق من حالة وتاريخ انتهاء اشتراك المتجر
+    const { data: orgData } = await sb
+      .from('organizations')
+      .select('name, plan, expires_at')
+      .eq('id', profile.organization_id)
+      .single();
+    if (orgData && orgData.expires_at && new Date(orgData.expires_at) < new Date()) {
+      status.innerHTML = '⛔ <b>انتهت فترة اشتراك متجرك (' + orgData.name + ').</b><br>يرجى التواصل مع الإدارة لتجديد الباقة.';
+      return;
+    }
        status.innerText = '☁️ جاري مزامنة بيانات متجرك من السحابة...';
-
     // سحب أحدث نسخة من بيانات المتجر من السحابة تلقائياً
     let kxData = {};
     const { data: docRow } = await sb

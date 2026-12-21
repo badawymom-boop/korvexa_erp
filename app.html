@@ -5022,8 +5022,12 @@ $('btnUserSave').onclick=async()=>{
     if(pw){u.passHash=await pwHash(pw);delete u.pass}
     if(session&&session.id===u.id){session=u;applyRole()}
     toast('تم تعديل المستخدم');
-  }else{
+   }else{
     if(!pw)return toast('اكتب كلمة سر للمستخدم الجديد','err');
+    await fetchOrgLimits(); // تحديث الحد الأقصى من السحابة قبل الإضافة
+    if (db.users.length >= ORG_MAX_USERS) {
+      return toast(`باقتك الحالية تسمح بـ (${ORG_MAX_USERS}) مستخدم فقط. يرجى ترقية الباقة لإضافة مستخدمين إضافيين`, 'err');
+    }
     db.users.push({id:uid(),name,username:un,role,active,passHash:await pwHash(pw),branchId,maxDisc,canReports,approve,perms});
     toast('تم إضافة المستخدم');
   }

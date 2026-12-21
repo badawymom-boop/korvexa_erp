@@ -1,0 +1,17 @@
+{
+  "name": "Korvexa Cloud ERP",
+  "short_name": "Korvexa",
+  "description": "منصة إدارة الأعمال ونقاط البيع السحابية",
+  "start_url": "./app.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#2563eb",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

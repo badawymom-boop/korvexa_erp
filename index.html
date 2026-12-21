@@ -5050,6 +5050,10 @@ function delUser(id){
 }
 
 /* ================= المزامنة السحابية (Supabase) ================= */
+  // 1. حماية الصفحة: إذا لم يكن المستخدم مسجلاً من البوابة، حوّله لـ portal.html
+if (!localStorage.getItem('korvexa_org_id') || !localStorage.getItem('korvexa_token')) {
+  window.location.href = 'portal.html';
+}
 const SYNC_DOC = localStorage.getItem('korvexa_org_id') || 'korvexa_main';
 let syncingNow=false,syncTimer=null;
 function syncHeaders(){const t=localStorage.getItem('korvexa_token')||db.sync.key;return{apikey:db.sync.key,Authorization:'Bearer '+t,'Content-Type':'application/json'}}

@@ -3663,10 +3663,8 @@ setInterval(()=>{
 },20000);
 $('btnLogout').onclick=()=>{
   sessionStorage.removeItem('kx_session');
-  localStorage.removeItem('korvexa_org_id');
-  localStorage.removeItem('korvexa_token');
-  localStorage.removeItem('korvexa_refresh_token');
-  window.location.href='portal.html';
+  sessionStorage.setItem('kx_switched', '1');
+  initLogin();
 };
 // تلميح الحساب الافتراضي يظهر فقط لو لسه موجود كما هو
 (function(){

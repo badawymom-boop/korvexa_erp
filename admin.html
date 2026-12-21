@@ -4,46 +4,50 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Korvexa Super Admin — لوحة إدارة المنصة</title>
-  <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <script src="https://unpkg.com"></script>
   <style>
-    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    * { box-sizing: border-box; font-family: 'Cairo', Tahoma, sans-serif; }
     body { background: #0b1120; color: #f8fafc; margin: 0; padding: 20px; }
-    .container { max-width: 1100px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 20px 25px; border-radius: 14px; border: 1px solid #334155; margin-bottom: 24px; flex-wrap: wrap; gap: 15px; }
+    .container { max-width: 1150px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 20px 25px; border-radius: 16px; border: 1px solid #334155; margin-bottom: 24px; flex-wrap: wrap; gap: 15px; }
     .header h1 { margin: 0; font-size: 1.4rem; color: #38bdf8; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .stat-card { background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; }
+    .stat-card { background: #1e293b; padding: 20px; border-radius: 14px; border: 1px solid #334155; }
     .stat-card .title { color: #94a3b8; font-size: 0.85rem; margin-bottom: 8px; }
-    .stat-card .val { font-size: 1.6rem; font-weight: bold; color: #10b981; }
-    .table-wrap { background: #1e293b; border-radius: 14px; border: 1px solid #334155; overflow-x: auto; }
+    .stat-card .val { font-size: 1.6rem; font-weight: 800; color: #10b981; }
+    .table-wrap { background: #1e293b; border-radius: 16px; border: 1px solid #334155; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; text-align: right; }
     th, td { padding: 14px 16px; border-bottom: 1px solid #334155; font-size: 0.9rem; }
-    th { background: #0f172a; color: #94a3b8; font-weight: bold; }
+    th { background: #0f172a; color: #94a3b8; font-weight: 700; }
     tr:hover { background: rgba(56, 189, 248, 0.04); }
-    input[type="number"], select { background: #0f172a; color: #fff; border: 1px solid #475569; padding: 6px 10px; border-radius: 6px; width: 85px; font-size: 0.9rem; }
-    select { width: 110px; }
-    .btn { padding: 7px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85rem; transition: 0.2s; }
+    input[type="number"], select { background: #0f172a; color: #fff; border: 1px solid #475569; padding: 6px 10px; border-radius: 8px; width: 85px; font-size: 0.9rem; }
+    select { width: 120px; }
+    .btn { padding: 7px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.85rem; transition: 0.2s; }
     .btn-save { background: #10b981; color: #fff; }
     .btn-save:hover { background: #059669; }
-    .btn-renew { background: #3b82f6; color: #fff; margin-right: 4px; }
-    .btn-renew:hover { background: #2563eb; }
-    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: bold; }
+    .btn-renew { background: #2563eb; color: #fff; margin-right: 4px; }
+    .btn-renew:hover { background: #1d4ed8; }
+    .btn-logout { background: #ef4444; color: #fff; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
     .badge-active { background: rgba(16, 185, 129, 0.15); color: #34d399; }
     .badge-expired { background: rgba(239, 68, 68, 0.15); color: #f87171; }
-    #loginGate { position: fixed; inset: 0; background: #0b1120; display: flex; justify-content: center; align-items: center; z-index: 999; }
-    .gate-box { background: #1e293b; padding: 30px; border-radius: 14px; border: 1px solid #334155; width: 90%; max-width: 360px; text-align: center; }
-    .gate-box input { width: 100%; padding: 12px; margin: 15px 0; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; text-align: center; font-size: 1rem; }
+    #loginGate { position: fixed; inset: 0; background: radial-gradient(circle at top right, #1e293b, #0b1120 75%); display: flex; justify-content: center; align-items: center; z-index: 999; }
+    .gate-box { background: #1e293b; padding: 32px; border-radius: 18px; border: 1px solid #334155; width: 90%; max-width: 380px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.5); }
+    .gate-box input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.95rem; }
   </style>
 </head>
 <body>
 
-<!-- بوابة حماية لوحة المشرف العام -->
+<!-- بوابة تسجيل الدخول الآمنة للمشرف العام -->
 <div id="loginGate">
   <div class="gate-box">
-    <h2 style="color:#38bdf8;margin-top:0;">🛡️ إدارة منصة Korvexa</h2>
-    <p style="color:#94a3b8;font-size:0.85rem;">أدخل كلمة مرور المشرف العام للمتابعة</p>
-    <input type="password" id="adminPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkGate()">
-    <button class="btn btn-save" style="width:100%;padding:12px;" onclick="checkGate()">دخول</button>
+    <h2 style="color:#38bdf8;margin:0 0 6px;">🛡️ إدارة منصة Korvexa</h2>
+    <p style="color:#94a3b8;font-size:0.85rem;margin-bottom:18px;">سجّل الدخول ببريد المشرف العام المعتمد</p>
+    <input type="email" id="adminEmail" placeholder="البريد الإلكتروني (mm@logoshop.com)">
+    <input type="password" id="adminPass" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')loginSuperAdmin()">
+    <button class="btn btn-renew" style="width:100%;padding:12px;margin-top:10px;font-size:1rem;" onclick="loginSuperAdmin()">🔐 تسجيل الدخول الآمن</button>
+    <div id="gateErr" style="color:#f87171;font-size:0.85rem;margin-top:12px;"></div>
   </div>
 </div>
 
@@ -51,12 +55,14 @@
   <div class="header">
     <div>
       <h1>👑 Korvexa Super Admin</h1>
-      <span style="color:#94a3b8;font-size:0.85rem;">التحكم المركزي في المتاجر، الباقات، وعدد المستخدمين</span>
+      <span style="color:#94a3b8;font-size:0.85rem;">لوحة التحكم المركزية الآمنة في المتاجر والاشتراكات</span>
     </div>
-    <button class="btn btn-renew" onclick="loadOrgs()">🔄 تحديث البيانات</button>
+    <div>
+      <button class="btn btn-renew" onclick="loadOrgs()">🔄 تحديث</button>
+      <button class="btn btn-logout" onclick="logoutAdmin()">🚪 خروج</button>
+    </div>
   </div>
 
-  <!-- بطاقات الإحصائيات -->
   <div class="stats">
     <div class="stat-card">
       <div class="title">إجمالي المتاجر المسجلة</div>
@@ -76,7 +82,6 @@
     </div>
   </div>
 
-  <!-- جدول المتاجر -->
   <div class="table-wrap">
     <table>
       <thead>
@@ -99,29 +104,36 @@
 </div>
 
 <script>
-  // =========================================================
-  // كلمة المرور السرية لدخولك لهذه الصفحة (غيّرها كما تحب):
-  const MASTER_ADMIN_PASSWORD = 'admin2026';
-  // =========================================================
-
-  const SUPABASE_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
+  const SUPABASE_URL = 'https://supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  if (sessionStorage.getItem('kx_super_admin') === '1') {
+  // التحقق من وجود جلسة مشرف نشطة عند فتح الصفحة
+  sb.auth.getSession().then(({ data: { session } }) => {
+    if (session) {
+      document.getElementById('loginGate').style.display = 'none';
+      loadOrgs();
+    }
+  });
+
+  async function loginSuperAdmin() {
+    const email = document.getElementById('adminEmail').value.trim();
+    const password = document.getElementById('adminPass').value;
+    const errBox = document.getElementById('gateErr');
+    errBox.textContent = '⏳ جاري التحقق من الصلاحيات...';
+
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      errBox.textContent = '❌ ' + error.message;
+      return;
+    }
     document.getElementById('loginGate').style.display = 'none';
     loadOrgs();
   }
 
-  function checkGate() {
-    const val = document.getElementById('adminPass').value;
-    if (val === MASTER_ADMIN_PASSWORD) {
-      sessionStorage.setItem('kx_super_admin', '1');
-      document.getElementById('loginGate').style.display = 'none';
-      loadOrgs();
-    } else {
-      alert('❌ كلمة المرور غير صحيحة');
-    }
+  async function logoutAdmin() {
+    await sb.auth.signOut();
+    location.reload();
   }
 
   async function loadOrgs() {
@@ -138,9 +150,7 @@
     const tbody = document.getElementById('orgsBody');
     tbody.innerHTML = '';
 
-    let proCount = 0;
-    let totalUsers = 0;
-    let totalRevenue = 0;
+    let proCount = 0, totalUsers = 0, totalRevenue = 0;
 
     data.forEach(org => {
       const maxU = Number(org.max_users || 1);
@@ -174,9 +184,7 @@
         <td><input type="number" id="base_${org.id}" value="${baseP}" step="50"></td>
         <td><input type="number" id="extra_${org.id}" value="${extraP}" step="50"></td>
         <td><b style="color:#10b981;">${monthlyTotal} ج.م</b></td>
-        <td>
-          <span class="badge ${isExpired ? 'badge-expired' : 'badge-active'}">${expStr}</span>
-        </td>
+        <td><span class="badge ${isExpired ? 'badge-expired' : 'badge-active'}">${expStr}</span></td>
         <td>
           <button class="btn btn-save" onclick="saveOrg('${org.id}')">💾 حفظ</button>
           <button class="btn btn-renew" onclick="renew30Days('${org.id}')">+30 يوم</button>
@@ -202,12 +210,8 @@
       .update({ plan, max_users, base_price, extra_user_price })
       .eq('id', id);
 
-    if (error) {
-      alert('❌ فشل الحفظ: ' + error.message);
-    } else {
-      alert('✅ تم تحديث بيانات المتجر والباقة بنجاح!');
-      loadOrgs();
-    }
+    if (error) alert('❌ فشل الحفظ (تأكد من صلاحية بريد المشرف): ' + error.message);
+    else { alert('✅ تم التحديث بنجاح!'); loadOrgs(); }
   }
 
   async function renew30Days(id) {
@@ -219,12 +223,8 @@
       .update({ plan: 'pro', expires_at: nextMonth.toISOString() })
       .eq('id', id);
 
-    if (error) {
-      alert('❌ فشل التجديد: ' + error.message);
-    } else {
-      alert('✅ تم تفعيل باقة Pro وتجديد الاشتراك لمدة 30 يوماً!');
-      loadOrgs();
-    }
+    if (error) alert('❌ فشل التجديد: ' + error.message);
+    else { alert('✅ تم تفعيل باقة Pro لمدة 30 يوماً!'); loadOrgs(); }
   }
 </script>
 </body>

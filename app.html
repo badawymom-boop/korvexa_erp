@@ -5056,6 +5056,21 @@ if (!localStorage.getItem('korvexa_org_id') || !localStorage.getItem('korvexa_to
   window.location.href = 'portal.html';
 }
 const SYNC_DOC = localStorage.getItem('korvexa_org_id') || 'korvexa_main';
+  let ORG_MAX_USERS = 1; // الحد الافتراضي (المدير فقط)
+async function fetchOrgLimits() {
+  const orgId = localStorage.getItem('korvexa_org_id');
+  if (!orgId || !db.sync || !db.sync.url) return;
+  try {
+    const res = await fetch(`${db.sync.url}/rest/v1/organizations?id=eq.${orgId}&select=max_users`, {
+      headers: syncHeaders()
+    });
+    const rows = await res.json();
+    if (rows && rows[0] && rows[0].max_users) {
+      ORG_MAX_USERS = Number(rows[0].max_users);
+    }
+  } catch (e) { console.error('خطأ في جلب حدود الباقة:', e); }
+}
+setTimeout(fetchOrgLimits, 1500);
 let syncingNow=false,syncTimer=null;
 function syncHeaders(){const t=localStorage.getItem('korvexa_token')||db.sync.key;return{apikey:db.sync.key,Authorization:'Bearer '+t,'Content-Type':'application/json'}}
 

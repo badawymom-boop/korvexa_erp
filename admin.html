@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Korvexa Super Admin — لوحة إدارة المنصة</title>
+  <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body { background: #0b1120; color: #f8fafc; margin: 0; padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 20px 25px; border-radius: 14px; border: 1px solid #334155; margin-bottom: 24px; flex-wrap: wrap; gap: 15px; }
+    .header h1 { margin: 0; font-size: 1.4rem; color: #38bdf8; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; }
+    .stat-card .title { color: #94a3b8; font-size: 0.85rem; margin-bottom: 8px; }
+    .stat-card .val { font-size: 1.6rem; font-weight: bold; color: #10b981; }
+    .table-wrap { background: #1e293b; border-radius: 14px; border: 1px solid #334155; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: right; }
+    th, td { padding: 14px 16px; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+    th { background: #0f172a; color: #94a3b8; font-weight: bold; }
+    tr:hover { background: rgba(56, 189, 248, 0.04); }
+    input[type="number"], select { background: #0f172a; color: #fff; border: 1px solid #475569; padding: 6px 10px; border-radius: 6px; width: 85px; font-size: 0.9rem; }
+    select { width: 110px; }
+    .btn { padding: 7px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85rem; transition: 0.2s; }
+    .btn-save { background: #10b981; color: #fff; }
+    .btn-save:hover { background: #059669; }
+    .btn-renew { background: #3b82f6; color: #fff; margin-right: 4px; }
+    .btn-renew:hover { background: #2563eb; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: bold; }
+    .badge-active { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+    .badge-expired { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    #loginGate { position: fixed; inset: 0; background: #0b1120; display: flex; justify-content: center; align-items: center; z-index: 999; }
+    .gate-box { background: #1e293b; padding: 30px; border-radius: 14px; border: 1px solid #334155; width: 90%; max-width: 360px; text-align: center; }
+    .gate-box input { width: 100%; padding: 12px; margin: 15px 0; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; text-align: center; font-size: 1rem; }
+  </style>
+</head>
+<body>
+
+<!-- بوابة حماية لوحة المشرف العام -->
+<div id="loginGate">
+  <div class="gate-box">
+    <h2 style="color:#38bdf8;margin-top:0;">🛡️ إدارة منصة Korvexa</h2>
+    <p style="color:#94a3b8;font-size:0.85rem;">أدخل كلمة مرور المشرف العام للمتابعة</p>
+    <input type="password" id="adminPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkGate()">
+    <button class="btn btn-save" style="width:100%;padding:12px;" onclick="checkGate()">دخول</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>👑 Korvexa Super Admin</h1>
+      <span style="color:#94a3b8;font-size:0.85rem;">التحكم المركزي في المتاجر، الباقات، وعدد المستخدمين</span>
+    </div>
+    <button class="btn btn-renew" onclick="loadOrgs()">🔄 تحديث البيانات</button>
+  </div>
+
+  <!-- بطاقات الإحصائيات -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="title">إجمالي المتاجر المسجلة</div>
+      <div class="val" id="statTotalOrgs">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="title">الاشتراكات المدفوعة (Pro)</div>
+      <div class="val" id="statProOrgs" style="color:#38bdf8;">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="title">إجمالي المستخدمين المفعلين</div>
+      <div class="val" id="statTotalUsers" style="color:#fbbf24;">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="title">الإيراد الشهري المتوقع (Pro)</div>
+      <div class="val" id="statRevenue">0 ج.م</div>
+    </div>
+  </div>
+
+  <!-- جدول المتاجر -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>اسم المتجر</th>
+          <th>الباقة</th>
+          <th>الحد الأقصى للمستخدمين</th>
+          <th>سعر المدير (ج.م)</th>
+          <th>سعر الإضافي (ج.م)</th>
+          <th>الإجمالي الشهري</th>
+          <th>تاريخ الانتهاء</th>
+          <th>إجراءات سريعة</th>
+        </tr>
+      </thead>
+      <tbody id="orgsBody">
+        <tr><td colspan="8" style="text-align:center;padding:30px;color:#94a3b8;">⏳ جاري تحميل المتاجر...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  // =========================================================
+  // كلمة المرور السرية لدخولك لهذه الصفحة (غيّرها كما تحب):
+  const MASTER_ADMIN_PASSWORD = 'admin2026';
+  // =========================================================
+
+  const SUPABASE_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  if (sessionStorage.getItem('kx_super_admin') === '1') {
+    document.getElementById('loginGate').style.display = 'none';
+    loadOrgs();
+  }
+
+  function checkGate() {
+    const val = document.getElementById('adminPass').value;
+    if (val === MASTER_ADMIN_PASSWORD) {
+      sessionStorage.setItem('kx_super_admin', '1');
+      document.getElementById('loginGate').style.display = 'none';
+      loadOrgs();
+    } else {
+      alert('❌ كلمة المرور غير صحيحة');
+    }
+  }
+
+  async function loadOrgs() {
+    const { data, error } = await sb
+      .from('organizations')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      alert('خطأ في جلب البيانات: ' + error.message);
+      return;
+    }
+
+    const tbody = document.getElementById('orgsBody');
+    tbody.innerHTML = '';
+
+    let proCount = 0;
+    let totalUsers = 0;
+    let totalRevenue = 0;
+
+    data.forEach(org => {
+      const maxU = Number(org.max_users || 1);
+      const baseP = Number(org.base_price || 500);
+      const extraP = Number(org.extra_user_price || 200);
+      const monthlyTotal = baseP + (Math.max(0, maxU - 1) * extraP);
+
+      totalUsers += maxU;
+      if (org.plan === 'pro') {
+        proCount++;
+        totalRevenue += monthlyTotal;
+      }
+
+      const expDate = org.expires_at ? new Date(org.expires_at) : null;
+      const isExpired = expDate && expDate < new Date();
+      const expStr = expDate ? expDate.toLocaleDateString('ar-EG') : 'غير محدد';
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>
+          <b>${org.name || 'بدون اسم'}</b><br>
+          <span style="font-size:0.75rem;color:#64748b;">${org.id.slice(0, 8)}...</span>
+        </td>
+        <td>
+          <select id="plan_${org.id}">
+            <option value="trial" ${org.plan === 'trial' ? 'selected' : ''}>تجريبي (Trial)</option>
+            <option value="pro" ${org.plan === 'pro' ? 'selected' : ''}>مدفوع (Pro)</option>
+          </select>
+        </td>
+        <td><input type="number" id="users_${org.id}" value="${maxU}" min="1"></td>
+        <td><input type="number" id="base_${org.id}" value="${baseP}" step="50"></td>
+        <td><input type="number" id="extra_${org.id}" value="${extraP}" step="50"></td>
+        <td><b style="color:#10b981;">${monthlyTotal} ج.م</b></td>
+        <td>
+          <span class="badge ${isExpired ? 'badge-expired' : 'badge-active'}">${expStr}</span>
+        </td>
+        <td>
+          <button class="btn btn-save" onclick="saveOrg('${org.id}')">💾 حفظ</button>
+          <button class="btn btn-renew" onclick="renew30Days('${org.id}')">+30 يوم</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('statTotalOrgs').textContent = data.length;
+    document.getElementById('statProOrgs').textContent = proCount;
+    document.getElementById('statTotalUsers').textContent = totalUsers;
+    document.getElementById('statRevenue').textContent = totalRevenue + ' ج.م';
+  }
+
+  async function saveOrg(id) {
+    const plan = document.getElementById(`plan_${id}`).value;
+    const max_users = Number(document.getElementById(`users_${id}`).value);
+    const base_price = Number(document.getElementById(`base_${id}`).value);
+    const extra_user_price = Number(document.getElementById(`extra_${id}`).value);
+
+    const { error } = await sb
+      .from('organizations')
+      .update({ plan, max_users, base_price, extra_user_price })
+      .eq('id', id);
+
+    if (error) {
+      alert('❌ فشل الحفظ: ' + error.message);
+    } else {
+      alert('✅ تم تحديث بيانات المتجر والباقة بنجاح!');
+      loadOrgs();
+    }
+  }
+
+  async function renew30Days(id) {
+    const nextMonth = new Date();
+    nextMonth.setDate(nextMonth.getDate() + 30);
+
+    const { error } = await sb
+      .from('organizations')
+      .update({ plan: 'pro', expires_at: nextMonth.toISOString() })
+      .eq('id', id);
+
+    if (error) {
+      alert('❌ فشل التجديد: ' + error.message);
+    } else {
+      alert('✅ تم تفعيل باقة Pro وتجديد الاشتراك لمدة 30 يوماً!');
+      loadOrgs();
+    }
+  }
+</script>
+</body>
+</html>

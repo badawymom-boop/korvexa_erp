@@ -3585,6 +3585,10 @@ async function pwHash2(s,salt){
 }
 let DEF_HASH='';
 pwHash('admin123').then(h=>{DEF_HASH=h;
+  if(!Array.isArray(db.users) || db.users.length===0){
+    db.users = [{id:'u_admin', name:'المدير العام', username:'admin', role:'admin', active:true, passHash:h}];
+    save();
+  }
   const d=db.users.some(u=>u.username==='admin'&&(u.pass==='admin123'||u.passHash===DEF_HASH));
   const lh=$('loginHint');if(lh)lh.style.display=d?'':'none';
 });

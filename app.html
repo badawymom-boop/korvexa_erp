@@ -3861,21 +3861,9 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('.qwrap')){$('userMenu').style.display='none';const np=$('notifPanel');if(np)np.style.display='none'}
 });
 /* v4.7: قائمة المستخدم المنسدلة — كل ما يمكنه فعله حسب صلاحياته في البرنامج */
+/* v4.7: قائمة المستخدم المنسدلة — حساب المستخدم والدعم الفني */
 function buildUserMenuItems(){
-  const P=(a,act)=>userPerm(a,act),out=[];
-  const push=(sec,arr)=>{const items=arr.filter(x=>x.p);if(items.length){out.push({sec});items.forEach(x=>out.push(x))}};
-  push('البيع والمشتريات',[
-    {ic:'🛒',t:'فاتورة بيع جديدة — نقطة البيع',p:P('pos','add'),fn:()=>go('pos')},
-    {ic:'📑',t:'عرض سعر جديد',p:P('pos','add'),fn:()=>go('quot')},
-    {ic:'🚚',t:'فاتورة شراء جديدة',p:P('pur','add'),fn:()=>go('po')},
-    {ic:'👥',t:'عميل جديد',p:P('pos','add'),fn:()=>{go('customers');$('btnAddCustomer').click()}}]);
-  push('المخزون',[
-    {ic:'📦',t:'منتج جديد',p:P('stock','add'),fn:()=>{go('products');$('btnAddProduct').click()}}]);
-  push('الخزينة والمصروفات',[
-    {ic:'💸',t:'مصروف جديد',p:P('fin','add'),fn:()=>go('expenses')},
-    {ic:'🧾',t:'سند قبض / صرف',p:P('fin','add'),fn:()=>$('btnVchOpen').click()}]);
-  push('الموظفون والرواتب',[
-     const out = [{sec: 'حسابي الشخصي'}];
+  const out = [{sec: 'حسابي الشخصي'}];
   
   // متاح لجميع المستخدمين (المدير والموظفين)
   out.push({
@@ -3906,15 +3894,13 @@ function buildUserMenuItems(){
     });
     out.push({
       ic: '📞', 
-      t: 'الدعم الفني: 01117250509', // <-- اكتب رقم هاتفك/واتساب الدعم الفني هنا
+      t: 'الدعم الفني: 01003372099', 
       p: true, 
-      fn: () => window.open('https://wa.me', '_blank') // <-- اكتب رقمك بصيغة دولية هنا
+      fn: () => window.open('https://wa.me', '_blank')
     });
   }
-
   out.push({exit: true, ic: '🚪', t: 'تسجيل الخروج', p: true, fn: () => $('btnLogout').click()});
   return out;
-
 }
 function renderUserMenu(){
   const n=(session&&session.name)||'غير مسجل';

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>Korvexa Cloud — منصة إدارة الأعمال السحابية</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: Tahoma, Arial, sans-serif; background: #0b1120; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .box { background: #1e293b; padding: 32px; border-radius: 16px; width: 100%; max-width: 420px; border: 1px solid #334155; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; color: #38bdf8; text-align: center; }
+    p.sub { text-align: center; color: #94a3b8; font-size: 0.9rem; margin-bottom: 24px; }
+    label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: #cbd5e1; }
+    input { width: 100%; padding: 11px; margin-bottom: 14px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box; font-size: 0.95rem; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: 6px; transition: 0.2s; }
+    .btn-primary { background: #10b981; color: white; }
+    .btn-primary:hover { background: #059669; }
+    .btn-login { background: #3b82f6; color: white; }
+    .btn-login:hover { background: #2563eb; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .tab { flex: 1; padding: 10px; background: #0f172a; color: #94a3b8; border: 1px solid #334155; border-radius: 8px; cursor: pointer; text-align: center; font-weight: bold; }
+    .tab.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+    #status { text-align: center; margin-top: 14px; font-size: 0.9rem; color: #fbbf24; }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h1>☁️ Korvexa Cloud</h1>
+  <p class="sub">منصة إدارة الأعمال ونقاط البيع السحابية</p>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-login" onclick="switchMode('login')">🔐 تسجيل الدخول</div>
+    <div class="tab" id="tab-signup" onclick="switchMode('signup')">✨ متجر جديد</div>
+  </div>
+
+  <div id="signup-fields" style="display:none;">
+    <label>اسم المتجر / الشركة</label>
+    <input type="text" id="store-name" placeholder="مثال: شركة النور للتجارة">
+  </div>
+
+  <label>البريد الإلكتروني</label>
+  <input type="email" id="email" placeholder="name@company.com">
+
+  <label>كلمة المرور</label>
+  <input type="password" id="password" placeholder="••••••••">
+
+  <button id="action-btn" class="btn-login" onclick="handleAuth()">دخول إلى النظام</button>
+  <div id="status"></div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let mode = 'login';
+
+  function switchMode(newMode) {
+    mode = newMode;
+    document.getElementById('tab-login').className = mode === 'login' ? 'tab active' : 'tab';
+    document.getElementById('tab-signup').className = mode === 'signup' ? 'tab active' : 'tab';
+    document.getElementById('signup-fields').style.display = mode === 'signup' ? 'block' : 'none';
+    const btn = document.getElementById('action-btn');
+    btn.innerText = mode === 'signup' ? '✨ إنشاء المتجر وبدء العمل' : '🔐 دخول إلى النظام';
+    btn.className = mode === 'signup' ? 'btn-primary' : 'btn-login';
+    document.getElementById('status').innerText = '';
+  }
+
+  async function handleAuth() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const storeName = document.getElementById('store-name').value.trim() || 'متجري الجديد';
+    const status = document.getElementById('status');
+
+    if (!email || !password) {
+      status.innerText = '⚠️ يرجى إدخال البريد الإلكتروني وكلمة المرور';
+      return;
+    }
+
+    status.innerText = '⏳ جاري الاتصال بالسحابة وتجهيز مساحتك...';
+
+    let authRes;
+    if (mode === 'signup') {
+      authRes = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { store_name: storeName } }
+      });
+    } else {
+      authRes = await sb.auth.signInWithPassword({ email, password });
+    }
+
+    if (authRes.error) {
+      status.innerText = '❌ ' + authRes.error.message;
+      return;
+    }
+
+    const session = authRes.data.session;
+    if (!session) {
+      status.innerText = '⚠️ يرجى تأكيد البريد الإلكتروني أولاً';
+      return;
+    }
+
+    // جلب رقم الشركة الخاص بالمستخدم
+    const { data: profile, error: profErr } = await sb
+      .from('profiles')
+      .select('organization_id')
+      .eq('id', session.user.id)
+      .single();
+
+    if (profErr || !profile) {
+      status.innerText = '❌ تعذر تحميل بيانات المتجر: ' + (profErr?.message || '');
+      return;
+    }
+
+    // حفظ بيانات الجلسة والشركة تلقائياً لكي يقرأها برنامج Korvexa
+    localStorage.setItem('korvexa_org_id', profile.organization_id);
+    localStorage.setItem('korvexa_token', session.access_token);
+
+    // تهيئة إعدادات السحابة داخل Korvexa تلقائياً
+    let kxData = {};
+    try { kxData = JSON.parse(localStorage.getItem('korvexa_v4') || '{}'); } catch(e) {}
+    kxData.sync = {
+      url: SUPABASE_URL,
+      key: SUPABASE_KEY,
+      auto: true,
+      lastPush: null,
+      lastRemoteSeen: null
+    };
+    localStorage.setItem('korvexa_v4', JSON.stringify(kxData));
+
+    status.innerText = '✅ تم التجهيز بنجاح! جاري فتح برنامج Korvexa...';
+    setTimeout(() => {
+      window.location.href = 'index.html';
+    }, 800);
+  }
+</script>
+</body>
+</html>

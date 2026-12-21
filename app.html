@@ -4,13 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Korvexa — نظام إدارة الأعمال</title>
+<link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<link href="https://googleapis.com" rel="stylesheet">
 <style>
 :root{
-  --brand:#0f766e; --brand-dark:#115e59; --brand-light:#ccfbf1;
-  --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b;
-  --line:#e2e8f0; --danger:#dc2626; --warn:#d97706; --ok:#16a34a;
-  --sidebar:#0f172a; --sidebar-ink:#cbd5e1; --radius:14px;
-  --shadow:0 1px 3px rgba(15,23,42,.08),0 4px 14px rgba(15,23,42,.06);
+  --brand:#2563eb; --brand-dark:#1d4ed8; --brand-light:#eff6ff;
+  --bg:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#64748b;
+  --line:#e2e8f0; --danger:#ef4444; --warn:#f59e0b; --ok:#10b981;
+  --sidebar:#0b1120; --sidebar-ink:#94a3b8; --radius:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -4px rgba(15,23,42,.06);
 }
 /* v4.3: مودال الإذن المخزني اليدوي — تصميم احترافي */
 .mvch-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:linear-gradient(135deg,#0f2b4c,#1d5ba6);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:12px}
@@ -87,13 +90,60 @@ html[data-theme="dark"] .hr-slip{background:var(--card)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{
-  font-family:'Segoe UI',Tahoma,'Noto Sans Arabic','Helvetica Neue',Arial,sans-serif;
-  background:var(--bg); color:var(--ink); font-size:15px; line-height:1.55;
+  font-family:'Cairo','Segoe UI',Tahoma,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:14.5px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
 }
-button{font-family:inherit;cursor:pointer;border:none;background:none;font-size:inherit}
-input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
-.app{display:flex;min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none;background:none;font-size:inherit;transition:all .18s ease}
+input,select,textarea{font-family:inherit;font-size:inherit;color:inherit;transition:border-color .18s ease, box-shadow .18s ease}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand)!important;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 
+/* ===== ترقية السايدبار والبطاقات ===== */
+aside{
+  background:linear-gradient(180deg,#0b1120 0%,#111827 100%)!important;
+  border-left:1px solid rgba(255,255,255,.06)!important;
+}
+aside nav button, aside .nav-item{
+  border-radius:11px!important;
+  margin:3px 10px!important;
+  padding:10px 14px!important;
+  font-weight:600!important;
+  transition:all .2s ease!important;
+}
+aside nav button:hover, aside .nav-item:hover{
+  background:rgba(255,255,255,.06)!important;
+  color:#fff!important;
+  transform:translateX(-3px);
+}
+aside nav button.active, aside .nav-item.active{
+  background:linear-gradient(135deg,#2563eb,#1d4ed8)!important;
+  color:#fff!important;
+  box-shadow:0 4px 14px rgba(37,99,235,.35)!important;
+}
+.card, .stat-card, .table-wrap{
+  border-radius:var(--radius)!important;
+  border:1px solid var(--line)!important;
+  box-shadow:var(--shadow)!important;
+}
+.btn.primary, #btnLogin{
+  background:linear-gradient(135deg,#2563eb,#1d4ed8)!important;
+  border-radius:11px!important;
+  font-weight:700!important;
+  box-shadow:0 4px 12px rgba(37,99,235,.25)!important;
+}
+.btn.primary:hover, #btnLogin:hover{
+  transform:translateY(-1px);
+  box-shadow:0 6px 18px rgba(37,99,235,.35)!important;
+}
+#loginScreen{
+  background:radial-gradient(circle at top right,#1e293b,#0b1120 70%)!important;
+}
+.login-card{
+  border-radius:20px!important;
+  box-shadow:0 25px 50px -12px rgba(0,0,0,.5)!important;
+  border:1px solid rgba(255,255,255,.1)!important;
+}
+.app{display:flex;min-height:100vh}
 /* ===== Sidebar ===== */
 .sidebar{
   width:230px;flex-shrink:0;background:var(--sidebar);color:var(--sidebar-ink);

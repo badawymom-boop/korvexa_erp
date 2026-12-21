@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Korvexa Cloud — منصة إدارة الأعمال السحابية</title>
-  <script src="https://jsdelivr.net"></script>
+ <script src="https://jsdelivr.net"></script>
   <style>
     body { font-family: Tahoma, Arial, sans-serif; background: #0b1120; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
     .box { background: #1e293b; padding: 32px; border-radius: 16px; width: 100%; max-width: 420px; border: 1px solid #334155; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
@@ -37,24 +37,18 @@
     <label>اسم المتجر / الشركة</label>
     <input type="text" id="store-name" placeholder="مثال: شركة النور للتجارة">
   </div>
-
   <label>البريد الإلكتروني</label>
   <input type="email" id="email" placeholder="name@company.com">
-
   <label>كلمة المرور</label>
   <input type="password" id="password" placeholder="••••••••">
-
   <button id="action-btn" class="btn-login" onclick="handleAuth()">دخول إلى النظام</button>
   <div id="status"></div>
 </div>
-
 <script>
-  const SUPABASE_URL = 'https://supabase.co';
+  const SUPABASE_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
   let mode = 'login';
-
   function switchMode(newMode) {
     mode = newMode;
     document.getElementById('tab-login').className = mode === 'login' ? 'tab active' : 'tab';

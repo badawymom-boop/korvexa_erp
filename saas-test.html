@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Korvexa Cloud — تجربة تعدد الشركات</title>
-  <script src="https://jsdelivr.net"></script>
+ <script src="https://jsdelivr.net"></script>
   <style>
     body { font-family: Tahoma, Arial, sans-serif; background: #0f172a; color: #f8fafc; padding: 30px; max-width: 500px; margin: auto; }
     .card { background: #1e293b; padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #334155; }
@@ -34,13 +34,11 @@
     <input type="text" id="prod-name" placeholder="اسم المنتج">
     <input type="number" id="prod-price" placeholder="سعر البيع">
     <button onclick="addProduct()">💾 حفظ المنتج في السحابة</button>
-
     <h4>📦 منتجات متجرك (معزولة تماماً عن باقي المتاجر):</h4>
     <div id="products-list">جاري التحميل...</div>
 
     <button class="danger" onclick="signOut()" style="margin-top:20px;">🚪 تسجيل الخروج</button>
   </div>
-
 <script>
   const SUPABASE_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';

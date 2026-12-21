@@ -150,6 +150,24 @@
      window.location.href = 'app.html';
     }, 600);
   }
+  }
+    async function resetPassword() {
+    const email = document.getElementById('email').value.trim();
+    const status = document.getElementById('status');
+    if (!email) {
+      status.innerText = '⚠️ اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط على نسيت كلمة المرور';
+      return;
+    }
+    status.innerText = '⏳ جاري إرسال رابط استعادة كلمة المرور...';
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/kovrexa_erp/portal.html'
+    });
+    if (error) {
+      status.innerText = '❌ ' + error.message;
+    } else {
+      status.innerText = '✅ تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني!';
+    }
+  }
 </script>
 </body>
 </html>

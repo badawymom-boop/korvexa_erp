@@ -3549,7 +3549,7 @@ function initLogin(){
     const u=db.users.find(x=>x.id===saved&&x.active!==false);
     if(u){session=u;$('loginScreen').classList.remove('open');showApp();return}
   }
-  if(localStorage.getItem('korvexa_org_id') && localStorage.getItem('korvexa_token')){
+  if(localStorage.getItem('korvexa_org_id') && localStorage.getItem('korvexa_token') && !sessionStorage.getItem('kx_switched')){
     const adm = db.users.find(x=>x.role==='admin'&&x.active!==false) || db.users[0];
     if(adm){
       session=adm;

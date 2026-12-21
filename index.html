@@ -5050,7 +5050,7 @@ function delUser(id){
 }
 
 /* ================= المزامنة السحابية (Supabase) ================= */
-const SYNC_DOC='korvexa_main';
+const SYNC_DOC = localStorage.getItem('korvexa_org_id') || 'korvexa_main';
 let syncingNow=false,syncTimer=null;
 function syncHeaders(){return{apikey:db.sync.key,Authorization:'Bearer '+db.sync.key,'Content-Type':'application/json'}}
 function sanitizeDb(){const c=JSON.parse(JSON.stringify(db));c.cart=[];return c}

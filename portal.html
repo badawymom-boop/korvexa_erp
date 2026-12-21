@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <title>Korvexa Cloud — منصة إدارة الأعمال السحابية</title>
-<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-   <style>
+  <script src="https://unpkg.com"></script>
+  <style>
     body { font-family: Tahoma, Arial, sans-serif; background: #0b1120; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
     .box { background: #1e293b; padding: 32px; border-radius: 16px; width: 100%; max-width: 420px; border: 1px solid #334155; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
     h1 { margin: 0 0 8px; font-size: 1.5rem; color: #38bdf8; text-align: center; }
@@ -19,7 +19,7 @@
     .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
     .tab { flex: 1; padding: 10px; background: #0f172a; color: #94a3b8; border: 1px solid #334155; border-radius: 8px; cursor: pointer; text-align: center; font-weight: bold; }
     .tab.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
-    #status { text-align: center; margin-top: 14px; font-size: 0.9rem; color: #fbbf24; }
+    #status { text-align: center; margin-top: 14px; font-size: 0.9rem; color: #fbbf24; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -37,21 +37,28 @@
     <label>اسم المتجر / الشركة</label>
     <input type="text" id="store-name" placeholder="مثال: شركة النور للتجارة">
   </div>
+
   <label>البريد الإلكتروني</label>
   <input type="email" id="email" placeholder="name@company.com">
+
   <label>كلمة المرور</label>
   <input type="password" id="password" placeholder="••••••••">
-<div style="text-align: left; margin-top: -8px; margin-bottom: 14px;">
-  <a href="#" onclick="resetPassword()" style="color: #38bdf8; font-size: 0.85rem;">نسيت كلمة المرور؟</a>
-</div>
-  <button id="action-btn" class="btn-login" onclick="handleAuth()">دخول إلى النظام</button>
+
+  <div style="text-align: left; margin-top: -8px; margin-bottom: 14px;">
+    <a href="#" onclick="resetPassword()" style="color: #38bdf8; font-size: 0.85rem;">نسيت كلمة المرور؟</a>
+  </div>
+
+  <button id="action-btn" class="btn-login" onclick="handleAuth()">🔐 دخول إلى النظام</button>
   <div id="status"></div>
 </div>
+
 <script>
-  const SUPABASE_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
+  const SUPABASE_URL = 'https://supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
   let mode = 'login';
+
   function switchMode(newMode) {
     mode = newMode;
     document.getElementById('tab-login').className = mode === 'login' ? 'tab active' : 'tab';
@@ -61,6 +68,24 @@
     btn.innerText = mode === 'signup' ? '✨ إنشاء المتجر وبدء العمل' : '🔐 دخول إلى النظام';
     btn.className = mode === 'signup' ? 'btn-primary' : 'btn-login';
     document.getElementById('status').innerText = '';
+  }
+
+  async function resetPassword() {
+    const email = document.getElementById('email').value.trim();
+    const status = document.getElementById('status');
+    if (!email) {
+      status.innerText = '⚠️ اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط على نسيت كلمة المرور';
+      return;
+    }
+    status.innerText = '⏳ جاري إرسال رابط استعادة كلمة المرور...';
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.href
+    });
+    if (error) {
+      status.innerText = '❌ ' + error.message;
+    } else {
+      status.innerText = '✅ تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني!';
+    }
   }
 
   async function handleAuth() {
@@ -98,7 +123,6 @@
       return;
     }
 
-    // جلب رقم الشركة الخاص بالمستخدم
     const { data: profile, error: profErr } = await sb
       .from('profiles')
       .select('organization_id')
@@ -109,21 +133,28 @@
       status.innerText = '❌ تعذر تحميل بيانات المتجر: ' + (profErr?.message || '');
       return;
     }
-    // حفظ بيانات الجلسة والشركة تلقائياً لكي يقرأها برنامج Korvexa
-    localStorage.setItem('korvexa_org_id', profile.organization_id);
-    localStorage.setItem('korvexa_token', session.access_token);
-    // التحقق من حالة وتاريخ انتهاء اشتراك المتجر
+
     const { data: orgData } = await sb
       .from('organizations')
-      .select('name, plan, expires_at')
+      .select('name, plan, max_users, base_price, extra_user_price, expires_at')
       .eq('id', profile.organization_id)
       .single();
-    if (orgData && orgData.expires_at && new Date(orgData.expires_at) < new Date()) {
-      status.innerHTML = '⛔ <b>انتهت فترة اشتراك متجرك (' + orgData.name + ').</b><br>يرجى التواصل مع الإدارة لتجديد الباقة.';
-      return;
+
+    if (orgData) {
+      if (orgData.expires_at && new Date(orgData.expires_at) < new Date()) {
+        status.innerHTML = '⛔ <b>انتهت فترة اشتراك متجرك (' + orgData.name + ').</b><br>يرجى التواصل مع الإدارة لتجديد الباقة.';
+        return;
+      }
+      localStorage.setItem('korvexa_max_users', orgData.max_users || 2);
+      localStorage.setItem('korvexa_user_price', orgData.extra_user_price || 100);
     }
-       status.innerText = '☁️ جاري مزامنة بيانات متجرك من السحابة...';
-    // سحب أحدث نسخة من بيانات المتجر من السحابة تلقائياً
+
+    localStorage.setItem('korvexa_org_id', profile.organization_id);
+    localStorage.setItem('korvexa_token', session.access_token);
+    localStorage.setItem('korvexa_refresh_token', session.refresh_token);
+
+    status.innerText = '☁️ جاري مزامنة بيانات متجرك من السحابة...';
+
     let kxData = {};
     const { data: docRow } = await sb
       .from('korvexa_documents')
@@ -135,7 +166,6 @@
       kxData = docRow.data;
     }
 
-    // ضبط إعدادات الاتصال التلقائي وتحديث وقت آخر مزامنة
     kxData.sync = {
       url: SUPABASE_URL,
       key: SUPABASE_KEY,
@@ -147,26 +177,8 @@
 
     status.innerText = '✅ تم تحميل بياناتك بنجاح! جاري فتح برنامج Korvexa...';
     setTimeout(() => {
-     window.location.href = 'app.html';
+      window.location.href = 'app.html';
     }, 600);
-  }
-  }
-    async function resetPassword() 
-    const email = document.getElementById('email').value.trim();
-    const status = document.getElementById('status');
-    if (!email) {
-      status.innerText = '⚠️ اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط على نسيت كلمة المرور';
-      return;
-    }
-    status.innerText = '⏳ جاري إرسال رابط استعادة كلمة المرور...';
-    const { error } = await sb.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + '/kovrexa_erp/portal.html'
-    });
-    if (error) {
-      status.innerText = '❌ ' + error.message;
-    } else {
-      status.innerText = '✅ تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني!';
-    }
   }
 </script>
 </body>

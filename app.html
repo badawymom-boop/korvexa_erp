@@ -9501,20 +9501,27 @@ function runTests(){
 }
 
 /* ================= v3.0: PWA — تثبيت وعمل دون اتصال ================= */
-(function(){
-  try{
-    const manifest={name:'Korvexa — نظام إدارة الأعمال',short_name:'Korvexa',start_url:'.',display:'standalone',
-      background_color:'#0b1c2c',theme_color:'#0b1c2c',lang:'ar',dir:'rtl'};
-    const link=document.createElement('link');
-    link.rel='manifest';
-    link.href='data:application/json;base64,'+btoa(unescape(encodeURIComponent(JSON.stringify(manifest))));
-    document.head.appendChild(link);
-  }catch(e){}
-  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
-  }
-})();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
 
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = $('btnInstallApp');
+  if (btn) btn.style.display = 'block';
+});
+
+if ($('btnInstallApp')) {
+  $('btnInstallApp').onclick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') $('btnInstallApp').style.display = 'none';
+    deferredPrompt = null;
+  };
+}
 /* ================= تشغيل ================= */
 /* ================= التصنيع والإنتاج (v3.3) ================= */
 let bomItems=[],bomEditId=null;

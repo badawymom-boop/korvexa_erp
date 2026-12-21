@@ -3875,13 +3875,46 @@ function buildUserMenuItems(){
     {ic:'💸',t:'مصروف جديد',p:P('fin','add'),fn:()=>go('expenses')},
     {ic:'🧾',t:'سند قبض / صرف',p:P('fin','add'),fn:()=>$('btnVchOpen').click()}]);
   push('الموظفون والرواتب',[
-    {ic:'👤',t:'موظف جديد',p:P('hr','add'),fn:()=>$('btnEmpOpen').click()},
-    {ic:'💵',t:'سلفة موظف',p:P('hr','add'),fn:()=>$('btnAdvOpen').click()},
-    {ic:'🚷',t:'جزاء / خصم على موظف',p:P('hr','add'),fn:()=>$('btnDedOpen').click()},
-    {ic:'🧮',t:'دورة رواتب جديدة',p:P('hr','add'),fn:()=>{go('hr');$('btnPayrollOpen').click()}}]);
-  if(session&&session.role==='admin')out.push({sec:'الإدارة'},{ic:'🏪',t:'الإعدادات وبيانات المتجر',p:true,fn:()=>go('settings')});
-  out.push({exit:true,ic:'🚪',t:'تسجيل الخروج',p:true,fn:()=>$('btnLogout').click()});
+     const out = [{sec: 'حسابي الشخصي'}];
+  
+  // متاح لجميع المستخدمين (المدير والموظفين)
+  out.push({
+    ic: '✏️', 
+    t: 'تغيير اسم المستخدم', 
+    p: true, 
+    fn: () => changeMyUsername()
+  });
+  out.push({
+    ic: '🔑', 
+    t: 'تغيير كلمة المرور', 
+    p: true, 
+    fn: () => changeMyPassword()
+  });
+
+  // إضافات خاصة بالمدير (Admin) فقط
+  if (session && session.role === 'admin') {
+    const orgCode = (localStorage.getItem('korvexa_org_id') || 'LOCAL').slice(0, 8).toUpperCase();
+    out.push({sec: 'بيانات الاشتراك والدعم'});
+    out.push({
+      ic: '🆔', 
+      t: 'كود الحساب: ' + orgCode, 
+      p: true, 
+      fn: () => {
+        navigator.clipboard?.writeText(localStorage.getItem('korvexa_org_id') || orgCode);
+        toast('تم نسخ كود الحساب الكامل للمشاركة مع الدعم ✅');
+      }
+    });
+    out.push({
+      ic: '📞', 
+      t: 'الدعم الفني: 01117250509', // <-- اكتب رقم هاتفك/واتساب الدعم الفني هنا
+      p: true, 
+      fn: () => window.open('https://wa.me', '_blank') // <-- اكتب رقمك بصيغة دولية هنا
+    });
+  }
+
+  out.push({exit: true, ic: '🚪', t: 'تسجيل الخروج', p: true, fn: () => $('btnLogout').click()});
   return out;
+
 }
 function renderUserMenu(){
   const n=(session&&session.name)||'غير مسجل';

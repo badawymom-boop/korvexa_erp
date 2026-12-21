@@ -111,22 +111,34 @@
     localStorage.setItem('korvexa_org_id', profile.organization_id);
     localStorage.setItem('korvexa_token', session.access_token);
 
-    // تهيئة إعدادات السحابة داخل Korvexa تلقائياً
+       status.innerText = '☁️ جاري مزامنة بيانات متجرك من السحابة...';
+
+    // سحب أحدث نسخة من بيانات المتجر من السحابة تلقائياً
     let kxData = {};
-    try { kxData = JSON.parse(localStorage.getItem('korvexa_v4') || '{}'); } catch(e) {}
+    const { data: docRow } = await sb
+      .from('korvexa_documents')
+      .select('data, updated_at')
+      .eq('id', profile.organization_id)
+      .single();
+
+    if (docRow && docRow.data && Object.keys(docRow.data).length > 0) {
+      kxData = docRow.data;
+    }
+
+    // ضبط إعدادات الاتصال التلقائي وتحديث وقت آخر مزامنة
     kxData.sync = {
       url: SUPABASE_URL,
       key: SUPABASE_KEY,
       auto: true,
-      lastPush: null,
-      lastRemoteSeen: null
+      lastPush: docRow?.updated_at || null,
+      lastRemoteSeen: docRow?.updated_at || null
     };
     localStorage.setItem('korvexa_v4', JSON.stringify(kxData));
 
-    status.innerText = '✅ تم التجهيز بنجاح! جاري فتح برنامج Korvexa...';
+    status.innerText = '✅ تم تحميل بياناتك بنجاح! جاري فتح برنامج Korvexa...';
     setTimeout(() => {
       window.location.href = 'index.html';
-    }, 800);
+    }, 600);
   }
 </script>
 </body>

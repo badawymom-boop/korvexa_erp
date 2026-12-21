@@ -5035,7 +5035,7 @@ $('btnUserSave').onclick=async()=>{
     if(u.role==='admin'&&(role!=='admin'||!active)&&adminCount<1)
       return toast('لازم يفضل مدير واحد مفعل على الأقل','err');
     Object.assign(u,{name,username:un,role,active,branchId,maxDisc,canReports,approve,perms});
-  if(pw){u.passHash=await pwHash(pw);delete u.pass;delete u.passSalt}
+  if(pw){await upgradePw(u,pw)}
     if(session&&session.id===u.id){session=u;applyRole()}
     toast('تم تعديل المستخدم');
     }else{

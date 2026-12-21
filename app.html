@@ -5022,11 +5022,22 @@ $('btnUserSave').onclick=async()=>{
     if(pw){u.passHash=await pwHash(pw);delete u.pass}
     if(session&&session.id===u.id){session=u;applyRole()}
     toast('تم تعديل المستخدم');
-   }else{
+    }else{
     if(!pw)return toast('اكتب كلمة سر للمستخدم الجديد','err');
-    await fetchOrgLimits(); // تحديث الحد الأقصى من السحابة قبل الإضافة
-    if (db.users.length >= ORG_MAX_USERS) {
-      return toast(`باقتك الحالية تسمح بـ (${ORG_MAX_USERS}) مستخدم فقط. يرجى ترقية الباقة لإضافة مستخدمين إضافيين`, 'err');
+    let maxAllowed = Number(localStorage.getItem('korvexa_max_users')) || 1;
+    const orgId = localStorage.getItem('korvexa_org_id');
+    if (orgId && db.sync && db.sync.url) {
+      try {
+        const res = await fetch(`${db.sync.url}/rest/v1/organizations?id=eq.${orgId}&select=max_users`, { headers: syncHeaders() });
+        const rows = await res.json();
+        if (rows && rows[0] && rows[0].max_users) {
+          maxAllowed = Number(rows[0].max_users);
+          localStorage.setItem('korvexa_max_users', maxAllowed);
+        }
+      } catch (e) {}
+    }
+    if (db.users.length >= maxAllowed) {
+      return toast(`باقتك الحالية تسمح بـ (${maxAllowed}) مستخدم فقط. يرجى ترقية الباقة لإضافة مستخدمين جدد`, 'err');
     }
     db.users.push({id:uid(),name,username:un,role,active,passHash:await pwHash(pw),branchId,maxDisc,canReports,approve,perms});
     toast('تم إضافة المستخدم');

@@ -12658,6 +12658,36 @@ function wireReporter(){
     toast('فحص التقارير: '+r.ok+'/'+r.total+' شغال'+(r.bad.length?' — أخطاء: '+r.bad.slice(0,3).join('؛ '):' ✅'),r.bad.length?'err':'ok');
   };
 }
+  async function changeMyUsername() {
+  if (!session) return;
+  const newUn = prompt('أدخل اسم المستخدم الجديد (للدخول):', session.username);
+  if (!newUn || !newUn.trim()) return;
+  const cleanUn = newUn.trim();
+  if (db.users.some(x => x.id !== session.id && x.username.toLowerCase() === cleanUn.toLowerCase())) {
+    return toast('اسم المستخدم هذا مستخدم بالفعل لموظف آخر', 'err');
+  }
+  const u = db.users.find(x => x.id === session.id);
+  if (u) {
+    u.username = cleanUn;
+    session = u;
+    save();
+    toast('تم تغيير اسم المستخدم بنجاح إلى: ' + cleanUn + ' ✅');
+  }
+}
+
+async function changeMyPassword() {
+  if (!session) return;
+  const p1 = prompt('أدخل كلمة المرور الجديدة (4 أحرف على الأقل):');
+  if (!p1 || p1.length < 4) return toast('كلمة المرور قصيرة جداً', 'err');
+  const p2 = prompt('أعد إدخال كلمة المرور الجديدة للتأكيد:');
+  if (p1 !== p2) return toast('كلمتا المرور غير متطابقتين', 'err');
+  const u = db.users.find(x => x.id === session.id);
+  if (u) {
+    await upgradePw(u, p1);
+    session = u;
+    toast('تم تحديث كلمة المرور وحفظها بنجاح ✅');
+  }
+}
 wireReporter();
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

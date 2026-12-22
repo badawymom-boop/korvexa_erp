@@ -58,7 +58,7 @@
       });
       out.push({
         ic: '🔐',
-        t: 'رمز الدعم المتغير: ' + pin,
+        t: 'رمز الدعم: ' + pin,
         p: true,
         fn: () => {
           syncSupportCodes();

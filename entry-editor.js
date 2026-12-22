@@ -1,44 +1,77 @@
-/* entry-editor.js — تعديل/حذف/إضافة سطور أي قيد من شاشة المستند التفصيلية */
+/* entry-editor.js v2 — تعديل/حذف/إضافة سطور القيد من شاشة المستند التفصيلية */
 (function(){
 'use strict';
 function G(i){return document.getElementById(i);}
 function arr(){return (typeof db!=='undefined'&&(db.journal||db.entries))||[];}
 
+/* 🔑 الإصلاح الجذري: قراءة #doc=jr:ast:<assetId> صح */
 function findEntry(){
   var h=(location.hash||'').replace('#doc=','');
   if(!h) return null;
-  var p=h.split(':'), id=p[p.length-1], a=arr();
+  var p=h.split(':');
+  var id=p[p.length-1];
+  var kind=(p.length>=3)?p[1]:p[0];
+  var a=arr();
+
+  // 1) مطابقة مباشرة (لو الـ token هو id القيد أو refه)
   var e=a.find(function(x){return x.id===id||String(x.ref||'')===id;});
   if(e) return e;
-  var coll=p[0]==='vch'?(db.vouchers||db.stockVouchers):p[0]==='ast'?db.assets:p[0]==='inv'?db.invoices:null;
-  if(coll){
-    var d=coll.find(function(x){return x.id===id||String(x.no||'')===id;});
-    if(d){var r=d.code||d.no||d.id;
-      e=a.find(function(x){return x.ref===r||(x.memo||'').indexOf(r)!==-1;});
-      if(e) return e;}
+
+  // 2) kind=ast → الـ token هو id الأصل، نلفه لـ code وندوّر على القيد
+  if(kind==='ast' && db.assets){
+    var ast=(db.assets||[]).find(function(x){return x.id===id||x.code===id;});
+    if(ast){
+      e=a.find(function(x){return x.src==='ast'&&(x.ref===ast.code||x.ref===ast.id);})
+       ||a.find(function(x){return x.ref===ast.code;});
+      if(e){console.log('[EE] ✅ found via asset:',ast.code,'→ entry:',e.id);return e;}
+    }
   }
-  return a.find(function(x){return (x.id||'').indexOf(id)!==-1||(x.ref||'').indexOf(id)!==-1;})||null;
+
+  // 3) kind=vch → الإذن
+  if(kind==='vch'){
+    var v=(db.vouchers||db.stockVouchers||[]).find(function(x){return x.id===id||String(x.no||'')===id;});
+    if(v){var r=v.code||v.no||v.id;
+      e=a.find(function(x){return x.ref===r||(x.memo||'').indexOf(String(r))!==-1;});
+      if(e){console.log('[EE] ✅ found via voucher:',r,'→ entry:',e.id);return e;}
+    }
+  }
+
+  // 4) kind=inv → الفاتورة
+  if(kind==='inv'){
+    var iv=(db.invoices||[]).find(function(x){return x.id===id||String(x.no||'')===id;});
+    if(iv){var r2=String(iv.no||iv.id);
+      e=a.find(function(x){return x.ref===r2||(x.memo||'').indexOf(r2)!==-1;});
+      if(e){console.log('[EE] ✅ found via invoice:',r2,'→ entry:',e.id);return e;}
+    }
+  }
+
+  // 5) مطابقة جزئية أخيرة
+  e=a.find(function(x){return (x.id||'').indexOf(id)!==-1||(x.ref||'').indexOf(id)!==-1;});
+  if(e) console.log('[EE] ✅ found via partial match:',e.id);
+  else console.log('[EE] ❌ no entry for token:',id,'| kind:',kind);
+  return e||null;
 }
 
 function bar(){
   var e=findEntry(), old=G('eeBar');
   if(!e){if(old)old.remove();return;}
   if(old)return;
-  if(typeof session!=='undefined'&&session&&session.role!=='admin')return;
+  if(typeof session!=='undefined'&&session&&session.role!=='admin'){console.log('[EE] ⛔ not admin');return;}
   var bs=document.querySelectorAll('button'), an=null;
   for(var i=0;i<bs.length;i++){
     var t=(bs[i].textContent||'').trim();
     if(t.indexOf('طباعة')!==-1||t.indexOf('PDF')!==-1||t.indexOf('Excel')!==-1||t.indexOf('فتح في تاب')!==-1){an=bs[i].parentElement;break;}
   }
-  if(!an)return;
+  if(!an){console.log('[EE] ⛔ no toolbar anchor');return;}
   var w=document.createElement('div');
-  w.id='eeBar'; w.style.cssText='display:inline-flex;gap:8px;margin-inline-end:10px;';
+  w.id='eeBar'; w.style.cssText='display:inline-flex;gap:8px;margin-inline-end:10px;vertical-align:middle;';
   var b1=document.createElement('button');b1.className='btn sm';b1.textContent='✏️ تعديل القيد';
   var b2=document.createElement('button');b2.className='btn sm';b2.textContent='➕ إضافة سطر';
   var b3=document.createElement('button');b3.className='btn sm';b3.textContent='🗑️ حذف';b3.style.color='#ef4444';
   b1.onclick=function(){ed(e.id,false);}; b2.onclick=function(){ed(e.id,true);}; b3.onclick=function(){del(e.id);};
   w.appendChild(b1);w.appendChild(b2);w.appendChild(b3);
   an.insertBefore(w,an.firstChild);
+  console.log('[EE] ✅ BAR INJECTED for entry:',e.id,'ref:',e.ref);
 }
 
 function ed(id,add){
@@ -91,8 +124,8 @@ function ed(id,add){
   G('eSv').onclick=function(){
     var ls=[];
     w.querySelectorAll('.eel').forEach(function(r){
-      var cd=r.querySelector('.ec').value, db2=Number(r.querySelector('.ed').value||0), dc=Number(r.querySelector('.ecr').value||0), mm=r.querySelector('.em').value.trim();
-      if(cd&&(db2>0||dc>0))ls.push({code:cd,debit:db2,credit:dc,memo:mm});
+      var cd=r.querySelector('.ec').value, dv=Number(r.querySelector('.ed').value||0), cr=Number(r.querySelector('.ecr').value||0), mm=r.querySelector('.em').value.trim();
+      if(cd&&(dv>0||cr>0))ls.push({code:cd,debit:dv,credit:cr,memo:mm});
     });
     if(ls.length<2){alert('القيد يحتاج سطرين على الأقل');return;}
     var td=0,tc=0; ls.forEach(function(l){td+=l.debit;tc+=l.credit;});
@@ -119,5 +152,5 @@ function del(id){
 
 setInterval(bar,800);
 window.addEventListener('hashchange',function(){setTimeout(bar,400);});
-console.log('[EE] ✅ entry-editor loaded');
+console.log('[EE] ✅ entry-editor v2 loaded');
 })();

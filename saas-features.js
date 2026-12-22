@@ -195,4 +195,26 @@
     const waUrl = 'https://wa.me' + '201003372099' + '?text=' + encodeURIComponent(msg);
     window.open(waUrl, '_blank');
   };
+    // 7. تجديد تصريح الجلسة السحابية تلقائياً لمنع خطأ HTTP 401
+  async function autoRefreshCloudToken() {
+    const refreshTok = localStorage.getItem('korvexa_refresh_token');
+    if (!refreshTok || typeof db === 'undefined' || !db.sync || !db.sync.url) return;
+    try {
+      const res = await fetch(`${db.sync.url}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: {
+          'apikey': db.sync.key,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ refresh_token: refreshTok })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.access_token) localStorage.setItem('korvexa_token', data.access_token);
+        if (data.refresh_token) localStorage.setItem('korvexa_refresh_token', data.refresh_token);
+      }
+    } catch (e) {}
+  }
+  setTimeout(autoRefreshCloudToken, 3000);
+  setInterval(autoRefreshCloudToken, 40 * 60 * 1000); // تجديد كل 40 دقيقة
 })();

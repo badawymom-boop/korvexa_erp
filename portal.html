@@ -281,7 +281,8 @@
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     const storeName = document.getElementById('store-name').value.trim();
-    const phone = document.getElementById('phone').value.trim();
+    const rawPhone = document.getElementById('phone').value.trim().replace(/^0+/, '');
+const phone = rawPhone ? (document.getElementById('phone-code').value + rawPhone) : '';
     const businessType = document.getElementById('business-type').value;
     const expectedUsers = Number(document.getElementById('expected-users').value || 1);
     const status = document.getElementById('status');

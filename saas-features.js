@@ -548,4 +548,461 @@ window.openAdvancedAssetModal = function() {
       '</div>' +
       '<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-bottom:12px;">' +
         '<div><label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">اسم الأصل *</label><input id="iasName" placeholder="مثال: ماكينة تغليف / جهاز كمبيوتر" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"></div>' +
-        '<div><label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">تصنيف الأصل *</label><select id="iasCategory" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"><option value="آلات ومعدات">آلات ومعدات إنتاج</option><option value="سيارات ووسائل نقل">سيارات ووسائل نقل</option><option value="أجهزة كمبيوتر وبرمجيات">أجهزة كمبيوتر وبرمجيات</option><option value="أثاث وتجهيزات">أثاث وتجهيزات مكاتب
+        '<div><label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">تصنيف الأصل *</label><select id="iasCategory" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"><option value="آلات ومعدات">آلات ومعدات إنتاج</option><option value="سيارات ووسائل نقل">سيارات ووسائل نقل</option><option value="أجهزة كمبيوتر وبرمجيات">أجهزة كمبيوتر وبرمجيات</option><option value="أثاث وتجهيزات">أثاث وتجهيزات مكاتب</option><option value="مباني وإنشاءات">مباني وإنشاءات</option><option value="عدد وأدوات">عدد وأدوات</option></select></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;">' +
+        '<div><label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">الرقم التسلسلي (Serial)</label><input id="iasSerial" placeholder="SN-9845120" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"></div>' +
+        '<div><label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">موقع / مكان الأصل *</label><input id="iasLocation" list="iasLocList" value="' + (locations[0] || 'المقر الرئيسي') + '" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"><datalist id="iasLocList">' + locOpts + '</datalist></div>' +
+        '<div><label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">تاريخ التشغيل *</label><input type="date" id="iasDate" value="' + new Date().toISOString().slice(0, 10) + '" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">' +
+        '<div><label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">حساب الأصل في الشجرة *</label><select id="iasAssetAcc" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">' + assetOpts + '</select></div>' +
+        '<div><label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">حساب مصروف الإهلاك *</label><select id="iasExpAcc" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">' + expOpts + '</select></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:0.8fr 1.1fr 1.1fr 0.9fr;gap:10px;margin-bottom:12px;">' +
+        '<div><label style="display:block;font-size:0.76rem;font-weight:bold;margin-bottom:4px;">الكمية *</label><input type="number" id="iasQty" min="1" value="1" oninput="calcTotalAssetCost()" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"></div>' +
+        '<div><label style="display:block;font-size:0.76rem;font-weight:bold;margin-bottom:4px;">تكلفة الوحدة *</label><input type="number" id="iasUnitCost" min="1" step="100" placeholder="50000" oninput="calcTotalAssetCost()" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"></div>' +
+        '<div><label style="display:block;font-size:0.76rem;font-weight:bold;margin-bottom:4px;">إجمالي الخردة</label><input type="number" id="iasSalvage" min="0" value="0" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"></div>' +
+        '<div><label style="display:block;font-size:0.76rem;font-weight:bold;margin-bottom:4px;">العمر (سنوات)</label><input type="number" id="iasYears" min="1" value="5" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"></div>' +
+      '</div>' +
+      '<div style="background:#eff6ff;border:1px solid #bfdbfe;padding:8px 12px;border-radius:8px;font-size:0.85rem;color:#1e40af;margin-bottom:12px;display:flex;justify-content:space-between;">' +
+        '<span>إجمالي التكلفة الرأسمالية للأصل:</span><b id="iasTotalCostDisplay">0.00 ج.م</b>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">' +
+        '<div><label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">طريقة الإهلاك المحاسبية *</label><select id="iasMethod" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"><option value="straight">القسط الثابت (Straight-Line)</option><option value="declining">القسط المتناقص المضاعف (Double-Declining)</option><option value="syd">مجموع أرقام السنوات (SYD)</option><option value="units">وحدات الإنتاج (Units of Production)</option></select></div>' +
+        '<div><label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">جهة الدفع / التمويل</label><select id="iasPaySource" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">' + treasOpts + '</select></div>' +
+      '</div>' +
+      '<div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:10px;margin-bottom:14px;">' +
+        '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:0.88rem;color:#0f172a;">' +
+          '<input type="checkbox" id="iasIsCostCenter" style="width:18px;height:18px;accent-color:#2563eb;"> 🎯 اعتبار هذا الأصل مركز تكلفة مستقل (Cost Center)' +
+        '</label>' +
+      '</div>' +
+      '<button onclick="saveAdvancedAsset()" style="width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-weight:bold;font-size:0.95rem;cursor:pointer;">💾 حفظ الأصل وترحيل القيد المحاسبي آلياً</button>' +
+    '</div>';
+  document.body.appendChild(m);
+  window.calcTotalAssetCost = function() {
+    var q = Math.max(1, Number(document.getElementById('iasQty').value || 1));
+    var uc = Math.max(0, Number(document.getElementById('iasUnitCost').value || 0));
+    document.getElementById('iasTotalCostDisplay').textContent = (q * uc).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' ج.م';
+  };
+};
+
+window.saveAdvancedAsset = function() {
+  var name = document.getElementById('iasName').value.trim();
+  var category = document.getElementById('iasCategory').value;
+  var serial = document.getElementById('iasSerial').value.trim();
+  var location = document.getElementById('iasLocation').value.trim() || 'المقر الرئيسي';
+  var date = document.getElementById('iasDate').value;
+  var assetAcc = document.getElementById('iasAssetAcc').value;
+  var expAcc = document.getElementById('iasExpAcc').value;
+  var qty = Math.max(1, Number(document.getElementById('iasQty').value || 1));
+  var unitCost = Number(document.getElementById('iasUnitCost').value || 0);
+  var totalCost = qty * unitCost;
+  var salvage = Number(document.getElementById('iasSalvage').value || 0);
+  var years = Math.max(1, Number(document.getElementById('iasYears').value || 5));
+  var method = document.getElementById('iasMethod').value;
+  var paySrc = document.getElementById('iasPaySource').value;
+  var isCostCenter = document.getElementById('iasIsCostCenter').checked;
+  if (!name || totalCost <= 0) return toast('⚠️ يرجى إدخال اسم الأصل وتكلفة الوحدة الصحيحة', 'err');
+  if (!Array.isArray(db.assets)) db.assets = [];
+  var assetCode = 'FA-' + String(db.assets.length + 1).padStart(3, '0');
+  var assetId = 'AST-' + Date.now();
+  var costCenterId = isCostCenter ? ('CC-' + assetCode) : null;
+  if (isCostCenter) {
+    if (!Array.isArray(db.costCenters)) db.costCenters = [];
+    db.costCenters.push({ id: costCenterId, code: costCenterId, name: name, assetId: assetId, active: true });
+  }
+  var newAsset = {
+    id: assetId, code: assetCode, name: qty > 1 ? (name + ' (' + qty + ' وحدة)') : name,
+    category: category, serialNumber: serial, location: location, quantity: qty, unitCost: unitCost,
+    date: date, cost: totalCost, salvageValue: salvage, lifeYears: years, lifeMonths: years * 12,
+    depMethod: method, assetAccount: assetAcc, depExpAccount: expAcc, accumDepAccount: '1290',
+    accumDep: 0, isCostCenter: isCostCenter, costCenterId: costCenterId, status: 'active'
+  };
+  db.assets.push(newAsset);
+  var creditCode = '3100';
+  if (paySrc.indexOf('treas_') === 0) {
+    var tr = (db.treasuries || []).find(function(x) { return x.id === paySrc.replace('treas_', ''); });
+    if (tr) { tr.balance = Number(tr.balance || 0) - totalCost; creditCode = tr.accCode || '1110'; }
+  }
+  var jrArr = db.journal || db.entries || [];
+  jrArr.push({
+    id: 'JR-' + Date.now(), date: date, ref: assetCode, src: 'ast', costCenter: costCenterId,
+    memo: 'إثبات شراء أصل: ' + newAsset.name + ' | الموقع: ' + location + (serial ? ' | SN: ' + serial : ''),
+    lines: [{ code: assetAcc, debit: totalCost, credit: 0 }, { code: creditCode, debit: 0, credit: totalCost }]
+  });
+  save();
+  if (typeof renderAll === 'function') renderAll();
+  document.getElementById('iasAssetModal').remove();
+  toast('✅ تم حفظ الأصل وترحيل القيد المحاسبي آلياً!');
+};
+
+window.openAdvancedDepreciationModal = function() {
+  var activeAssets = (db.assets || []).filter(function(a) { return (a.cost - (a.accumDep || 0) - (a.salvageValue || 0)) > 0; });
+  if (!activeAssets.length) return toast('لا توجد أصول نشطة قابلة للإهلاك حالياً', 'warn');
+  var oldM = document.getElementById('iasDepModal');
+  if (oldM) oldM.remove();
+  var rowsHtml = activeAssets.map(function(a) {
+    var bookVal = Number(a.cost) - Number(a.accumDep || 0);
+    var base = Number(a.cost) - Number(a.salvageValue || 0);
+    var years = Number(a.lifeYears || (a.lifeMonths ? a.lifeMonths / 12 : 5));
+    var method = a.depMethod || 'straight';
+    var suggested = method === 'declining' ? bookVal * ((2 / years) / 12) : (base / (years * 12));
+    var maxAllowed = Math.max(0, bookVal - Number(a.salvageValue || 0));
+    suggested = Math.min(maxAllowed, Math.round(suggested * 100) / 100);
+    return '<tr>' +
+      '<td style="padding:8px;border-bottom:1px solid #e2e8f0;"><b>' + a.name + '</b><br><span style="font-size:0.75rem;color:#64748b;">دفتري: ' + bookVal.toFixed(2) + '</span></td>' +
+      '<td style="padding:8px;border-bottom:1px solid #e2e8f0;"><input type="number" class="dep-amt-inp" data-id="' + a.id + '" value="' + suggested + '" min="0" max="' + maxAllowed + '" step="0.01" style="width:110px;padding:6px;border:1px solid #2563eb;border-radius:6px;font-weight:bold;"></td>' +
+    '</tr>';
+  }).join('');
+  var m = document.createElement('div');
+  m.id = 'iasDepModal';
+  m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;padding:15px;';
+  m.innerHTML =
+    '<div style="background:var(--card,#fff);color:var(--ink,#0f172a);width:100%;max-width:560px;border-radius:18px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.35);">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:14px;">' +
+        '<h3 style="margin:0;color:#2563eb;">📉 احتساب وترحيل قيد الإهلاك الدوري</h3>' +
+        '<button onclick="document.getElementById(\'iasDepModal\').remove()" style="font-size:1.2rem;cursor:pointer;">✖</button>' +
+      '</div>' +
+      '<div style="margin-bottom:12px;"><label style="font-size:0.82rem;font-weight:bold;">التاريخ:</label><input type="date" id="iasDepDate" value="' + new Date().toISOString().slice(0, 10) + '" style="padding:7px;border-radius:8px;border:1px solid #cbd5e1;margin-right:8px;"></div>' +
+      '<div style="max-height:280px;overflow-y:auto;margin-bottom:16px;">' +
+        '<table style="width:100%;border-collapse:collapse;font-size:0.88rem;min-width:100%;"><thead><tr style="background:#f8fafc;"><th style="padding:8px;text-align:right;">الأصل</th><th style="padding:8px;text-align:center;">قسط الإهلاك</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+      '</div>' +
+      '<button onclick="postAdvancedDepreciation()" style="width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-weight:bold;cursor:pointer;">✅ اعتماد وترحيل القيد</button>' +
+    '</div>';
+  document.body.appendChild(m);
+};
+
+window.postAdvancedDepreciation = function() {
+  var depDate = document.getElementById('iasDepDate').value;
+  var inputs = document.querySelectorAll('.dep-amt-inp');
+  var jrArr = db.journal || db.entries || [];
+  var totalPosted = 0;
+  inputs.forEach(function(inp) {
+    var amt = Number(inp.value || 0);
+    if (amt <= 0) return;
+    var asset = (db.assets || []).find(function(a) { return a.id === inp.dataset.id; });
+    if (!asset) return;
+    asset.accumDep = Number(asset.accumDep || 0) + amt;
+    totalPosted += amt;
+    jrArr.push({
+      id: 'JR-DEP-' + Date.now() + '-' + Math.floor(Math.random() * 100),
+      date: depDate, ref: 'DEP-' + (asset.code || ''), src: 'ast',
+      memo: 'قسط إهلاك دوري — ' + asset.name,
+      lines: [{ code: asset.depExpAccount || '5310', debit: amt, credit: 0 }, { code: asset.accumDepAccount || '1290', debit: 0, credit: amt }]
+    });
+  });
+  if (totalPosted <= 0) return toast('⚠️ يرجى إدخال قيمة إهلاك أكبر من صفر', 'warn');
+  save();
+  if (typeof renderAll === 'function') renderAll();
+  document.getElementById('iasDepModal').remove();
+  toast('✅ تم ترحيل قيود الإهلاك بإجمالي ' + totalPosted.toFixed(2) + ' ج.م!');
+};
+
+// 12. Entry Editor - تعديل/حذف/إضافة سطور القيد التفصيلي
+var EntryEditor = {
+  currentEntry: function() {
+    if (typeof db === 'undefined') return null;
+    var h = location.hash || '';
+    var m = h.match(/#doc=jr:([^:]+):(.+)$/) || h.match(/#doc=jr:(.+)$/);
+    if (!m) return null;
+    var kind = m.length === 3 ? m[1] : null;
+    var token = m.length === 3 ? m[2] : m[1];
+    var arr = db.journal || db.entries || [];
+    var e = arr.find(function(x) { return x.id === token || String(x.ref || '') === token; });
+    if (e) return e;
+    if (kind === 'ast' && db.assets) {
+      var asset = (db.assets || []).find(function(a) {
+        return a.id === token || String(a.id || '').indexOf(token) !== -1 || a.code === token;
+      });
+      if (asset) {
+        e = arr.find(function(x) { return x.src === kind && (x.ref === asset.code || x.ref === asset.id); })
+            || arr.find(function(x) { return x.ref === asset.code; });
+        if (e) return e;
+      }
+    }
+    return arr.find(function(x) {
+      return (x.id || '').indexOf(token) !== -1 || (x.ref || '').indexOf(token) !== -1;
+    }) || null;
+  },
+
+  injectToolbar: function() {
+    var entry = this.currentEntry();
+    var old = document.getElementById('eeBar');
+    if (!entry) { if (old) old.remove(); return; }
+    if (old) return;
+    if (typeof session !== 'undefined' && session && session.role !== 'admin') return;
+
+    var texts = ['طباعة', 'PDF', 'فتح في تاب', 'Excel'];
+    var btns = Array.prototype.slice.call(document.querySelectorAll('button, a.btn, .btn'));
+    var anchor = null;
+    for (var i = 0; i < btns.length; i++) {
+      var t = (btns[i].textContent || '').trim();
+      for (var j = 0; j < texts.length; j++) {
+        if (t.indexOf(texts[j]) !== -1) { anchor = btns[i].parentElement; break; }
+      }
+      if (anchor) break;
+    }
+    if (!anchor) return;
+
+    var bar = document.createElement('div');
+    bar.id = 'eeBar';
+    bar.style.cssText = 'display:inline-flex;gap:8px;margin-inline-end:10px;vertical-align:middle;';
+    bar.innerHTML =
+      '<button class="btn sm" id="eeEdit">✏️ تعديل القيد</button>' +
+      '<button class="btn sm" id="eeAdd">➕ إضافة سطر</button>' +
+      '<button class="btn sm" id="eeDel" style="color:#ef4444;">🗑️ حذف</button>';
+    anchor.insertBefore(bar, anchor.firstChild);
+
+    document.getElementById('eeEdit').onclick = function() { openEditor(entry.id); };
+    document.getElementById('eeAdd').onclick = function() { openEditor(entry.id, true); };
+    document.getElementById('eeDel').onclick = function() { delEntry(entry.id); };
+  },
+
+  deleteEntryFull: function(id) {
+    var arr = db.journal || db.entries || [];
+    var idx = arr.findIndex(function(e) { return e.id === id; });
+    if (idx === -1) return toast('القيد غير موجود', 'err');
+    var e = arr[idx];
+    var linked = { ast: 'أصل ثابت 🏭', inv: 'فاتورة بيع 🧾', pur: 'فاتورة شراء 🚚', vch: 'إذن مخزني 📦' }[e.src];
+    var msg = linked
+      ? '⚠️ هذا القيد مُرحّل آلياً من (' + linked + ').\nحذفه لن يحذف المستند الأصلي وقد يسبب اختلاف في الأرصدة.\nهل تريد المتابعة؟'
+      : '⚠️ هل أنت متأكد من حذف هذا القيد نهائياً؟';
+    if (!confirm(msg)) return;
+    arr.splice(idx, 1);
+    save();
+    if (typeof renderAll === 'function') renderAll();
+    toast('🗑️ تم حذف القيد نهائياً', 'ok');
+    if (typeof go === 'function') go('journal');
+  }
+};
+
+function accOpts(code) {
+  var accs = ((typeof db !== 'undefined' && db.accounts) || []).filter(function(a) { return !a.isGroup && !a.group; });
+  return accs.map(function(a) {
+    return '<option value="' + a.code + '"' + (String(a.code) === String(code) ? ' selected' : '') + '>' + a.code + ' — ' + a.name + '</option>';
+  }).join('');
+}
+
+function lineRow(ln) {
+  ln = ln || {};
+  var inp = 'width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:7px;font-size:.82rem;';
+  return '<tr class="ee-line">' +
+    '<td style="padding:4px;"><select class="ee-code" style="' + inp + '">' + accOpts(ln.code) + '</select></td>' +
+    '<td style="padding:4px;"><input type="number" class="ee-debit" value="' + (ln.debit || '') + '" min="0" step="0.01" style="' + inp + '"></td>' +
+    '<td style="padding:4px;"><input type="number" class="ee-credit" value="' + (ln.credit || '') + '" min="0" step="0.01" style="' + inp + '"></td>' +
+    '<td style="padding:4px;"><input class="ee-memo" value="' + (ln.memo || '') + '" placeholder="بيان" style="' + inp + '"></td>' +
+    '<td style="padding:4px;text-align:center;"><button type="button" class="ee-rm" style="color:#ef4444;background:none;border:none;font-weight:bold;cursor:pointer;">✖</button></td>' +
+  '</tr>';
+}
+
+function openEditor(entryId, focusAdd) {
+  var arr = db.journal || db.entries || [];
+  var entry = arr.find(function(e) { return e.id === entryId; });
+  if (!entry) return toast('لم يتم العثور على القيد', 'err');
+  var old = document.getElementById('eeModal');
+  if (old) old.remove();
+
+  var m = document.createElement('div');
+  m.id = 'eeModal';
+  m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.75);display:flex;align-items:flex-start;justify-content:center;z-index:99999;padding:20px 15px;overflow-y:auto;';
+  m.innerHTML =
+    '<div style="background:#fff;color:#0f172a;width:100%;max-width:680px;border-radius:18px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.35);margin:auto;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:16px;">' +
+        '<h3 style="margin:0;color:#2563eb;">✏️ تعديل القيد اليومي</h3>' +
+        '<button id="eeClose" style="font-size:1.2rem;cursor:pointer;background:none;border:none;">✖</button>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">' +
+        '<div><label style="font-size:.8rem;font-weight:bold;">التاريخ</label><input type="date" id="eeDate" value="' + (entry.date || '') + '" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></div>' +
+        '<div><label style="font-size:.8rem;font-weight:bold;">المرجع</label><input id="eeRef" value="' + (entry.ref || '') + '" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></div>' +
+      '</div>' +
+      '<div style="margin-bottom:14px;"><label style="font-size:.8rem;font-weight:bold;">البيان العام</label><input id="eeMemo" value="' + (entry.memo || entry.desc || '') + '" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:.85rem;"><thead><tr style="background:#f8fafc;">' +
+        '<th style="padding:6px;text-align:right;">الحساب</th><th style="padding:6px;text-align:center;">مدين</th><th style="padding:6px;text-align:center;">دائن</th><th style="padding:6px;text-align:right;">البيان</th><th style="padding:6px;width:36px;"></th>' +
+      '</tr></thead><tbody id="eeLines">' + (entry.lines || []).map(lineRow).join('') + '</tbody></table>' +
+      '<button type="button" id="eeAddRow" class="btn sm" style="margin-top:10px;">➕ إضافة سطر</button>' +
+      '<div id="eeBal" style="margin-top:14px;padding:10px;border-radius:10px;font-weight:bold;text-align:center;"></div>' +
+      '<button id="eeSave" style="width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-weight:bold;cursor:pointer;margin-top:10px;">💾 حفظ القيد</button>' +
+    '</div>';
+  document.body.appendChild(m);
+
+  document.getElementById('eeClose').onclick = function() { m.remove(); };
+
+  function calc() {
+    var d = 0, c = 0;
+    m.querySelectorAll('.ee-debit').forEach(function(i) { d += Number(i.value || 0); });
+    m.querySelectorAll('.ee-credit').forEach(function(i) { c += Number(i.value || 0); });
+    var ok = Math.abs(d - c) < 0.005;
+    var el = document.getElementById('eeBal');
+    el.style.background = ok ? '#f0fdf4' : '#fef2f2';
+    el.style.color = ok ? '#15803d' : '#dc2626';
+    el.innerHTML = ok ? ('✅ متوازن: مدين ' + d.toFixed(2) + ' = دائن ' + c.toFixed(2)) : ('⚠️ غير متوازن — الفرق: ' + (d - c).toFixed(2));
+    document.getElementById('eeSave').disabled = !ok;
+  }
+  m.addEventListener('input', calc);
+  m.addEventListener('change', calc);
+
+  document.getElementById('eeLines').addEventListener('click', function(e) {
+    if (e.target.classList.contains('ee-rm')) {
+      if (m.querySelectorAll('.ee-line').length <= 2) { toast('القيد يحتاج سطرين على الأقل', 'warn'); return; }
+      e.target.closest('tr').remove(); calc();
+    }
+  });
+  document.getElementById('eeAddRow').onclick = function() {
+    document.getElementById('eeLines').insertAdjacentHTML('beforeend', lineRow());
+    calc();
+  };
+  calc();
+  if (focusAdd) document.getElementById('eeAddRow').click();
+
+  document.getElementById('eeSave').onclick = function() {
+    var lines = [];
+    m.querySelectorAll('#eeLines .ee-line').forEach(function(r) {
+      var code = r.querySelector('.ee-code').value;
+      var deb = Number(r.querySelector('.ee-debit').value || 0);
+      var cred = Number(r.querySelector('.ee-credit').value || 0);
+      var memo = r.querySelector('.ee-memo').value.trim();
+      if (code && (deb > 0 || cred > 0)) lines.push({ code: code, debit: deb, credit: cred, memo: memo });
+    });
+    if (lines.length < 2) return toast('القيد يحتاج سطرين على الأقل', 'err');
+    var td = 0, tc = 0; lines.forEach(function(l) { td += l.debit; tc += l.credit; });
+    if (Math.abs(td - tc) > 0.005) return toast('القيد غير متوازن — لا يمكن الحفظ', 'err');
+
+    entry.date = document.getElementById('eeDate').value || entry.date;
+    entry.ref = document.getElementById('eeRef').value.trim() || entry.ref;
+    entry.memo = document.getElementById('eeMemo').value.trim();
+    entry.desc = entry.memo;
+    entry.lines = lines;
+    entry.editedAt = new Date().toISOString();
+
+    save();
+    if (typeof renderAll === 'function') renderAll();
+    m.remove();
+    toast('✅ تم حفظ القيد بعد التعديل', 'ok');
+  };
+}
+
+function delEntry(id) {
+  EntryEditor.deleteEntryFull(id);
+}
+
+// 13. حقن الأزرار الذكية
+function injectAllSmartButtons() {
+  renderInventoryValuationBanner();
+
+  var prodBody = document.getElementById('productsBody');
+  if (prodBody) {
+    prodBody.querySelectorAll('tr').forEach(function(tr) {
+      if (tr.dataset.saasProdWired) return;
+      var nameText = (tr.querySelector('td') ? tr.querySelector('td').textContent : '').trim();
+      var prod = (db.products || []).find(function(p) { return p.name && nameText.indexOf(p.name) !== -1; });
+      if (prod) {
+        tr.dataset.saasProdWired = '1';
+        var firstTd = tr.querySelector('td');
+        if (firstTd && ((prod.units && prod.units.length) || (prod.tags && prod.tags.length))) {
+          var tagsHtml = (prod.tags || []).map(function(t) { return '<span style="background:#e0e7ff;color:#3730a3;padding:2px 6px;border-radius:6px;font-size:.7rem;margin-inline-end:4px;">#' + t + '</span>'; }).join('');
+          var unitsHtml = (prod.units || []).map(function(u) { return '<span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:6px;font-size:.7rem;margin-inline-end:4px;">' + u.name + ' (' + u.factor + ')</span>'; }).join('');
+          firstTd.insertAdjacentHTML('beforeend', '<div style="margin-top:4px;">' + unitsHtml + tagsHtml + '</div>');
+        }
+        var actTd = tr.lastElementChild;
+        if (actTd) {
+          actTd.insertAdjacentHTML('afterbegin', '<button class="btn sm" onclick="openProductUnitsModal(\'' + prod.id + '\')" title="وحدات">⚖️</button><button class="btn sm" onclick="inspectEntityHistory(\'product\',\'' + prod.id + '\',\'' + prod.name + '\')" title="حركات">🔗</button>');
+        }
+      }
+    });
+  }
+
+  var invBody = document.getElementById('invoicesBody');
+  if (invBody) {
+    invBody.querySelectorAll('tr').forEach(function(tr) {
+      if (tr.dataset.saasInvWired) return;
+      var invNoText = (tr.querySelector('td') ? tr.querySelector('td').textContent : '').replace('#', '').trim();
+      var inv = (db.invoices || []).find(function(i) { return String(i.no || i.id) === invNoText; });
+      if (inv) {
+        tr.dataset.saasInvWired = '1';
+        var actTd = tr.lastElementChild;
+        if (actTd) {
+          actTd.insertAdjacentHTML('afterbegin', '<button class="btn sm" onclick="showInvoiceProfitModal(\'' + inv.id + '\')" title="ربحية">💹</button>');
+        }
+      }
+    });
+  }
+
+  var custBody = document.getElementById('customersBody');
+  if (custBody) {
+    custBody.querySelectorAll('tr').forEach(function(tr) {
+      if (tr.dataset.saasCustWired) return;
+      var cName = (tr.querySelector('td') ? tr.querySelector('td').textContent : '').trim();
+      var cust = (db.customers || []).find(function(c) { return c.name && cName.indexOf(c.name) !== -1; });
+      if (cust) {
+        tr.dataset.saasCustWired = '1';
+        var actTd = tr.lastElementChild;
+        if (actTd) {
+          actTd.insertAdjacentHTML('afterbegin', '<button class="btn sm" onclick="inspectEntityHistory(\'customer\',\'' + cust.id + '\',\'' + cust.name + '\')" title="حركات">🔗</button>');
+        }
+      }
+    });
+  }
+
+  if (typeof session !== 'undefined' && session && session.role === 'admin') {
+    var jrBody = document.getElementById('jrBody');
+    if (jrBody) {
+      jrBody.querySelectorAll('tr').forEach(function(tr) {
+        if (tr.dataset.saasWired) return;
+        var cells = tr.querySelectorAll('td');
+        if (cells.length >= 6) {
+          var refText = (cells[1] ? cells[1].textContent : '').trim();
+          var entries = (db.journal || db.entries || []);
+          var entry = entries.find(function(e) { return refText !== '' && (e.ref || e.id || '').toString().indexOf(refText) !== -1; });
+          if (entry) {
+            tr.dataset.saasWired = '1';
+            cells[cells.length - 1].innerHTML += '<button class="btn sm" onclick="editJournalEntry(\'' + entry.id + '\')" title="تعديل">✏️</button><button class="btn sm" onclick="deleteJournalEntry(\'' + entry.id + '\')" title="حذف">🗑️</button>';
+          }
+        }
+      });
+    }
+    var vchBody = document.getElementById('vchBody');
+    if (vchBody) {
+      vchBody.querySelectorAll('tr').forEach(function(tr) {
+        if (tr.dataset.saasWired) return;
+        var cells = tr.querySelectorAll('td');
+        if (cells.length >= 8) {
+          var vchNo = (cells[0] ? cells[0].textContent : '').trim();
+          var vchs = (db.vouchers || db.stockVouchers || []);
+          var vch = vchs.find(function(v) { return vchNo !== '' && (v.no || v.id || '').toString().indexOf(vchNo) !== -1; });
+          if (vch) {
+            tr.dataset.saasWired = '1';
+            var actionTd = document.createElement('td');
+            actionTd.innerHTML = '<button class="btn sm" onclick="editStockVoucher(\'' + vch.id + '\')" title="تعديل">✏️</button><button class="btn sm" onclick="deleteStockVoucher(\'' + vch.id + '\')" title="حذف">🗑️</button>';
+            tr.appendChild(actionTd);
+          }
+        }
+      });
+      var vchHeadTr = vchBody.closest('table') ? vchBody.closest('table').querySelector('thead tr') : null;
+      if (vchHeadTr && !vchHeadTr.dataset.saasHead) {
+        vchHeadTr.dataset.saasHead = '1';
+        var th = document.createElement('th');
+        th.textContent = 'إجراءات';
+        vchHeadTr.appendChild(th);
+      }
+    }
+  }
+
+  var btnAdd = document.getElementById('btnAssetAdd');
+  if (btnAdd && !btnAdd.dataset.iasWired) {
+    btnAdd.dataset.iasWired = '1';
+    btnAdd.onclick = function(e) { e.preventDefault(); e.stopPropagation(); openAdvancedAssetModal(); };
+  }
+  var btnDep = document.getElementById('btnDepOpen');
+  if (btnDep && !btnDep.dataset.iasWired) {
+    btnDep.dataset.iasWired = '1';
+    btnDep.onclick = function(e) { e.preventDefault(); e.stopPropagation(); openAdvancedDepreciationModal(); };
+  }
+
+  EntryEditor.injectToolbar();
+}
+
+setInterval(injectAllSmartButtons, 1000);
+window.addEventListener('hashchange', function() { setTimeout(EntryEditor.injectToolbar, 400); });
+
+})();

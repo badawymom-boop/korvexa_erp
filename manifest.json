@@ -1,7 +1,7 @@
 {
   "name": "Korvexa Cloud ERP",
   "short_name": "Korvexa",
-  "description": "منصة إدارة الأعمال ونقاط البيع السحابية",
+  "description": "ERP System: Open Your Eyes to the Future",
   "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",

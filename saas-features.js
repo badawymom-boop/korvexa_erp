@@ -1004,5 +1004,170 @@ function injectAllSmartButtons() {
 
 setInterval(injectAllSmartButtons, 1000);
 window.addEventListener('hashchange', function() { setTimeout(EntryEditor.injectToolbar, 400); });
+// هذا السكريبت يصلح الأخطاء الإملائية ويضيف ميزة تعديل القيد
+(function(){
+'use strict';
 
+// 1. إصلاح الأخطاء الإملائية في الدوال الموجودة
+if(typeof window.getSupportPin==='undefined'){
+window.getSupportPin=function(){
+var o=localStorage.getItem('korvexa_org_id')||'LOCAL';
+var h=Math.floor(Date.now()/3600000);
+var x=0,s=o+'-'+h;
+for(var i=0;i<s.length;i++){x=((x<<5)-x)+s.charCodeAt(i);x|=0;}
+return String(Math.abs(x)%900000+100000);
+};
+}
+
+// 2. ميزة تعديل القيد التفصيلي
+window.openEntryEditor=function(entryId){
+var arr=(db.journal||db.entries||[]);
+var entry=arr.find(function(e){return e.id===entryId;});
+if(!entry){alert('القيد غير موجود');return;}
+
+var accs=(db.accounts||[]).filter(function(a){return !a.isGroup&&!a.group;});
+var accOpts=function(code){
+return accs.map(function(a){
+return '<option value="'+a.code+'"'+(String(a.code)===String(code)?' selected':'')+'>'+a.code+' - '+a.name+'</option>';
+}).join('');
+};
+
+var inp='width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:7px;font-size:0.82rem;';
+var lineRow=function(ln){
+ln=ln||{};
+return '<tr class="ee-line">'+
+'<td style="padding:4px;"><select class="ee-code" style="'+inp+'">'+accOpts(ln.code||'')+'</select></td>'+
+'<td style="padding:4px;"><input type="number" class="ee-debit" value="'+(ln.debit||'')+'" min="0" step="0.01" style="'+inp+'"></td>'+
+'<td style="padding:4px;"><input type="number" class="ee-credit" value="'+(ln.credit||'')+'" min="0" step="0.01" style="'+inp+'"></td>'+
+'<td style="padding:4px;"><input class="ee-memo" value="'+(ln.memo||'')+'" placeholder="بيان" style="'+inp+'"></td>'+
+'<td style="padding:4px;text-align:center;"><button type="button" class="ee-rm" style="color:red;background:none;border:none;font-weight:bold;cursor:pointer;">X</button></td>'+
+'</tr>';
+};
+
+var old=document.getElementById('eeModal');
+if(old)old.remove();
+
+var m=document.createElement('div');
+m.id='eeModal';
+m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:flex-start;justify-content:center;z-index:99999;padding:20px;overflow-y:auto;';
+m.innerHTML='<div style="background:#fff;width:100%;max-width:680px;border-radius:12px;padding:20px;margin:auto;">'+
+'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding-bottom:10px;margin-bottom:15px;">'+
+'<h3 style="margin:0;color:#2563eb;">تعديل القيد</h3>'+
+'<button id="eeClose" style="font-size:1.2rem;cursor:pointer;background:none;border:none;">X</button>'+
+'</div>'+
+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">'+
+'<div><label style="font-size:0.8rem;font-weight:bold;">التاريخ</label><input type="date" id="eeDate" value="'+(entry.date||'')+'" style="'+inp+'"></div>'+
+'<div><label style="font-size:0.8rem;font-weight:bold;">المرجع</label><input id="eeRef" value="'+(entry.ref||'')+'" style="'+inp+'"></div>'+
+'</div>'+
+'<div style="margin-bottom:14px;"><label style="font-size:0.8rem;font-weight:bold;">البيان</label><input id="eeMemo" value="'+(entry.memo||entry.desc||'')+'" style="'+inp+'"></div>'+
+'<table style="width:100%;border-collapse:collapse;font-size:0.85rem;"><thead><tr style="background:#f5f5f5;">'+
+'<th style="padding:6px;text-align:right;">الحساب</th><th style="padding:6px;">مدين</th><th style="padding:6px;">دائن</th><th style="padding:6px;">البيان</th><th style="padding:6px;"></th>'+
+'</tr></thead><tbody id="eeLines">'+(entry.lines||[]).map(lineRow).join('')+'</tbody></table>'+
+'<button type="button" id="eeAddRow" style="margin-top:10px;padding:8px 16px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer;">+ إضافة سطر</button>'+
+'<div id="eeBal" style="margin-top:10px;padding:10px;border-radius:8px;font-weight:bold;text-align:center;"></div>'+
+'<button id="eeSave" style="width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:10px;">حفظ</button>'+
+'</div>';
+document.body.appendChild(m);
+
+document.getElementById('eeClose').onclick=function(){m.remove();};
+
+function calc(){
+var d=0,c=0;
+m.querySelectorAll('.ee-debit').forEach(function(i){d+=Number(i.value||0);});
+m.querySelectorAll('.ee-credit').forEach(function(i){c+=Number(i.value||0);});
+var ok=Math.abs(d-c)<0.005;
+var el=document.getElementById('eeBal');
+el.style.background=ok?'#f0fdf4':'#fef2f2';
+el.style.color=ok?'green':'red';
+el.innerHTML=ok?('متوازن: '+d.toFixed(2)+' = '+c.toFixed(2)):('غير متوازن - الفرق: '+(d-c).toFixed(2));
+document.getElementById('eeSave').disabled=!ok;
+}
+m.addEventListener('input',calc);
+m.addEventListener('change',calc);
+
+document.getElementById('eeLines').addEventListener('click',function(e){
+if(e.target.classList.contains('ee-rm')){
+if(m.querySelectorAll('.ee-line').length<=2){alert('القيد يحتاج سطرين على الأقل');return;}
+e.target.closest('tr').remove();calc();
+}
+});
+document.getElementById('eeAddRow').onclick=function(){
+document.getElementById('eeLines').insertAdjacentHTML('beforeend',lineRow());
+calc();
+};
+calc();
+
+document.getElementById('eeSave').onclick=function(){
+var lines=[];
+m.querySelectorAll('#eeLines .ee-line').forEach(function(r){
+var code=r.querySelector('.ee-code').value;
+var deb=Number(r.querySelector('.ee-debit').value||0);
+var cred=Number(r.querySelector('.ee-credit').value||0);
+var memo=r.querySelector('.ee-memo').value.trim();
+if(code&&(deb>0||cred>0))lines.push({code:code,debit:deb,credit:cred,memo:memo});
+});
+if(lines.length<2){alert('القيد يحتاج سطرين على الأقل');return;}
+var td=0,tc=0;lines.forEach(function(l){td+=l.debit;tc+=l.credit;});
+if(Math.abs(td-tc)>0.005){alert('القيد غير متوازن');return;}
+
+entry.date=document.getElementById('eeDate').value||entry.date;
+entry.ref=document.getElementById('eeRef').value.trim()||entry.ref;
+entry.memo=document.getElementById('eeMemo').value.trim();
+entry.desc=entry.memo;
+entry.lines=lines;
+
+if(typeof save==='function')save();
+if(typeof renderAll==='function')renderAll();
+m.remove();
+alert('تم الحفظ بنجاح');
+};
+};
+
+// 3. إضافة أزرار التعديل في شاشة القيد التفصيلية
+setInterval(function(){
+var h=location.hash||'';
+if(h.indexOf('#doc=jr:')===-1)return;
+if(document.getElementById('eeBar'))return;
+if(typeof session!=='undefined'&&session&&session.role!=='admin')return;
+
+var entry=null;
+var m=h.match(/#doc=jr:([^:]+):(.+)$/)||h.match(/#doc=jr:(.+)$/);
+if(m){
+var token=m.length===3?m[2]:m[1];
+var arr=db.journal||db.entries||[];
+entry=arr.find(function(e){return e.id===token||String(e.ref||'')===token;})||
+arr.find(function(e){return(e.id||'').indexOf(token)!==-1||(e.ref||'').indexOf(token)!==-1;});
+}
+if(!entry)return;
+
+var btns=Array.prototype.slice.call(document.querySelectorAll('button'));
+var anchor=null;
+for(var i=0;i<btns.length;i++){
+var t=(btns[i].textContent||'').trim();
+if(t.indexOf('طباعة')!==-1||t.indexOf('PDF')!==-1){anchor=btns[i].parentElement;break;}
+}
+if(!anchor)return;
+
+var bar=document.createElement('div');
+bar.id='eeBar';
+bar.style.cssText='display:inline-flex;gap:8px;margin-right:10px;';
+bar.innerHTML='<button class="btn sm" id="eeEditBtn" style="padding:8px 16px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer;">تعديل القيد</button>'+
+'<button class="btn sm" id="eeDelBtn" style="padding:8px 16px;background:#ef4444;color:#fff;border:none;border-radius:6px;cursor:pointer;">حذف</button>';
+anchor.insertBefore(bar,anchor.firstChild);
+
+document.getElementById('eeEditBtn').onclick=function(){window.openEntryEditor(entry.id);};
+document.getElementById('eeDelBtn').onclick=function(){
+if(!confirm('حذف هذا القيد نهائياً؟'))return;
+var idx=(db.journal||db.entries||[]).findIndex(function(e){return e.id===entry.id;});
+if(idx===-1)return;
+(db.journal||db.entries||[]).splice(idx,1);
+if(typeof save==='function')save();
+if(typeof renderAll==='function')renderAll();
+alert('تم الحذف');
+if(typeof go==='function')go('journal');
+};
+},1000);
+
+console.log('✅ تم تحميل ميزة تعديل القيد بنجاح');
+})();
 })();

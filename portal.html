@@ -152,11 +152,30 @@
           <input type="text" id="store-name" placeholder="مثال: شركة النور للتجارة">
         </div>
 
-        <div class="field">
+               <div class="field">
           <label>رقم الجوال (واتساب) *</label>
           <div class="phone-group">
-            <span class="phone-code">🇪🇬 +20</span>
-            <input type="tel" id="phone" placeholder="01000000000">
+            <select id="phone-code" class="phone-code">
+              <option value="+20" selected>🇪🇬 +20</option>
+              <option value="+966">🇸🇦 +966</option>
+              <option value="+971">🇦🇪 +971</option>
+              <option value="+965">🇰🇼 +965</option>
+              <option value="+974">🇶🇦 +974</option>
+              <option value="+968">🇴🇲 +968</option>
+              <option value="+973">🇧🇭 +973</option>
+              <option value="+962">🇯🇴 +962</option>
+              <option value="+964">🇮🇶 +964</option>
+              <option value="+961">🇱🇧 +961</option>
+              <option value="+218">🇱🇾 +218</option>
+              <option value="+249">🇸🇩 +249</option>
+              <option value="+213">🇩🇿 +213</option>
+              <option value="+212">🇲🇦 +212</option>
+              <option value="+216">🇹🇳 +216</option>
+              <option value="+967">🇾🇪 +967</option>
+              <option value="+970">🇵🇸 +970</option>
+              <option value="+963">🇸🇾 +963</option>
+            </select>
+            <input type="tel" id="phone" placeholder="1000000000">
           </div>
         </div>
 
@@ -164,16 +183,23 @@
           <div class="field">
             <label>نوع النشاط التجاري *</label>
             <select id="business-type">
-              <option value="retail">محل تجاري / سوبر ماركت</option>
-              <option value="clothing">ملابس وأحذية</option>
-              <option value="electronics">موبايلات وإلكترونيات</option>
-              <option value="restaurant">مطعم / كافيه</option>
-              <option value="wholesale">شركة تجارية / جملة</option>
-              <option value="pharmacy">صيدلية / مستلزمات طبية</option>
-              <option value="other">نشاط آخر</option>
+              <option value="retail">محلات تجارية / سوبر ماركت</option>
+              <option value="wholesale">تجارة عامة وتوزيع وجملة</option>
+              <option value="manufacturing">التصنيع والإنتاج والمصانع</option>
+              <option value="contracting">المقاولات والإنشاءات والعقارات</option>
+              <option value="restaurant">المطاعم والكافيهات والحلويات</option>
+              <option value="clothing">الملابس والأحذية والعطور</option>
+              <option value="electronics">الموبايلات والإلكترونيات والأجهزة</option>
+              <option value="pharmacy">الصيدليات والمستلزمات الطبية</option>
+              <option value="medical">العيادات والمراكز الطبية</option>
+              <option value="automotive">قطع غيار السيارات ومراكز الصيانة</option>
+              <option value="ecommerce">المتاجر الإلكترونية والتجارة أونلاين</option>
+              <option value="logistics">الشحن والخدمات اللوجستية</option>
+              <option value="salon">الصالونات ومراكز التجميل والجيم</option>
+              <option value="services">مكاتب استشارية وخدمات مهنية</option>
+              <option value="other">نشاط تجاري / خدمي آخر</option>
             </select>
           </div>
-
           <div class="field">
             <label>عدد المستخدمين المحتملين *</label>
             <select id="expected-users">

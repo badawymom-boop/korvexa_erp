@@ -1,5 +1,5 @@
 /* ============================================================================
-   Korvexa Cloud ERP — المحرك الشامل للميزات المتقدمة (saas-features.js)
+   Korvexa Cloud ERP — المحرك الشامل للميزات المتقدمة وعمليات CRUD (saas-features.js)
    ============================================================================ */
 (function() {
   // 1. ضمان وجود عنصر الفروع لمنع أي توقف
@@ -71,7 +71,7 @@
         ic: '📞',
         t: 'الدعم الفني: 01003372099',
         p: true,
-        fn: function() { window.open('https://wa.me' + '201003372099', '_blank'); }
+        fn: function() { window.open('https://wa.me', '_blank'); }
       });
     }
     out.push({exit: true, ic: '🚪', t: 'تسجيل الخروج', p: true, fn: function() { $('btnLogout').click(); }});
@@ -175,7 +175,7 @@
     var users = document.getElementById('renewUsers').value;
     var total = document.getElementById('renewTotalCost').textContent;
     var msg = 'مرحباً دعم Korvexa، أرغب في تجديد اشتراك متجري:\n- المتجر: ' + storeName + '\n- كود الحساب: ' + accCode + '\n- المدة: ' + months + ' شهر\n- عدد المستخدمين: ' + users + '\n- الإجمالي: ' + total;
-    var waUrl = 'https://wa.me' + '201003372099' + '?text=' + encodeURIComponent(msg);
+    var waUrl = 'https://wa.me' + encodeURIComponent(msg);
     window.open(waUrl, '_blank');
   };
 
@@ -498,54 +498,7 @@
     document.body.appendChild(m);
   };
 
-  // 10. دوال تعديل وحذف القيود والأذون
-  window.deleteJournalEntry = function(id) {
-    if (!confirm('⚠️ هل أنت متأكد من حذف هذا القيد اليومي نهائياً؟')) return;
-    var arrName = db.journal ? 'journal' : 'entries';
-    var idx = (db[arrName] || []).findIndex(function(e) { return e.id === id; });
-    if (idx === -1) return;
-    db[arrName].splice(idx, 1);
-    save();
-    if (typeof renderAll === 'function') renderAll();
-    toast('🗑️ تم حذف القيد اليومي');
-  };
-
-  window.editJournalEntry = function(id) {
-    var arrName = db.journal ? 'journal' : 'entries';
-    var entry = (db[arrName] || []).find(function(e) { return e.id === id; });
-    if (!entry) return;
-    var newMemo = prompt('تعديل بيان القيد:', entry.memo || entry.desc || '');
-    if (newMemo === null) return;
-    if (newMemo.trim()) { entry.memo = newMemo.trim(); entry.desc = newMemo.trim(); }
-    save();
-    if (typeof renderAll === 'function') renderAll();
-    toast('✅ تم تعديل القيد اليومي');
-  };
-
-  window.deleteStockVoucher = function(id) {
-    if (!confirm('⚠️ هل أنت متأكد من حذف هذا الإذن المخزني؟')) return;
-    var arrName = db.vouchers ? 'vouchers' : 'stockVouchers';
-    var idx = (db[arrName] || []).findIndex(function(v) { return v.id === id; });
-    if (idx === -1) return;
-    db[arrName].splice(idx, 1);
-    save();
-    if (typeof renderAll === 'function') renderAll();
-    toast('🗑️ تم حذف الإذن المخزني');
-  };
-
-  window.editStockVoucher = function(id) {
-    var arrName = db.vouchers ? 'vouchers' : 'stockVouchers';
-    var vch = (db[arrName] || []).find(function(v) { return v.id === id; });
-    if (!vch) return;
-    var newNote = prompt('تعديل ملاحظة الإذن المخزني:', vch.note || vch.desc || '');
-    if (newNote === null) return;
-    if (newNote.trim()) { vch.note = newNote.trim(); vch.desc = newNote.trim(); }
-    save();
-    if (typeof renderAll === 'function') renderAll();
-    toast('✅ تم تعديل الإذن المخزني');
-  };
-
-  // 11. بطاقة الأصول الثابتة المتكاملة (IAS 16 + الموقع + السيريال + الكمية + مركز التكلفة)
+  // 10. بطاقة الأصول الثابتة المتكاملة (IAS 16)
   window.openAdvancedAssetModal = function() {
     var allAccs = (db.accounts || []).filter(function(a) { return !a.isGroup && !a.group; });
     var assetAccs = allAccs.filter(function(a) { return String(a.code).indexOf('1') === 0 && String(a.code).indexOf('129') !== 0; });
@@ -688,6 +641,7 @@
         '<td style="padding:8px;border-bottom:1px solid #e2e8f0;"><input type="number" class="dep-amt-inp" data-id="' + a.id + '" value="' + suggested + '" min="0" max="' + maxAllowed + '" step="0.01" style="width:110px;padding:6px;border:1px solid #2563eb;border-radius:6px;font-weight:bold;"></td>' +
       '</tr>';
     }).join('');
+
     var m = document.createElement('div');
     m.id = 'iasDepModal';
     m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;padding:15px;';
@@ -699,41 +653,189 @@
         '</div>' +
         '<div style="margin-bottom:12px;"><label style="font-size:0.82rem;font-weight:bold;">التاريخ:</label><input type="date" id="iasDepDate" value="' + new Date().toISOString().slice(0, 10) + '" style="padding:7px;border-radius:8px;border:1px solid #cbd5e1;margin-right:8px;"></div>' +
         '<div style="max-height:280px;overflow-y:auto;margin-bottom:16px;">' +
-          '<table style="width:100%;border-collapse:collapse;font-size:0.88rem;min-width:100%;"><thead><tr style="background:#f8fafc;"><th style="padding:8px;text-
-align:right;">الأصل قسط الإهلاك' + rowsHtml + '' +
+          '<table style="width:100%;border-collapse:collapse;font-size:0.88rem;min-width:100%;">' +
+            '<thead><tr style="background:#f8fafc;"><th style="padding:8px;text-align:right;">الأصل</th><th style="padding:8px;text-align:right;">قسط الإهلاك</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+        '<button onclick="postAdvancedDepreciation()" style="width:100%;padding:12px;background:#16a34a;color:#fff;border:none;border-radius:10px;font-weight:bold;cursor:pointer;">✅ اعتماد وترحيل القيد</button>' +
+      '</div>';
+    document.body.appendChild(m);
+  };
+
+  window.postAdvancedDepreciation = function() {
+    var depDate = document.getElementById('iasDepDate').value;
+    var inputs = document.querySelectorAll('.dep-amt-inp');
+    var jrArr = db.journal || db.entries || [];
+    var totalPosted = 0;
+    inputs.forEach(function(inp) {
+      var amt = Number(inp.value || 0);
+      if (amt <= 0) return;
+      var asset = (db.assets || []).find(function(a) { return a.id === inp.dataset.id; });
+      if (!asset) return;
+      asset.accumDep = Number(asset.accumDep || 0) + amt;
+      totalPosted += amt;
+      jrArr.push({
+        id: 'JR-DEP-' + Date.now() + '-' + Math.floor(Math.random() * 100),
+        date: depDate, ref: 'DEP-' + (asset.code || ''), src: 'ast',
+        memo: 'قسط إهلاك دوري — ' + asset.name,
+        lines: [{ code: asset.depExpAccount || '5310', debit: amt, credit: 0 }, { code: asset.accumDepAccount || '1290', debit: 0, credit: amt }]
+      });
+    });
+    if (totalPosted <= 0) return toast('⚠️ يرجى إدخال قيمة إهلاك أكبر من صفر', 'warn');
+    save();
+    if (typeof renderAll === 'function') renderAll();
+    document.getElementById('iasDepModal').remove();
+    toast('✅ تم ترحيل قيود الإهلاك بإجمالي ' + totalPosted.toFixed(2) + ' ج.م!');
+  };
+
+  // ============================================================================
+  // 11. محرك العرض والتعديل والحذف الشامل (Universal CRUD Engine)
+  // ============================================================================
+  var CRUD_MODULES = [
+    { tbodyId: 'productsBody',   key: 'products',    title: 'المنتج',        nameField: 'name', idField: 'id' },
+    { tbodyId: 'invoicesBody',   key: 'invoices',    title: 'فاتورة البيع',  nameField: 'no',   idField: 'id' },
+    { tbodyId: 'purchasesBody',  key: 'purchases',   title: 'فاتورة الشراء', nameField: 'no',   idField: 'id' },
+    { tbodyId: 'customersBody',  key: 'customers',   title: 'العميل',        nameField: 'name', idField: 'id' },
+    { tbodyId: 'suppliersBody',  key: 'suppliers',   title: 'المورد',        nameField: 'name', idField: 'id' },
+    { tbodyId: 'jrBody',         key: 'journal',     title: 'القيد اليومي',  nameField: 'ref',  idField:
+'id', altKey: 'entries' },
+{ tbodyId: 'vchBody',        key: 'vouchers',    title: 'الإذن المخزني', nameField: 'no',   idField: 'id', altKey: 'stockVouchers' },
+{ tbodyId: 'assetsBody',     key: 'assets',      title: 'الأصل الثابت',  nameField: 'name', idField: 'id' },
+{ tbodyId: 'accountsBody',   key: 'accounts',    title: 'الحساب',        nameField: 'code', idField: 'code' },
+{ tbodyId: 'treasuriesBody', key: 'treasuries',  title: 'الخزينة/البنك', nameField: 'name', idField: 'id' }
+];
+function getModuleArray(mod) {
+if (typeof db === 'undefined') return [];
+if (db[mod.key] && Array.isArray(db[mod.key])) return db[mod.key];
+if (mod.altKey && db[mod.altKey] && Array.isArray(db[mod.altKey])) return db[mod.altKey];
+return [];
+}
+window.openUniversalRecordModal = function(modKey, recordId, isEditMode) {
+var mod = CRUD_MODULES.find(function(m) { return m.key === modKey; });
+if (!mod) return;
+var arr = getModuleArray(mod);
+var record = arr.find(function(item) { return String(item[mod.idField]) === String(recordId); });
+if (!record) return toast('⚠️ لم يتم العثور على السجل', 'err');
+var oldM = document.getElementById('universalCrudModal');
+if (oldM) oldM.remove();
+var labelsMap = {
+id: 'المعرف', no: 'الرقم', ref: 'المرجع', code: 'الكود', name: 'الاسم', date: 'التاريخ',
+price: 'سعر البيع', cost: 'التكلفة', stock: 'الرصيد', qty: 'الكمية', quantity: 'الكمية',
+total: 'الإجمالي', subtotal: 'المجموع الفرعي', discount: 'الخصم', paid: 'المدفوع',
+memo: 'البيان', desc: 'الوصف', note: 'ملاحظات', phone: 'الهاتف', unitCost: 'تكلفة الوحدة',
+address: 'العنوان', balance: 'الرصيد', location: 'الموقع', serialNumber: 'السيريال',
+category: 'التصنيف', lifeYears: 'العمر الإنتاجي (سنوات)', salvageValue: 'قيمة الخردة',
+baseUnit: 'الوحدة الأساسية', barcode: 'الباركود', minStock: 'حد الطلب', type: 'النوع'
+};
+var fieldsHtml = '';
+Object.keys(record).forEach(function(k) {
+var val = record[k];
+if (val === undefined || val === null) return;
+if (typeof val === 'object') {
+if (Array.isArray(val)) {
+fieldsHtml +=
 '' +
-'✅ اعتماد وترحيل القيد ' +
+'' + (labelsMap[k] || k) + ' (' + val.length + ' عنصر)' +
+'' + JSON.stringify(val, null, 2) + '' +
+'';
+}
+return;
+}
+var isReadOnly = (!isEditMode || k === 'id' || k === 'src' || k === 'createdAt');
+var inputType = (typeof val === 'number') ? 'number' : (k === 'date' ? 'date' : 'text');
+var displayVal = (k === 'date' && typeof val === 'string') ? val.slice(0, 10) : val;
+fieldsHtml +=
+'' +
+'' + (labelsMap[k] || k) + '' +
+'<input data-field="' + k + '" data-type="' + (typeof val) + '" type="' + inputType + '" step="any" value="' + String(displayVal).replace(/"/g, '"') + '" ' +
+(isReadOnly ? 'disabled style="width:100%;padding:8px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;color:#64748b;"' : 'style="width:100%;padding:8px;border-radius:8px;border:1px solid #2563eb;background:#fff;"') + '>' +
+'';
+});
+var m = document.createElement('div');
+m.id = 'universalCrudModal';
+m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.75);display:flex;align-items:center;justify-content:center;z-index:10000;padding:15px;';
+m.innerHTML =
+'' +
+'' +
+'' + (isEditMode ? '✏️ تعديل بيانات: ' : '👁️ عرض تفاصيل: ') + mod.title + '' +
+'✖' +
+'' +
+'' + fieldsHtml + '' +
+'' +
+(isEditMode
+? '💾 حفظ التعديلات'
+: '✏️ الانتقال لوضع التعديل'
+) +
+'إغلاق' +
+'' +
 '';
 document.body.appendChild(m);
 };
-window.postAdvancedDepreciation = function() {
-var depDate = document.getElementById('iasDepDate').value;
-var inputs = document.querySelectorAll('.dep-amt-inp');
-var jrArr = db.journal || db.entries || [];
-var totalPosted = 0;
-inputs.forEach(function(inp) {
-var amt = Number(inp.value || 0);
-if (amt <= 0) return;
-var asset = (db.assets || []).find(function(a) { return a.id === inp.dataset.id; });
-if (!asset) return;
-asset.accumDep = Number(asset.accumDep || 0) + amt;
-totalPosted += amt;
-jrArr.push({
-id: 'JR-DEP-' + Date.now() + '-' + Math.floor(Math.random() * 100),
-date: depDate, ref: 'DEP-' + (asset.code || ''), src: 'ast',
-memo: 'قسط إهلاك دوري — ' + asset.name,
-lines: [{ code: asset.depExpAccount || '5310', debit: amt, credit: 0 }, { code: asset.accumDepAccount || '1290', debit: 0, credit: amt }]
+window.saveUniversalRecord = function(modKey, recordId) {
+var mod = CRUD_MODULES.find(function(m) { return m.key === modKey; });
+if (!mod) return;
+var arr = getModuleArray(mod);
+var record = arr.find(function(item) { return String(item[mod.idField]) === String(recordId); });
+if (!record) return;
+document.querySelectorAll('#universalCrudModal input[data-field]:not([disabled])').forEach(function(inp) {
+var field = inp.dataset.field;
+var origType = inp.dataset.type;
+record[field] = (origType === 'number') ? Number(inp.value || 0) : inp.value;
 });
-});
-if (totalPosted <= 0) return toast('⚠️ يرجى إدخال قيمة إهلاك أكبر من صفر', 'warn');
-save();
+if (typeof save === 'function') save();
 if (typeof renderAll === 'function') renderAll();
-document.getElementById('iasDepModal').remove();
-toast('✅ تم ترحيل قيود الإهلاك بإجمالي ' + totalPosted.toFixed(2) + ' ج.م!');
+document.getElementById('universalCrudModal').remove();
+toast('✅ تم حفظ التعديلات بنجاح!');
 };
-// 12. حقن كافة الأزرار الذكية في الجداول باستمرار
+window.deleteUniversalRecord = function(modKey, recordId) {
+if (typeof session !== 'undefined' && session && session.role !== 'admin') {
+return toast('⛔ عذراً، صلاحية الحذف متاحة للمدير فقط', 'err');
+}
+var mod = CRUD_MODULES.find(function(m) { return m.key === modKey; });
+if (!mod) return;
+var arr = getModuleArray(mod);
+var idx = arr.findIndex(function(item) { return String(item[mod.idField]) === String(recordId); });
+if (idx === -1) return;
+if (!confirm('⚠️ تحذير: هل أنت متأكد من حذف هذا السجل (' + mod.title + ') نهائياً؟ لا يمكن التراجع عن هذا الإجراء.')) return;
+arr.splice(idx, 1);
+if (typeof save === 'function') save();
+if (typeof renderAll === 'function') renderAll();
+toast('🗑️ تم حذف ' + mod.title + ' بنجاح');
+};
+// حقن أزرار (عرض / تعديل / حذف) داخل شاشة عرض المستند المفصلة (#doc:...)
+function injectDocDetailCrudButtons() {
+var hash = window.location.hash || '';
+if (hash.indexOf('#doc:') !== 0) return;
+var docId = hash.replace('#doc:', '').trim();
+var isAdmin = (typeof session !== 'undefined' && session && session.role === 'admin');
+var modKey = 'journal';
+if (docId.indexOf('inv') !== -1) modKey = 'invoices';
+else if (docId.indexOf('pur') !== -1) modKey = 'purchases';
+else if (docId.indexOf('vch') !== -1) modKey = 'vouchers';
+// البحث عن شريط أزرار الطباعة/Excel/PDF
+var allBtns = Array.from(document.querySelectorAll('button'));
+var printBtn = allBtns.find(function(b) { return b.textContent && b.textContent.indexOf('طباعة') !== -1; });
+if (!printBtn || !printBtn.parentElement) return;
+var bar = printBtn.parentElement;
+if (bar.dataset.docCrudWired === docId) return;
+bar.dataset.docCrudWired = docId;
+var oldGroup = bar.querySelector('.doc-crud-actions');
+if (oldGroup) oldGroup.remove();
+var wrap = document.createElement('span');
+wrap.className = 'doc-crud-actions';
+wrap.style.cssText = 'display:inline-flex;gap:6px;margin-inline-start:8px;';
+wrap.innerHTML =
+'✏️ تعديل' +
+(isAdmin ? '🗑️ حذف' : '');
+bar.appendChild(wrap);
+}
+// 12. حقن كافة الأزرار الذكية وأزرار CRUD في الجداول باستمرار
 function injectAllSmartButtons() {
+if (typeof db === 'undefined') return;
 renderInventoryValuationBanner();
+injectDocDetailCrudButtons();
+var isAdmin = (typeof session !== 'undefined' && session && session.role === 'admin');
 // أ) المنتجات: وحدات متعددة + وسوم + حركات مرتبطة
 var prodBody = document.getElementById('productsBody');
 if (prodBody) {
@@ -791,54 +893,46 @@ actTd.insertAdjacentHTML('afterbegin', '🔗 حركات');
 }
 });
 }
-// د) القيود والأذون للمدير
-if (typeof session !== 'undefined' && session && session.role === 'admin') {
-var jrBody = document.getElementById('jrBody');
-if (jrBody) {
-jrBody.querySelectorAll('tr').forEach(function(tr) {
-if (tr.dataset.saasWired) return;
-var cells = tr.querySelectorAll('td');
-if (cells.length >= 6) {
-var refText = (cells [1] ? cells [1].textContent : '').trim();
-var entries = (db.journal || db.entries || []);
-var entry = entries.find(function(e) { return refText !== '' && (e.ref || e.id || '').toString().indexOf(refText) !== -1; });
-if (entry) {
-tr.dataset.saasWired = '1';
-cells[cells.length - 1].innerHTML +=
-'✏️' +
-'🗑️';
-}
-}
-});
-}
-var vchBody = document.getElementById('vchBody');
-if (vchBody) {
-vchBody.querySelectorAll('tr').forEach(function(tr) {
-if (tr.dataset.saasWired) return;
-var cells = tr.querySelectorAll('td');
-if (cells.length >= 8) {
-var vchNo = (cells [0] ? cells [0].textContent : '').trim();
-var vchs = (db.vouchers || db.stockVouchers || []);
-var vch = vchs.find(function(v) { return vchNo !== '' && (v.no || v.id || '').toString().indexOf(vchNo) !== -1; });
-if (vch) {
-tr.dataset.saasWired = '1';
-var actionTd = document.createElement('td');
-actionTd.innerHTML =
-'✏️' +
-'🗑️';
-tr.appendChild(actionTd);
-}
-}
-});
-var vchHeadTr = vchBody.closest('table') ? vchBody.closest('table').querySelector('thead tr') : null;
-if (vchHeadTr && !vchHeadTr.dataset.saasHead) {
-vchHeadTr.dataset.saasHead = '1';
+// د) حقن أزرار (عرض 👁️ / تعديل ✏️ / حذف 🗑️) الموحدة لكل الجداول
+CRUD_MODULES.forEach(function(mod) {
+var tbody = document.getElementById(mod.tbodyId);
+if (!tbody) return;
+var table = tbody.closest('table');
+var theadTr = table ? table.querySelector('thead tr') : null;
+if (theadTr && !theadTr.dataset.crudHeadWired) {
+var lastThText = theadTr.lastElementChild ? theadTr.lastElementChild.textContent.trim() : '';
+if (lastThText.indexOf('إجراء') === -1 && lastThText.indexOf('تحكم') === -1) {
 var th = document.createElement('th');
 th.textContent = 'إجراءات';
-vchHeadTr.appendChild(th);
+theadTr.appendChild(th);
+theadTr.dataset.crudAddedCol = '1';
 }
+theadTr.dataset.crudHeadWired = '1';
 }
+var arr = getModuleArray(mod);
+tbody.querySelectorAll('tr').forEach(function(tr) {
+if (tr.dataset.crudRowWired) return;
+var rowText = tr.textContent || '';
+var matched = arr.find(function(item) {
+var identifier = String(item[mod.nameField] || item[mod.idField] || '').trim();
+return identifier !== '' && rowText.indexOf(identifier) !== -1;
+});
+if (matched) {
+tr.dataset.crudRowWired = '1';
+var targetTd = (theadTr && theadTr.dataset.crudAddedCol === '1') ? document.createElement('td') : tr.lastElementChild;
+if (theadTr && theadTr.dataset.crudAddedCol === '1') tr.appendChild(targetTd);
+if (targetTd) {
+var recId = matched[mod.idField];
+var btnsHtml =
+'<span class="crud-btn-group" style="display:inline-flex;gap:3px;margin-inline-start:4px;">' +
+'<button type="button" onclick="openUniversalRecordModal(\'' + mod.key + '\', \'' + recId + '\', false)" title="عرض التفاصيل" class="btn sm ghost" style="padding:3px 6px;">👁️</button>' +
+'<button type="button" onclick="openUniversalRecordModal(\'' + mod.key + '\', \'' + recId + '\', true)" title="تعديل" class="btn sm ghost" style="padding:3px 6px;color:#2563eb;">✏️</button>' +
+(isAdmin ? '<button type="button" onclick="deleteUniversalRecord(\'' + mod.key + '\', \'' + recId + '\')" title="حذف" class="btn sm ghost" style="padding:3px 6px;color:#ef4444;">🗑️</button>' : '') +
+'</span>';
+targetTd.insertAdjacentHTML('beforeend', btnsHtml);
 }
+}});
+});
 // هـ) ربط أزرار الأصول الثابتة
 var btnAdd = document.getElementById('btnAssetAdd');
 if (btnAdd && !btnAdd.dataset.iasWired) {
@@ -849,6 +943,7 @@ var btnDep = document.getElementById('btnDepOpen');
 if (btnDep && !btnDep.dataset.iasWired) {
 btnDep.dataset.iasWired = '1';
 btnDep.onclick = function(e) { e.preventDefault(); e.stopPropagation(); openAdvancedDepreciationModal(); };
-}}
+}
+}
 setInterval(injectAllSmartButtons, 1000);
 })();

@@ -217,4 +217,65 @@
   }
   setTimeout(autoRefreshCloudToken, 3000);
   setInterval(autoRefreshCloudToken, 40 * 60 * 1000); // تجديد كل 40 دقيقة
+  // 8. محرك المزامنة اللحظية بين الأجهزة والموظفين (Auto-Pull كل 15 ثانية)
+  let isPullingCloud = false;
+  window.pullFromCloudSilently = async function(forceNotify = false) {
+    const orgId = localStorage.getItem('korvexa_org_id');
+    if (!orgId || isPullingCloud || typeof db === 'undefined' || !db.sync || !db.sync.url) return;
+    
+    isPullingCloud = true;
+    try {
+      const res = await fetch(`${db.sync.url}/rest/v1/korvexa_documents?id=eq.${orgId}&select=data,updated_at`, {
+        headers: syncHeaders()
+      });
+      if (!res.ok) { isPullingCloud = false; return; }
+      const rows = await res.json();
+      if (!rows || !rows[0] || !rows[0].data) { isPullingCloud = false; return; }
+
+      const remoteTime = rows[0].updated_at;
+      const localSeen = db.sync.lastRemoteSeen || '';
+
+      // إذا كانت هناك نسخة أحدث في السحابة رفعها موظف آخر
+      if (remoteTime && remoteTime !== localSeen) {
+        const remoteData = rows[0].data;
+        if (remoteData && Object.keys(remoteData).length > 0) {
+          const currentSync = Object.assign({}, db.sync, {
+            lastRemoteSeen: remoteTime,
+            lastPush: remoteTime
+          });
+          remoteData.sync = currentSync;
+          localStorage.setItem('korvexa_v4', JSON.stringify(remoteData));
+          
+          // تحديث البيانات في الذاكرة وإعادة رسم الشاشة الحالية فوراً
+          if (typeof load === 'function') load();
+          if (typeof renderAll === 'function') renderAll();
+          if (forceNotify && typeof toast === 'function') {
+            toast('☁️ تم جلب أحدث الفواتير والحركات من السحابة ✅');
+          }
+        }
+      } else if (forceNotify && typeof toast === 'function') {
+        toast('بياناتك محدّثة بأحدث نسخة على السحابة ✅');
+      }
+    } catch (e) {}
+    isPullingCloud = false;
+  };
+
+  // فحص السحابة تلقائياً كل 15 ثانية لجلب حركات الموظفين الآخرين
+  setInterval(() => pullFromCloudSilently(false), 15000);
+
+  // إضافة زر مزامنة سريعة في الشريط العلوي
+  setTimeout(() => {
+    const topbar = document.getElementById('topbar');
+    if (topbar && !document.getElementById('btnQuickSync')) {
+      const btn = document.createElement('button');
+      btn.id = 'btnQuickSync';
+      btn.className = 'btn ghost';
+      btn.title = 'مزامنة وجلب حركات الموظفين الآن';
+      btn.innerHTML = '☁️';
+      btn.onclick = () => pullFromCloudSilently(true);
+      const btnTheme = document.getElementById('btnTheme');
+      if (btnTheme) topbar.insertBefore(btn, btnTheme);
+    }
+  }, 1500);
+
 })();

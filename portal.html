@@ -229,9 +229,8 @@
 
       <button id="actionBtn" class="btn-submit" onclick="handleAuth()">✨ ابدأ الاستخدام مجاناً (14 يوم)</button>
       <div id="status"></div>
-
       <div class="switch-text" id="switchWrap">
-        هل لديك حساب بالفعل؟ <a onclick="toggleMode('login')">تسجيل الدخول</a>
+        هل لديك حساب بالفعل؟ <a href="javascript:void(0)" onclick="toggleMode('login')">تسجيل الدخول</a>
       </div>
     </div>
   </div>
@@ -242,7 +241,6 @@
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  // التحقق إذا جاء المستخدم من رابط "تسجيل الدخول" أو اختار عدد مستخدمين من الصفحة الرئيسية
   const urlParams = new URLSearchParams(window.location.search);
   let mode = urlParams.get('mode') === 'login' ? 'login' : 'signup';
   if (urlParams.get('users')) {
@@ -263,8 +261,8 @@
     btn.className = isSignup ? 'btn-submit' : 'btn-submit btn-login-mode';
 
     document.getElementById('switchWrap').innerHTML = isSignup
-      ? 'هل لديك حساب بالفعل؟ <a onclick="toggleMode(\'login\')">تسجيل الدخول</a>'
-      : 'ليس لديك متجر بعد؟ <a onclick="toggleMode(\'signup\')">أنشئ حساباً مجانياً الآن</a>';
+      ? 'هل لديك حساب بالفعل؟ <a href="javascript:void(0)" onclick="toggleMode(\'login\')">تسجيل الدخول</a>'
+      : 'ليس لديك متجر بعد؟ <a href="javascript:void(0)" onclick="toggleMode(\'signup\')">أنشئ حساباً مجانياً الآن</a>';
     document.getElementById('status').textContent = '';
   }
 
@@ -282,7 +280,7 @@
     const password = document.getElementById('password').value;
     const storeName = document.getElementById('store-name').value.trim();
     const rawPhone = document.getElementById('phone').value.trim().replace(/^0+/, '');
-const phone = rawPhone ? (document.getElementById('phone-code').value + rawPhone) : '';
+    const phone = rawPhone ? (document.getElementById('phone-code').value + rawPhone) : '';
     const businessType = document.getElementById('business-type').value;
     const expectedUsers = Number(document.getElementById('expected-users').value || 1);
     const status = document.getElementById('status');
@@ -332,7 +330,6 @@ const phone = rawPhone ? (document.getElementById('phone-code').value + rawPhone
       return;
     }
 
-    // حفظ بيانات التواصل ونوع النشاط في جدول المؤسسات عند التسجيل الجديد
     if (mode === 'signup') {
       await sb.from('organizations').update({
         phone: phone,

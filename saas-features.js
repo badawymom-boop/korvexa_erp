@@ -277,5 +277,195 @@
       if (btnTheme) topbar.insertBefore(btn, btnTheme);
     }
   }, 1500);
+  // 9. إمكانية تعديل وحذف القيود اليومية والأذون المخزنية للمدير (Admin)
+  function injectJournalAndVoucherControls() {
+    if (typeof session === 'undefined' || !session || session.role !== 'admin') return;
+
+    // أولاً: أزرار التعديل والحذف في جدول دفتر اليومية (#jrBody)
+    const jrBody = document.getElementById('jrBody');
+    if (jrBody) {
+      jrBody.querySelectorAll('tr').forEach(tr => {
+        if (tr.dataset.saasWired) return;
+        const cells = tr.querySelectorAll('td');
+        if (cells.length >= 6) {
+          const refText = (cells[1]?.textContent || '').trim();
+          // البحث عن القيد المطابق في قاعدة البيانات
+          const entries = (db.journal || db.entries || []);
+          const entry = entries.find(e => (e.ref || e.id || '').toString().includes(refText) && refText !== '');
+          if (entry) {
+            tr.dataset.saasWired = '1';
+            const lastCell = cells[cells.length - 1];
+            lastCell.innerHTML += `
+              <button class="btn sm ghost" style="padding:2px 6px;font-size:0.75rem;margin-right:3px;" onclick="editJournalEntry('${entry.id}')" title="تعديل القيد">✏️</button>
+              <button class="btn sm danger" style="padding:2px 6px;font-size:0.75rem;" onclick="deleteJournalEntry('${entry.id}')" title="حذف القيد">🗑️</button>
+            `;
+          }
+        }
+      });
+    }
+
+    // ثانياً: أزرار التعديل والحذف في جدول الأذون المخزنية (#vchBody)
+    const vchBody = document.getElementById('vchBody');
+    if (vchBody) {
+      vchBody.querySelectorAll('tr').forEach(tr => {
+        if (tr.dataset.saasWired) return;
+        const cells = tr.querySelectorAll('td');
+        if (cells.length >= 8) {
+          const vchNo = (cells[0]?.textContent || '').trim();
+          const vchs = (db.vouchers || db.stockVouchers || []);
+          const vch = vchs.find(v => (v.no || v.id || '').toString().includes(vchNo) && vchNo !== '');
+          if (vch) {
+            tr.dataset.saasWired = '1';
+            const actionTd = document.createElement('td');
+            actionTd.innerHTML = `
+              <button class="btn sm ghost" style="padding:2px 6px;font-size:0.75rem;" onclick="editStockVoucher('${vch.id}')" title="تعديل الإذن">✏️</button>
+              <button class="btn sm danger" style="padding:2px 6px;font-size:0.75rem;" onclick="deleteStockVoucher('${vch.id}')" title="حذف الإذن وعكس المخزون">🗑️</button>
+            `;
+            tr.appendChild(actionTd);
+          }
+        }
+      });
+      // إضافة رأس عمود الإجراءات إذا لم يكن موجوداً
+      const vchHeadTr = vchBody.closest('table')?.querySelector('thead tr');
+      if (vchHeadTr && !vchHeadTr.dataset.saasHead) {
+        vchHeadTr.dataset.saasHead = '1';
+        const th = document.createElement('th');
+        th.textContent = 'إجراءات';
+        vchHeadTr.appendChild(th);
+      }
+    }
+  }
+
+  // مراقبة تغيّر الجداول لإضافة الأزرار تلقائياً فور فتح الصفحة
+  setInterval(injectJournalAndVoucherControls, 1200);
+
+  // دوال حذف وتعديل القيود اليومية
+  window.deleteJournalEntry = function(id) {
+    if (!confirm('⚠️ هل أنت متأكد من حذف هذا القيد اليومي نهائياً؟')) return;
+    const arrName = db.journal ? 'journal' : 'entries';
+    const idx = (db[arrName] || []).findIndex(e => e.id === id);
+    if (idx === -1) return toast('لم يتم العثور على القيد', 'err');
+    const removed = db[arrName].splice(idx, 1)[0];
+    if (typeof logAudit === 'function') logAudit('الحسابات العامة', 'حذف قيد يومي', removed.ref || id);
+    save();
+    if (typeof renderAll === 'function') renderAll();
+    toast('🗑️ تم حذف القيد اليومي بنجاح');
+  };
+
+  window.editJournalEntry = function(id) {
+    const arrName = db.journal ? 'journal' : 'entries';
+    const entry = (db[arrName] || []).find(e => e.id === id);
+    if (!entry) return toast('لم يتم العثور على القيد', 'err');
+
+    const newMemo = prompt('تعديل بيان القيد:', entry.memo || entry.desc || '');
+    if (newMemo === null) return;
+    const newDate = prompt('تعديل تاريخ القيد (YYYY-MM-DD):', (entry.date || '').slice(0, 10));
+    if (newDate === null) return;
+
+    if (newMemo.trim()) { entry.memo = newMemo.trim(); entry.desc = newMemo.trim(); }
+    if (newDate.trim()) entry.date = newDate.trim();
+
+    // تعديل مبالغ سطور القيد مع ضمان التوازن
+    if (Array.isArray(entry.lines) && entry.lines.length > 0) {
+      let totDr = 0, totCr = 0;
+      const updatedLines = entry.lines.map(l => ({ ...l }));
+      for (let i = 0; i < updatedLines.length; i++) {
+        const ln = updatedLines[i];
+        const accName = (db.accounts || []).find(a => a.code === ln.code)?.name || ln.code;
+        if (Number(ln.debit) > 0) {
+          const val = prompt(`قيمة المدين لحساب (${accName}):`, ln.debit);
+          if (val !== null && !isNaN(Number(val))) ln.debit = Number(val);
+        } else if (Number(ln.credit) > 0) {
+          const val = prompt(`قيمة الدائن لحساب (${accName}):`, ln.credit);
+          if (val !== null && !isNaN(Number(val))) ln.credit = Number(val);
+        }
+        totDr += Number(ln.debit || 0);
+        totCr += Number(ln.credit || 0);
+      }
+      if (Math.abs(totDr - totCr) > 0.01) {
+        return toast(`❌ القيد غير متوازن (المدين ${totDr} ≠ الدائن ${totCr}) — لم يتم الحفظ`, 'err');
+      }
+      entry.lines = updatedLines;
+    }
+
+    if (typeof logAudit === 'function') logAudit('الحسابات العامة', 'تعديل قيد يومي', entry.ref || id);
+    save();
+    if (typeof renderAll === 'function') renderAll();
+    toast('✅ تم تعديل القيد اليومي وحفظه بنجاح');
+  };
+
+  // دوال حذف وتعديل الأذون المخزنية (مع عكس وتحديث الأرصدة تلقائياً)
+  function reverseVoucherStock(vch, multiplier = -1) {
+    if (!Array.isArray(vch.items)) return;
+    vch.items.forEach(it => {
+      const prod = (db.products || []).find(p => p.id === it.productId || p.id === it.id);
+      if (!prod) return;
+      const qty = Number(it.qty || 0) * multiplier;
+      if (vch.type === 'in') {
+        if (typeof addStock === 'function') addStock(prod.id, vch.toLoc || vch.loc, qty);
+        else prod.stock = (Number(prod.stock || 0) + qty);
+      } else if (vch.type === 'out' || vch.type === 'dep') {
+        if (typeof addStock === 'function') addStock(prod.id, vch.fromLoc || vch.loc, -qty);
+        else prod.stock = (Number(prod.stock || 0) - qty);
+      } else if (vch.type === 'move') {
+        if (typeof addStock === 'function') {
+          addStock(prod.id, vch.fromLoc, -qty);
+          addStock(prod.id, vch.toLoc, qty);
+        }
+      }
+    });
+  }
+
+  window.deleteStockVoucher = function(id) {
+    if (!confirm('⚠️ هل أنت متأكد من حذف هذا الإذن المخزني وعكس كمياته في المخزن؟')) return;
+    const arrName = db.vouchers ? 'vouchers' : 'stockVouchers';
+    const idx = (db[arrName] || []).findIndex(v => v.id === id);
+    if (idx === -1) return toast('لم يتم العثور على الإذن', 'err');
+    const vch = db[arrName][idx];
+
+    // عكس أثر الكميات في المخزون
+    reverseVoucherStock(vch, -1);
+    db[arrName].splice(idx, 1);
+
+    if (typeof logAudit === 'function') logAudit('الأذون المخزنية', 'حذف إذن مخزني وعكس رصيده', vch.no || id);
+    save();
+    if (typeof renderAll === 'function') renderAll();
+    toast('🗑️ تم حذف الإذن المخزني وعكس أثره على المخزون بنجاح');
+  };
+
+  window.editStockVoucher = function(id) {
+    const arrName = db.vouchers ? 'vouchers' : 'stockVouchers';
+    const vch = (db[arrName] || []).find(v => v.id === id);
+    if (!vch) return toast('لم يتم العثور على الإذن', 'err');
+
+    const newNote = prompt('تعديل بيان / ملاحظة الإذن المخزني:', vch.note || vch.desc || '');
+    if (newNote === null) return;
+    const newDate = prompt('تعديل تاريخ الإذن (YYYY-MM-DD):', (vch.date || '').slice(0, 10));
+    if (newDate === null) return;
+
+    // عكس الكميات القديمة مؤقتاً
+    reverseVoucherStock(vch, -1);
+
+    if (Array.isArray(vch.items)) {
+      vch.items.forEach(it => {
+        const prodName = (db.products || []).find(p => p.id === it.productId || p.id === it.id)?.name || 'صنف';
+        const nq = prompt(`تعديل الكمية للصنف (${prodName}):`, it.qty);
+        if (nq !== null && !isNaN(Number(nq)) && Number(nq) > 0) {
+          it.qty = Number(nq);
+        }
+      });
+    }
+
+    // تطبيق الكميات الجديدة على المخزون
+    reverseVoucherStock(vch, 1);
+
+    if (newNote.trim()) { vch.note = newNote.trim(); vch.desc = newNote.trim(); }
+    if (newDate.trim()) vch.date = newDate.trim();
+
+    if (typeof logAudit === 'function') logAudit('الأذون المخزنية', 'تعديل إذن مخزني', vch.no || id);
+    save();
+    if (typeof renderAll === 'function') renderAll();
+    toast('✅ تم تعديل الإذن المخزني وتحديث أرصدة المخزون بنجاح');
+  };
 
 })();

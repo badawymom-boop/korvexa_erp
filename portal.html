@@ -2,126 +2,297 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>Korvexa Cloud — منصة إدارة الأعمال السحابية</title>
- <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سجّل الآن — منصة Korvexa Cloud السحابية</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <script src="https://unpkg.com"></script>
   <style>
-    body { font-family: Tahoma, Arial, sans-serif; background: #0b1120; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
-    .box { background: #1e293b; padding: 32px; border-radius: 16px; width: 100%; max-width: 420px; border: 1px solid #334155; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
-    h1 { margin: 0 0 8px; font-size: 1.5rem; color: #38bdf8; text-align: center; }
-    p.sub { text-align: center; color: #94a3b8; font-size: 0.9rem; margin-bottom: 24px; }
-    label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: #cbd5e1; }
-    input { width: 100%; padding: 11px; margin-bottom: 14px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box; font-size: 0.95rem; }
-    button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: 6px; transition: 0.2s; }
-    .btn-primary { background: #10b981; color: white; }
-    .btn-primary:hover { background: #059669; }
-    .btn-login { background: #3b82f6; color: white; }
-    .btn-login:hover { background: #2563eb; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
-    .tab { flex: 1; padding: 10px; background: #0f172a; color: #94a3b8; border: 1px solid #334155; border-radius: 8px; cursor: pointer; text-align: center; font-weight: bold; }
-    .tab.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
-    #status { text-align: center; margin-top: 14px; font-size: 0.9rem; color: #fbbf24; line-height: 1.5; }
+    * { box-sizing: border-box; font-family: 'Cairo', Tahoma, sans-serif; margin: 0; padding: 0; }
+    body { background: #f8fafc; color: #0f172a; min-height: 100vh; display: flex; }
+    
+    .split-layout { display: flex; width: 100%; min-height: 100vh; }
+
+    /* القسم الأيمن: الهوية والمميزات */
+    .brand-side {
+      flex: 1.1;
+      background: linear-gradient(145deg, #0b1120 0%, #1e293b 100%);
+      color: #fff;
+      padding: 50px 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .brand-side::before {
+      content: ''; position: absolute; top: -100px; right: -100px;
+      width: 350px; height: 350px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(37,99,235,0.22), transparent 70%);
+    }
+    .logo-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 32px; }
+    .logo-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 20px rgba(37,99,235,0.45);
+    }
+    .logo-text { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; }
+    .logo-text span { background: linear-gradient(90deg, #38bdf8, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    .hero-title { font-size: 1.65rem; font-weight: 800; line-height: 1.4; margin-bottom: 14px; color: #f8fafc; }
+    .hero-sub { font-size: 1rem; color: #94a3b8; line-height: 1.7; margin-bottom: 35px; max-width: 480px; }
+
+    .features-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 500px; }
+    .feat-item { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; font-weight: 700; color: #e2e8f0; }
+    .feat-dot {
+      width: 24px; height: 24px; border-radius: 7px;
+      background: rgba(37, 99, 235, 0.25); color: #38bdf8;
+      display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0;
+    }
+
+    /* القسم الأيسر: نموذج التسجيل والدخول */
+    .form-side {
+      flex: 1;
+      background: #ffffff;
+      padding: 40px 50px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .form-box { width: 100%; max-width: 440px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .top-bar h2 { font-size: 1.6rem; font-weight: 800; color: #0f172a; }
+    .home-link { color: #2563eb; text-decoration: none; font-size: 0.9rem; font-weight: 700; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 5px; }
+    .field input, .field select {
+      width: 100%; padding: 11px 14px; border-radius: 10px;
+      border: 1.5px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+      font-size: 0.95rem; transition: 0.2s;
+    }
+    .field input:focus, .field select:focus {
+      outline: none; border-color: #2563eb; background: #fff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .phone-group { display: flex; direction: ltr; }
+    .phone-code {
+      padding: 11px 12px; background: #e2e8f0; border: 1.5px solid #cbd5e1;
+      border-right: none; border-radius: 10px 0 0 10px; font-weight: 700; font-size: 0.9rem; color: #334155;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .phone-group input { border-radius: 0 10px 10px 0 !important; text-align: right; }
+
+    .btn-submit {
+      width: 100%; padding: 13px; border: none; border-radius: 11px;
+      background: linear-gradient(135deg, #16a34a, #15803d); color: #fff;
+      font-size: 1.05rem; font-weight: 800; cursor: pointer; margin-top: 8px;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3); transition: 0.2s;
+    }
+    .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(22, 163, 74, 0.4); }
+    .btn-login-mode { background: linear-gradient(135deg, #2563eb, #1d4ed8); box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); }
+
+    .switch-text { text-align: center; margin-top: 18px; font-size: 0.92rem; color: #475569; font-weight: 600; }
+    .switch-text a { color: #2563eb; font-weight: 800; text-decoration: none; cursor: pointer; }
+    #status { text-align: center; margin-top: 12px; font-size: 0.88rem; font-weight: 700; color: #d97706; }
+
+    @media (max-width: 900px) {
+      .split-layout { flex-direction: column; }
+      .brand-side { padding: 35px 25px; }
+      .form-side { padding: 35px 20px; }
+      .features-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    }
   </style>
 </head>
 <body>
 
-<div class="box">
-  <h1>☁️ Korvexa Cloud</h1>
-  <p class="sub">منصة إدارة الأعمال ونقاط البيع السحابية</p>
+<div class="split-layout">
+  <!-- الجانب الأيمن: هوية Korvexa ومميزاتها -->
+  <div class="brand-side">
+    <div class="logo-wrap">
+      <div class="logo-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          <path d="M12 13v3"/><path d="M9 14v2"/><path d="M15 11v5"/>
+        </svg>
+      </div>
+      <div class="logo-text">Kor<span>vexa</span></div>
+    </div>
 
-  <div class="tabs">
-    <div class="tab active" id="tab-login" onclick="switchMode('login')">🔐 تسجيل الدخول</div>
-    <div class="tab" id="tab-signup" onclick="switchMode('signup')">✨ متجر جديد</div>
+    <h1 class="hero-title">كل ما تحتاجه لإدارة أعمالك ونقاط البيع في منصة سحابية واحدة!</h1>
+    <p class="hero-sub">
+      نظام متكامل يدعم المحلات التجارية، الشركات، والمطاعم — يعمل أونلاين وأوفلاين مع مزامنة لحظية وتقارير أرباح دقيقة.
+    </p>
+
+    <div class="features-grid">
+      <div class="feat-item"><span class="feat-dot">✓</span> المبيعات ونقاط البيع (POS)</div>
+      <div class="feat-item"><span class="feat-dot">✓</span> العمل بدون إنترنت (Offline)</div>
+      <div class="feat-item"><span class="feat-dot">✓</span> المخزون والجرد والفروع</div>
+      <div class="feat-item"><span class="feat-dot">✓</span> الحسابات العامة والخزينة</div>
+      <div class="feat-item"><span class="feat-dot">✓</span> الموارد البشرية والرواتب</div>
+      <div class="feat-item"><span class="feat-dot">✓</span> صلاحيات متعددة للمستخدمين</div>
+    </div>
   </div>
 
-  <div id="signup-fields" style="display:none;">
-    <label>اسم المتجر / الشركة</label>
-    <input type="text" id="store-name" placeholder="مثال: شركة النور للتجارة">
+  <!-- الجانب الأيسر: نموذج التسجيل / الدخول -->
+  <div class="form-side">
+    <div class="form-box">
+      <div class="top-bar">
+        <h2 id="formHeading">إنشاء حساب جديد</h2>
+        <a href="index.html" class="home-link">الرئيسية 🏠</a>
+      </div>
+
+      <!-- حقول إنشاء حساب جديد -->
+      <div id="signupFields">
+        <div class="field">
+          <label>الاسم التجاري / اسم المتجر *</label>
+          <input type="text" id="store-name" placeholder="مثال: شركة النور للتجارة">
+        </div>
+
+        <div class="field">
+          <label>رقم الجوال (واتساب) *</label>
+          <div class="phone-group">
+            <span class="phone-code">🇪🇬 +20</span>
+            <input type="tel" id="phone" placeholder="01000000000">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>نوع النشاط التجاري *</label>
+            <select id="business-type">
+              <option value="retail">محل تجاري / سوبر ماركت</option>
+              <option value="clothing">ملابس وأحذية</option>
+              <option value="electronics">موبايلات وإلكترونيات</option>
+              <option value="restaurant">مطعم / كافيه</option>
+              <option value="wholesale">شركة تجارية / جملة</option>
+              <option value="pharmacy">صيدلية / مستلزمات طبية</option>
+              <option value="other">نشاط آخر</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>عدد المستخدمين المحتملين *</label>
+            <select id="expected-users">
+              <option value="1">1 مستخدم (المدير فقط)</option>
+              <option value="2">2 مستخدمين</option>
+              <option value="3">3 مستخدمين</option>
+              <option value="5">من 4 إلى 5 مستخدمين</option>
+              <option value="10">أكثر من 5 مستخدمين</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>البريد الإلكتروني *</label>
+        <input type="email" id="email" placeholder="name@company.com">
+      </div>
+
+      <div class="field">
+        <label>كلمة المرور *</label>
+        <input type="password" id="password" placeholder="••••••••">
+      </div>
+
+      <div id="forgotWrap" style="display:none; text-align:left; margin-bottom:12px;">
+        <a href="#" onclick="resetPassword()" style="color:#2563eb; font-size:0.85rem; font-weight:700;">نسيت كلمة المرور؟</a>
+      </div>
+
+      <button id="actionBtn" class="btn-submit" onclick="handleAuth()">✨ ابدأ الاستخدام مجاناً (14 يوم)</button>
+      <div id="status"></div>
+
+      <div class="switch-text" id="switchWrap">
+        هل لديك حساب بالفعل؟ <a onclick="toggleMode('login')">تسجيل الدخول</a>
+      </div>
+    </div>
   </div>
-
-  <label>البريد الإلكتروني</label>
-  <input type="email" id="email" placeholder="name@company.com">
-
-  <label>كلمة المرور</label>
-  <input type="password" id="password" placeholder="••••••••">
-
-  <div style="text-align: left; margin-top: -8px; margin-bottom: 14px;">
-    <a href="#" onclick="resetPassword()" style="color: #38bdf8; font-size: 0.85rem;">نسيت كلمة المرور؟</a>
-  </div>
-
-  <button id="action-btn" class="btn-login" onclick="handleAuth()">🔐 دخول إلى النظام</button>
-  <div id="status"></div>
 </div>
 
 <script>
-  const SUPABASE_URL ='https://cjflcipcmmfeihmegcwc.supabase.co';
+  const SUPABASE_URL = 'https://supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  let mode = 'login';
+  // التحقق إذا جاء المستخدم من رابط "تسجيل الدخول" أو اختار عدد مستخدمين من الصفحة الرئيسية
+  const urlParams = new URLSearchParams(window.location.search);
+  let mode = urlParams.get('mode') === 'login' ? 'login' : 'signup';
+  if (urlParams.get('users')) {
+    const sel = document.getElementById('expected-users');
+    if (sel) sel.value = urlParams.get('users');
+  }
+  toggleMode(mode);
 
-  function switchMode(newMode) {
+  function toggleMode(newMode) {
     mode = newMode;
-    document.getElementById('tab-login').className = mode === 'login' ? 'tab active' : 'tab';
-    document.getElementById('tab-signup').className = mode === 'signup' ? 'tab active' : 'tab';
-    document.getElementById('signup-fields').style.display = mode === 'signup' ? 'block' : 'none';
-    const btn = document.getElementById('action-btn');
-    btn.innerText = mode === 'signup' ? '✨ إنشاء المتجر وبدء العمل' : '🔐 دخول إلى النظام';
-    btn.className = mode === 'signup' ? 'btn-primary' : 'btn-login';
-    document.getElementById('status').innerText = '';
+    const isSignup = mode === 'signup';
+    document.getElementById('signupFields').style.display = isSignup ? 'block' : 'none';
+    document.getElementById('forgotWrap').style.display = isSignup ? 'none' : 'block';
+    document.getElementById('formHeading').textContent = isSignup ? 'إنشاء حساب جديد' : 'تسجيل الدخول للمنصة';
+    
+    const btn = document.getElementById('actionBtn');
+    btn.textContent = isSignup ? '✨ ابدأ الاستخدام مجاناً (14 يوم)' : '🔐 دخول إلى النظام';
+    btn.className = isSignup ? 'btn-submit' : 'btn-submit btn-login-mode';
+
+    document.getElementById('switchWrap').innerHTML = isSignup
+      ? 'هل لديك حساب بالفعل؟ <a onclick="toggleMode(\'login\')">تسجيل الدخول</a>'
+      : 'ليس لديك متجر بعد؟ <a onclick="toggleMode(\'signup\')">أنشئ حساباً مجانياً الآن</a>';
+    document.getElementById('status').textContent = '';
   }
 
   async function resetPassword() {
     const email = document.getElementById('email').value.trim();
     const status = document.getElementById('status');
-    if (!email) {
-      status.innerText = '⚠️ اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط على نسيت كلمة المرور';
-      return;
-    }
-    status.innerText = '⏳ جاري إرسال رابط استعادة كلمة المرور...';
-    const { error } = await sb.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.href
-    });
-    if (error) {
-      status.innerText = '❌ ' + error.message;
-    } else {
-      status.innerText = '✅ تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني!';
-    }
+    if (!email) { status.textContent = '⚠️ اكتب بريدك الإلكتروني أولاً ثم اضغط على نسيت كلمة المرور'; return; }
+    status.textContent = '⏳ جاري إرسال رابط الاستعادة...';
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
+    status.textContent = error ? '❌ ' + error.message : '✅ تم إرسال رابط استعادة كلمة المرور لبريدك!';
   }
 
   async function handleAuth() {
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
-    const storeName = document.getElementById('store-name').value.trim() || 'متجري الجديد';
+    const storeName = document.getElementById('store-name').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const businessType = document.getElementById('business-type').value;
+    const expectedUsers = Number(document.getElementById('expected-users').value || 1);
     const status = document.getElementById('status');
 
     if (!email || !password) {
-      status.innerText = '⚠️ يرجى إدخال البريد الإلكتروني وكلمة المرور';
+      status.textContent = '⚠️ يرجى إدخال البريد الإلكتروني وكلمة المرور';
+      return;
+    }
+    if (mode === 'signup' && (!storeName || !phone)) {
+      status.textContent = '⚠️ يرجى إدخال الاسم التجاري ورقم الجوال';
       return;
     }
 
-    status.innerText = '⏳ جاري الاتصال بالسحابة وتجهيز مساحتك...';
+    status.textContent = '⏳ جاري الاتصال بالسحابة وتجهيز مساحتك...';
 
     let authRes;
     if (mode === 'signup') {
       authRes = await sb.auth.signUp({
         email,
         password,
-        options: { data: { store_name: storeName } }
+        options: {
+          data: {
+            store_name: storeName,
+            phone: phone,
+            business_type: businessType,
+            expected_users: expectedUsers
+          }
+        }
       });
     } else {
       authRes = await sb.auth.signInWithPassword({ email, password });
     }
 
-    if (authRes.error) {
-      status.innerText = '❌ ' + authRes.error.message;
-      return;
-    }
+    if (authRes.error) { status.textContent = '❌ ' + authRes.error.message; return; }
 
     const session = authRes.data.session;
-    if (!session) {
-      status.innerText = '⚠️ يرجى تأكيد البريد الإلكتروني أولاً';
-      return;
-    }
+    if (!session) { status.textContent = '⚠️ يرجى تأكيد البريد الإلكتروني أولاً'; return; }
 
     const { data: profile, error: profErr } = await sb
       .from('profiles')
@@ -130,8 +301,17 @@
       .single();
 
     if (profErr || !profile) {
-      status.innerText = '❌ تعذر تحميل بيانات المتجر: ' + (profErr?.message || '');
+      status.textContent = '❌ تعذر تحميل بيانات المتجر: ' + (profErr?.message || '');
       return;
+    }
+
+    // حفظ بيانات التواصل ونوع النشاط في جدول المؤسسات عند التسجيل الجديد
+    if (mode === 'signup') {
+      await sb.from('organizations').update({
+        phone: phone,
+        business_type: businessType,
+        expected_users: expectedUsers
+      }).eq('id', profile.organization_id);
     }
 
     const { data: orgData } = await sb
@@ -146,14 +326,14 @@
         return;
       }
       localStorage.setItem('korvexa_max_users', orgData.max_users || 2);
-      localStorage.setItem('korvexa_user_price', orgData.extra_user_price || 100);
+      localStorage.setItem('korvexa_user_price', orgData.extra_user_price || 200);
     }
 
     localStorage.setItem('korvexa_org_id', profile.organization_id);
     localStorage.setItem('korvexa_token', session.access_token);
     localStorage.setItem('korvexa_refresh_token', session.refresh_token);
 
-    status.innerText = '☁️ جاري مزامنة بيانات متجرك من السحابة...';
+    status.textContent = '☁️ جاري مزامنة بيانات متجرك من السحابة...';
 
     let kxData = {};
     const { data: docRow } = await sb
@@ -175,10 +355,8 @@
     };
     localStorage.setItem('korvexa_v4', JSON.stringify(kxData));
 
-    status.innerText = '✅ تم تحميل بياناتك بنجاح! جاري فتح برنامج Korvexa...';
-    setTimeout(() => {
-      window.location.href = 'app.html';
-    }, 600);
+    status.textContent = '✅ تم تجهيز متجرك بنجاح! جاري الدخول...';
+    setTimeout(() => { window.location.href = 'app.html'; }, 600);
   }
 </script>
 </body>

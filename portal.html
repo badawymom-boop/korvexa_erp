@@ -78,14 +78,14 @@
     }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .phone-group { display: flex; direction: ltr; }
+        .phone-group { display: flex; direction: ltr; }
     .phone-code {
-      padding: 11px 12px; background: #e2e8f0; border: 1.5px solid #cbd5e1;
-      border-right: none; border-radius: 10px 0 0 10px; font-weight: 700; font-size: 0.9rem; color: #334155;
-      display: flex; align-items: center; gap: 5px;
+      padding: 11px 8px; background: #e2e8f0; border: 1.5px solid #cbd5e1;
+      border-right: none; border-radius: 10px 0 0 10px; font-weight: 700;
+      font-size: 0.9rem; color: #0f172a; cursor: pointer; width: 105px !important;
+      flex-shrink: 0;
     }
-    .phone-group input { border-radius: 0 10px 10px 0 !important; text-align: right; }
-
+    .phone-group input { border-radius: 0 10px 10px 0 !important; text-align: right; flex: 1; }
     .btn-submit {
       width: 100%; padding: 13px; border: none; border-radius: 11px;
       background: linear-gradient(135deg, #16a34a, #15803d); color: #fff;

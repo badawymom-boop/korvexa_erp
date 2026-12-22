@@ -1,22 +1,274 @@
-{
-  "name": "Korvexa Cloud ERP",
-  "short_name": "Korvexa",
-  "description": "منصة إدارة الأعمال ونقاط البيع السحابية",
-  "start_url": "./app.html",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#2563eb",
-  "icons": [
-    {
-      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAB3RJTUUH6QwVFjQ27g1Z3gAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAAMCSURBVHja7d1NaBNhGMfx50mTtG3a1Kb+aVWsFRGxF68KggdR8CAqeKngQURExIOKFxU8iIIH8aCCiAevggdRPIh4EC9iQVQ8CIooVttaa2uTtG3TNpnv7cGmaV92Z9+d3WSez897Z2Zn98nu/9mZnd3dNQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4L/wC2w8nE/B52rRAAAAAElFTkSuQmCC",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAB3RJTUUH6QwVFjQ27g1Z3gAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAAUYSURBVHja7d1NaBNhGMfx50mTtG3a1Kb+aVWsFRGxF68KggdR8CAqeKngQURExIOKFxU8iIIH8aCCiAevggdRPIh4EC9iQVQ8CIooVttaa2uTtG3TNpnv7cGmaV92Z9+d3WSez897Z2Zn98nu/9mZnd3dNQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/s0PsC8A9n0v4I0AAAAASUVORK5CYII=",
-      "sizes": "512x512",
-      "type": "image/png"
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Korvexa Cloud | نظام إدارة الأعمال ونقاط البيع السحابي</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --border: #334155;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
     }
-  ]
-}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { text-decoration: none; }
+
+    /* الشريط العلوي */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 8%;
+      background: rgba(11, 17, 32, 0.9);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo { font-size: 1.5rem; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .nav-btns { display: flex; gap: 12px; }
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      transition: 0.2s;
+      display: inline-block;
+    }
+    .btn-outline { border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); }
+
+    /* القسم الترحيبي (Hero) */
+    .hero {
+      text-align: center;
+      padding: 80px 8% 60px;
+      max-width: 900px;
+      margin: auto;
+    }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 6px 16px;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: inline-block;
+      margin-bottom: 20px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .hero h1 { font-size: 2.6rem; line-height: 1.3; margin-bottom: 20px; }
+    .hero h1 span { color: var(--accent); }
+    .hero p { color: var(--muted); font-size: 1.15rem; margin-bottom: 35px; max-width: 700px; margin-inline: auto; }
+    .hero-actions { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+    .hero-actions .btn { padding: 14px 32px; font-size: 1.05rem; }
+
+    /* قسم المميزات */
+    .section { padding: 60px 8%; max-width: 1200px; margin: auto; }
+    .section-title { text-align: center; font-size: 2rem; margin-bottom: 12px; }
+    .section-sub { text-align: center; color: var(--muted); margin-bottom: 45px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 28px;
+      border-radius: 16px;
+      transition: 0.2s;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-4px); }
+    .card .icon { font-size: 2rem; margin-bottom: 14px; display: block; }
+    .card h3 { font-size: 1.2rem; margin-bottom: 10px; color: var(--text); }
+    .card p { color: var(--muted); font-size: 0.95rem; }
+
+    /* قسم الباقات والأسعار */
+    .pricing-card { text-align: center; position: relative; }
+    .pricing-card.popular { border: 2px solid var(--primary); }
+    .popular-tag {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: white;
+      padding: 4px 14px;
+      border-radius: 50px;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+    .price { font-size: 2.2rem; font-weight: 800; margin: 16px 0; color: var(--accent); }
+    .price span { font-size: 0.9rem; color: var(--muted); font-weight: normal; }
+    .features-list { list-style: none; margin: 20px 0 28px; text-align: right; }
+    .features-list li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.95rem; color: #cbd5e1; }
+    .features-list li::before { content: "✔ "; color: var(--primary); font-weight: bold; }
+
+    /* التذييل */
+    footer {
+      text-align: center;
+      padding: 30px 8%;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">☁️ Korvexa Cloud</div>
+    <div class="nav-btns">
+      <a href="portal.html" class="btn btn-outline">🔐 تسجيل الدخول</a>
+      <a href="portal.html" class="btn btn-primary">ابدأ مجاناً</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="badge">🚀 نظام سحابي متكامل لإدارة المحلات والشركات</div>
+    <h1>أدِر مبيعاتك ومخازنك وحساباتك من أي مكان مع <span>Korvexa Cloud</span></h1>
+    <p>منصة سحابية سريعة وآمنة تجمع بين كاشير نقاط البيع (POS)، إدارة المخزون، شؤون الموظفين، والتقارير المحاسبية اللحظية في مكان واحد.</p>
+    <div class="hero-actions">
+      <a href="portal.html" class="btn btn-primary">✨ أنشئ حساب متجرك الآن (14 يوم مجاناً)</a>
+      <a href="#features" class="btn btn-outline">اكتشف المميزات</a>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <h2 class="section-title">كل ما يحتاجه نشاطك التجاري في منصة واحدة</h2>
+    <p class="section-sub">مصمم ليعمل بسلاسة على أجهزة الكاشير، الكمبيوتر، والهواتف الذكية</p>
+    <div class="grid">
+      <div class="card">
+        <span class="icon">🛒</span>
+        <h3>نقطة بيع سريعة (POS)</h3>
+        <p>إصدار الفواتير في ثوانٍ مع دعم الباركود، المرتجعات، عروض الأسعار، وطباعة الإيصالات الحرارية.</p>
+      </div>
+      <div class="card">
+        <span class="icon">📦</span>
+        <h3>رقابة دقيقة على المخازن</h3>
+        <p>تتبع الكميات، تنبيهات النواقص، الأذون المخزنية، التصنيع والتجميع، وتقييم المخزون لحظياً.</p>
+      </div>
+      <div class="card">
+        <span class="icon">☁️</span>
+        <h3>مزامنة سحابية آمنة 100%</h3>
+        <p>بياناتك محفوظة ومشفّرة في السحابة؛ تابع مبيعات فروعك من هاتفك في أي وقت ومن أي مكان.</p>
+      </div>
+      <div class="card">
+        <span class="icon">👥</span>
+        <h3>العملاء والموردون والموظفون</h3>
+        <p>إدارة كشوف الحسابات، المديونيات، الرواتب، السلف، وصلاحيات مخصصة لكل كاشير أو محاسب.</p>
+      </div>
+    </div>
+  </section>
+<section class="section" id="pricing">
+    <h2 class="section-title">باقات مرنة تكبر مع حجم أعمالك</h2>
+    <p class="section-sub">ادفع فقط على قدر احتياجك — ابدأ مجاناً لمدة 14 يوماً</p>
+    
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); max-width: 900px; margin: 0 auto;">
+      
+      <!-- الباقة التجريبية -->
+      <div class="card pricing-card">
+        <h3>الباقة التجريبية</h3>
+        <div class="price">0 ج.م <span>/ 14 يوم</span></div>
+        <ul class="features-list">
+          <li>كامل مميزات النظام بدون قيود</li>
+          <li>مزامنة سحابية فورية</li>
+          <li>حساب مدير + مستخدم واحد للتجربة</li>
+          <li>دعم فني للبدء السريع</li>
+        </ul>
+        <a href="portal.html" class="btn btn-outline" style="width:100%">ابدأ التجربة المجانية</a>
+      </div>
+
+      <!-- الباقة المرنة (المدير + مستخدمين إضافيين) -->
+      <div class="card pricing-card popular" style="border: 2px solid #2563eb;">
+        <div class="popular-tag">الأكثر مرونة وتوفيراً</div>
+        <h3>باقة الأعمال (حسب الاستخدام)</h3>
+        
+        <!-- السعر الإجمالي المتغير -->
+        <div class="price" id="totalPriceDisplay">300 ج.م <span>/ شهرياً</span></div>
+        <div id="priceBreakdown" style="font-size: 0.85rem; color: #16a34a; font-weight: bold; margin-bottom: 15px;">
+          يشمل حساب المدير الأساسي (1 مستخدم)
+        </div>
+
+        <!-- حاسبة المستخدمين الإضافيين -->
+        <div style="background: rgba(37, 99, 235, 0.08); padding: 12px; border-radius: 10px; margin-bottom: 15px; text-align: center;">
+          <label style="display: block; font-size: 0.9rem; font-weight: bold; margin-bottom: 8px;">
+            كم مستخدم إضافي تحتاج؟ (كاشير / محاسب)
+          </label>
+          <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
+            <button type="button" onclick="changeUsers(-1)" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 1.2rem; font-weight: bold; cursor: pointer;">-</button>
+            <span id="extraUsersCount" style="font-size: 1.3rem; font-weight: bold; min-width: 30px;">0</span>
+            <button type="button" onclick="changeUsers(1)" style="width: 36px; height: 36px; border-radius: 8px; border: none; background: #2563eb; color: #fff; font-size: 1.2rem; font-weight: bold; cursor: pointer;">+</button>
+          </div>
+          <div style="font-size: 0.8rem; color: #64748b; margin-top: 6px;">
+            سعر المدير: <b id="lblAdminPrice">300</b> ج.م | كل مستخدم إضافي: <b id="lblExtraPrice">50</b> ج.م
+          </div>
+        </div>
+
+        <ul class="features-list">
+          <li>فواتير ومنتجات غير محدودة</li>
+          <li>صلاحيات مخصصة لكل موظف (كاشير، مخزن، حسابات)</li>
+          <li>نسخ احتياطي ومزامنة سحابية لحظية</li>
+          <li>تقارير أرباح ومبيعات متقدمة</li>
+        </ul>
+        <a id="subscribeBtn" href="portal.html?users=1" class="btn btn-primary" style="width:100%">اشترك الآن (1 مستخدم)</a>
+      </div>
+
+    </div>
+  </section>
+
+  <footer>
+    جميع الحقوق محفوظة © 2026 منصة <b>Korvexa Cloud</b> لإدارة الأعمال السحابية
+  </footer>
+
+  <!-- كود التحكم في الأسعار والحاسبة -->
+  <script>
+    // ==========================================
+    // عدّل أسعارك من هنا فقط في أي وقت:
+    const ADMIN_BASE_PRICE = 300;  // سعر اشتراك المدير الأساسي (ج.م)
+    const EXTRA_USER_PRICE = 50;   // سعر كل مستخدم إضافي (ج.م)
+    // ==========================================
+
+    let extraUsers = 0;
+
+    // عرض الأسعار الأساسية عند فتح الصفحة
+    document.getElementById('lblAdminPrice').textContent = ADMIN_BASE_PRICE;
+    document.getElementById('lblExtraPrice').textContent = EXTRA_USER_PRICE;
+    updatePricingUI();
+
+    function changeUsers(delta) {
+      extraUsers = Math.max(0, extraUsers + delta); // لا يقل عن 0
+      updatePricingUI();
+    }
+
+    function updatePricingUI() {
+      const totalUsers = 1 + extraUsers; // 1 مدير + الإضافيين
+      const totalPrice = ADMIN_BASE_PRICE + (extraUsers * EXTRA_USER_PRICE);
+
+      document.getElementById('extraUsersCount').textContent = extraUsers;
+      document.getElementById('totalPriceDisplay').innerHTML = `${totalPrice} ج.م <span>/ شهرياً</span>`;
+      
+      if (extraUsers === 0) {
+        document.getElementById('priceBreakdown').textContent = `يشمل حساب المدير الأساسي فقط (1 مستخدم)`;
+      } else {
+        document.getElementById('priceBreakdown').textContent = `${ADMIN_BASE_PRICE} ج.م مدير + (${extraUsers} × ${EXTRA_USER_PRICE} ج.م مستخدم إضافي)`;
+      }
+
+      // تحديث رابط الاشتراك بعدد المستخدمين المطلوبين
+      const btn = document.getElementById('subscribeBtn');
+      btn.href = `portal.html?users=${totalUsers}`;
+      btn.textContent = `اشترك الآن (${totalUsers} ${totalUsers === 1 ? 'مستخدم' : 'مستخدمين'})`;
+    }
+  </script>
+</body>
+</html>

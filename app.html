@@ -4431,7 +4431,7 @@ function waInvoice(id){
     +'\n💰 الإجمالي: '+fmt(i.total)+' '+cur()
     +(rem>0.009?'\n⚠️ المتبقي عليك: '+fmt(rem)+' '+cur():'\n✅ مسددة بالكامل')
     +'\n\nشكرًا لتعاملكم مع '+(db.settings.shopName||'Korvexa')+' 🙏';
-  try{window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(txt),'_blank')}
+  try{window.open('https://wa.me/'+201003372099+'?text='+encodeURIComponent(txt),'_blank')}
   catch(e){toast('فشل فتح واتساب','err');return}
   audit('الفواتير','إرسال واتساب','فاتورة #'+i.no+' إلى '+(c?c.name:'—'));
 }

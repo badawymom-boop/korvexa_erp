@@ -1,4 +1,4 @@
-/* entry-editor.js v5 — حقن مضمون الظهور + زر عائم احتياطي */
+/* entry-editor.js v6 — زر واحد فقط + تأكيد مزدوج + مكان صحيح */
 (function(){
 'use strict';
 function G(i){return document.getElementById(i);}
@@ -41,57 +41,47 @@ function findEntry(){
   return a.find(function(x){return (x.id||'').indexOf(id)!==-1||(x.ref||'').indexOf(id)!==-1;})||null;
 }
 
-/* 🔧 الإصلاح 1: حقن مرة واحدة + appendChild بدل insertBefore */
+/* 🔧 زر واحد فقط — يظهر جنب زر "طباعة" مباشرة */
 function bar(){
   var e=findEntry();
-  if(!e){var o1=G('eeBar');if(o1)o1.remove();var o2=G('eeFloat');if(o2)o2.remove();return;}
-  if(G('eeBar')||G('eeFloat'))return;
+  if(!e){var o=G('eeBtn');if(o)o.remove();return;}
+  if(G('eeBtn'))return;
   if(typeof session!=='undefined'&&session&&session.role!=='admin')return;
 
-  var mk=function(){
-    var w=document.createElement('div');
-    w.id='eeBar';
-    w.style.cssText='display:inline-flex;gap:8px;vertical-align:middle;';
-    var b1=document.createElement('button');b1.className='btn sm';b1.textContent='✏️ تعديل القيد';
-    var b2=document.createElement('button');b2.className='btn sm';b2.textContent='➕ سطر';
-    var b3=document.createElement('button');b3.className='btn sm';b3.textContent='🗑️ حذف';b3.style.color='#ef4444';
-    b1.onclick=function(){ed(e.id,false,e);};b2.onclick=function(){ed(e.id,true,e);};b3.onclick=function(){del(e);};
-    w.appendChild(b1);w.appendChild(b2);w.appendChild(b3);
-    return w;
-  };
-
-  /* جرّب نلصق في شريط الأزرار الظاهر (بعد زر طباعة مباشرة) */
-  var bs=document.querySelectorAll('button'),done=false;
+  var bs=document.querySelectorAll('button'),anchor=null;
   for(var i=0;i<bs.length;i++){
     var t=(bs[i].textContent||'').trim();
-    if(t.indexOf('طباعة')!==-1||t.indexOf('PDF')!==-1){
-      var an=bs[i].parentElement;
-      if(an&&an.offsetParent!==null){   /* ← التأكد إنه ظاهر فعلاً */
-        an.insertBefore(mk(),bs[i]);
-        done=true;
-        console.log('[EE] ✅ bar injected in visible toolbar');
-      }
-      break;
-    }
+    if(t.indexOf('طباعة')!==-1||t.indexOf('PDF')!==-1){anchor=bs[i];break;}
   }
+  if(!anchor)return;
 
-  /* 🔧 الإصلاح 2: لو مكان الحقن مخفي → زر عائم مضمون الظهور */
-  if(!done||!G('eeBar')||G('eeBar').offsetParent===null){
-    if(G('eeBar'))G('eeBar').remove();
-    var f=document.createElement('button');
-    f.id='eeFloat';
-    f.textContent='✏️ تعديل / حذف هذا القيد';
-    f.style.cssText='position:fixed;top:120px;left:20px;z-index:99998;padding:12px 18px;background:#2563eb;color:#fff;border:none;border-radius:30px;font-weight:bold;cursor:pointer;box-shadow:0 8px 24px rgba(37,99,235,.45);';
-    f.onclick=function(){ed(e.id,false,e);};
-    var f2=document.createElement('button');
-    f2.id='eeFloat2';
-    f2.textContent='🗑️ حذف القيد';
-    f2.style.cssText='position:fixed;top:120px;left:210px;z-index:99998;padding:12px 18px;background:#ef4444;color:#fff;border:none;border-radius:30px;font-weight:bold;cursor:pointer;box-shadow:0 8px 24px rgba(239,68,68,.45);';
-    f2.onclick=function(){del(e);};
-    document.body.appendChild(f);
-    document.body.appendChild(f2);
-    console.log('[EE] ✅ FLOAT buttons shown (toolbar was hidden)');
-  }
+  var w=document.createElement('button');
+  w.id='eeBtn';
+  w.className='btn sm';
+  w.textContent='✏️ تعديل / حذف القيد';
+  w.style.cssText='background:#2563eb;color:#fff;margin-inline-start:8px;';
+  w.onclick=function(){menu(e);};
+  anchor.parentElement.insertBefore(w,anchor.nextSibling);
+  console.log('[EE] ✅ single button injected');
+}
+
+/* قائمة منبثقة صغيرة */
+function menu(en){
+  var old=G('eeMenu');if(old)old.remove();
+  var m=document.createElement('div');
+  m.id='eeMenu';
+  m.style.cssText='position:fixed;top:140px;left:50%;transform:translateX(-50%);z-index:99999;background:#fff;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:8px;min-width:220px;';
+  m.innerHTML=
+    '<button id="mEd" style="width:100%;padding:10px;border:none;background:none;cursor:pointer;text-align:right;font-size:.95rem;">✏️ تعديل القيد</button>'+
+    '<button id="mAdd" style="width:100%;padding:10px;border:none;background:none;cursor:pointer;text-align:right;font-size:.95rem;">➕ إضافة سطر</button>'+
+    '<hr style="margin:6px 0;">'+
+    '<button id="mDel" style="width:100%;padding:10px;border:none;background:none;cursor:pointer;text-align:right;font-size:.95rem;color:#ef4444;font-weight:bold;">🗑️ حذف القيد</button>'+
+    '<button id="mCl" style="width:100%;padding:8px;border:none;background:#f1f5f9;cursor:pointer;border-radius:8px;margin-top:4px;">إغلاق</button>';
+  document.body.appendChild(m);
+  G('mEd').onclick=function(){m.remove();ed(en.id,false,en);};
+  G('mAdd').onclick=function(){m.remove();ed(en.id,true,en);};
+  G('mDel').onclick=function(){m.remove();del(en);};
+  G('mCl').onclick=function(){m.remove();};
 }
 
 function ed(id,add,entryObj){
@@ -110,7 +100,7 @@ function ed(id,add,entryObj){
   w.id='eeModal';
   w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;';
   w.innerHTML='<div style="background:#fff;color:#111;width:100%;max-width:680px;border-radius:16px;padding:22px;margin:auto;">'+
-  '<h3 style="margin:0 0 14px;color:#2563eb;">✏️ '+(en._fallback?'تعديل الأصل (قيد آلي)':'تعديل القيد اليومي')+'</h3>'+
+  '<h3 style="margin:0 0 14px;color:#2563eb;">✏️ '+(en._fallback?'تعديل الأصل (قيد آلي)':'تعديل القيد')+'</h3>'+
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">'+
   '<label>التاريخ<input type="date" id="eDt" value="'+(en.date||'')+'" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></label>'+
   '<label>المرجع<input id="eRf" value="'+(en.ref||'')+'" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></label></div>'+
@@ -170,9 +160,12 @@ function ed(id,add,entryObj){
   };
 }
 
+/* 🔧 تأكيد مزدوج قبل الحذف */
 function del(en){
+  if(!confirm('⚠️ هل أنت متأكد من حذف هذا القيد/الأصل؟\n\nهذا الإجراء لا يمكن التراجع عنه.'))return;
+  if(!confirm('⚠️ تأكيد أخير: سيتم الحذف نهائياً!'))return;
+
   if(en._fallback){
-    if(!confirm('⚠️ حذف هذا الأصل نهائياً؟'))return;
     var idx=(db.assets||[]).findIndex(function(x){return x.id===en._asset.id;});
     if(idx!==-1)db.assets.splice(idx,1);
     if(typeof save==='function')save();
@@ -183,8 +176,6 @@ function del(en){
   }
   var a=arr(),e=a.find(function(x){return x.id===en.id;});
   if(!e)return;
-  var lk={ast:'أصل ثابت 🏭',inv:'فاتورة بيع 🧾',pur:'فاتورة شراء 🚚',vch:'إذن مخزني 📦'}[e.src];
-  if(!confirm(lk?('⚠️ هذا القيد مُرحّل آلياً من ('+lk+'). حذفه لن يحذف المستند الأصلي.\nمتابعة؟'):('⚠️ حذف هذا القيد نهائياً؟')))return;
   a.splice(a.indexOf(e),1);
   if(typeof save==='function')save();
   if(typeof renderAll==='function')renderAll();
@@ -194,5 +185,5 @@ function del(en){
 
 setInterval(bar,800);
 window.addEventListener('hashchange',function(){setTimeout(bar,400);});
-console.log('[EE] ✅ entry-editor v5 loaded');
+console.log('[EE] ✅ entry-editor v6 loaded');
 })();

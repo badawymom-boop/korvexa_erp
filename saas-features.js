@@ -513,67 +513,114 @@
   }
   setInterval(wireAdvancedAssetsUI, 1200);
 
-  // نافذة إضافة أصل ثابت متوافقة مع معايير المحاسبة (الحسابات + القيمة التخريدية + طريقة الإهلاك)
+   // نافذة إضافة أصل ثابت متكاملة (التصنيف + السيريال + الموقع + الكمية + مركز التكلفة + معايير الإهلاك)
   window.openAdvancedAssetModal = function() {
     ensureAssetAccounts();
-    const assetAccs = (db.accounts || []).filter(a => a.type === 'asset' && !a.code.startsWith('129'));
-    const depExpAccs = (db.accounts || []).filter(a => a.type === 'expense');
+    const allAccs = (db.accounts || []).filter(a => !a.isGroup && !a.group);
+    const assetAccs = allAccs.filter(a => String(a.code).startsWith('1') && !String(a.code).startsWith('129'));
+    const expAccs = allAccs.filter(a => String(a.code).startsWith('5') || String(a.code).startsWith('4'));
     const treasList = (db.treasuries || []);
+    const locations = [
+      ...(db.branches || []).map(b => b.name),
+      ...(db.warehouses || []).map(w => w.name)
+    ];
 
     let oldM = document.getElementById('iasAssetModal');
     if (oldM) oldM.remove();
 
     const m = document.createElement('div');
     m.id = 'iasAssetModal';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;padding:15px;overflow-y:auto;';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.75);display:flex;align-items:flex-start;justify-content:center;z-index:9999;padding:20px 15px;overflow-y:auto;';
     m.innerHTML = `
-      <div style="background:var(--card,#fff);color:var(--ink,#0f172a);width:100%;max-width:540px;border-radius:18px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.35);border:1px solid var(--line,#e2e8f0);">
+      <div style="background:var(--card,#fff);color:var(--ink,#0f172a);width:100%;max-width:620px;border-radius:18px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.35);border:1px solid var(--line,#e2e8f0);margin:auto;">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line,#e2e8f0);padding-bottom:12px;margin-bottom:16px;">
-          <h3 style="margin:0;color:#2563eb;">🏭 إضافة أصل ثابت (معايير المحاسبة IAS 16)</h3>
-          <button onclick="document.getElementById('iasAssetModal').remove()" style="font-size:1.2rem;cursor:pointer;">✖</button>
+          <h3 style="margin:0;color:#2563eb;font-size:1.15rem;">🏭 بطاقة إضافة أصل ثابت (معايير المحاسبة IAS 16)</h3>
+          <button onclick="document.getElementById('iasAssetModal').remove()" style="font-size:1.2rem;cursor:pointer;color:#64748b;">✖</button>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <!-- البيانات الأساسية والتصنيف -->
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-bottom:12px;">
           <div>
             <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">اسم الأصل *</label>
-            <input id="iasName" placeholder="مثال: ماكينة تغليف أوتوماتيك" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+            <input id="iasName" placeholder="مثال: ماكينة تغليف / جهاز كمبيوتر Dell" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
           </div>
           <div>
-            <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">تاريخ الشراء / التشغيل *</label>
+            <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">تصنيف الأصل *</label>
+            <select id="iasCategory" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+              <option value="آلات ومعدات">آلات ومعدات إنتاج</option>
+              <option value="سيارات ووسائل نقل">سيارات ووسائل نقل</option>
+              <option value="أجهزة كمبيوتر وبرمجيات">أجهزة كمبيوتر وبرمجيات</option>
+              <option value="أثاث وتجهيزات">أثاث وتجهيزات مكاتب</option>
+              <option value="مباني وإنشاءات">مباني وإنشاءات</option>
+              <option value="عدد وأدوات">عدد وأدوات</option>
+              <option value="أخرى">تصنيف آخر</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- الرقم التسلسلي والموقع وتاريخ التشغيل -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;">
+          <div>
+            <label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">الرقم التسلسلي (Serial / لوحة)</label>
+            <input id="iasSerial" placeholder="SN-9845120" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+          <div>
+            <label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">موقع / مكان الأصل *</label>
+            <input id="iasLocation" list="iasLocList" placeholder="اختر أو اكتب الموقع" value="${locations[0] || 'المقر الرئيسي'}" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+            <datalist id="iasLocList">
+              ${locations.map(l => `<option value="${l}">`).join('')}
+              <option value="المقر الرئيسي">
+              <option value="صالة الإنتاج">
+            </datalist>
+          </div>
+          <div>
+            <label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">تاريخ الشراء / التشغيل *</label>
             <input type="date" id="iasDate" value="${new Date().toISOString().slice(0,10)}" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
           </div>
         </div>
 
+        <!-- التوجيه المحاسبي في شجرة الحسابات -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
           <div>
             <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">حساب الأصل في الشجرة *</label>
             <select id="iasAssetAcc" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
-              ${assetAccs.map(a => `<option value="${a.code}">${a.code} — ${a.name}</option>`).join('')}
+              ${(assetAccs.length ? assetAccs : allAccs).map(a => `<option value="${a.code}">${a.code} — ${a.name}</option>`).join('')}
             </select>
           </div>
           <div>
             <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">حساب مصروف الإهلاك *</label>
             <select id="iasExpAcc" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
-              ${depExpAccs.map(a => `<option value="${a.code}" ${a.code==='5310'?'selected':''}>${a.code} — ${a.name}</option>`).join('')}
+              ${(expAccs.length ? expAccs : allAccs).map(a => `<option value="${a.code}" ${String(a.code)==='5310'?'selected':''}>${a.code} — ${a.name}</option>`).join('')}
             </select>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;">
+        <!-- الكمية وتكلفة الوحدة والخردة والعمر -->
+        <div style="display:grid;grid-template-columns:0.8fr 1.1fr 1.1fr 0.9fr;gap:10px;margin-bottom:12px;">
           <div>
-            <label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">تكلفة الشراء *</label>
-            <input type="number" id="iasCost" min="1" step="100" placeholder="100000" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+            <label style="display:block;font-size:0.76rem;font-weight:bold;margin-bottom:4px;">الكمية (وحدات) *</label>
+            <input type="number" id="iasQty" min="1" value="1" oninput="calcTotalAssetCost()" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
           </div>
           <div>
-            <label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">القيمة التخريدية (الخردة)</label>
+            <label style="display:block;font-size:0.76rem;font-weight:bold;margin-bottom:4px;">تكلفة الوحدة *</label>
+            <input type="number" id="iasUnitCost" min="1" step="100" placeholder="50000" oninput="calcTotalAssetCost()" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+          <div>
+            <label style="display:block;font-size:0.76rem;font-weight:bold;margin-bottom:4px;">إجمالي الخردة</label>
             <input type="number" id="iasSalvage" min="0" value="0" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
           </div>
           <div>
-            <label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">العمر الإنتاجي (سنوات) *</label>
+            <label style="display:block;font-size:0.76rem;font-weight:bold;margin-bottom:4px;">العمر (سنوات) *</label>
             <input type="number" id="iasYears" min="1" value="5" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
           </div>
         </div>
 
+        <div id="iasTotalBanner" style="background:#eff6ff;border:1px solid #bfdbfe;padding:8px 12px;border-radius:8px;font-size:0.85rem;color:#1e40af;margin-bottom:12px;display:flex;justify-content:space-between;">
+          <span>إجمالي التكلفة الرأسمالية للأصل:</span>
+          <b id="iasTotalCostDisplay">0.00 ج.م</b>
+        </div>
+
+        <!-- طريقة الإهلاك وجهة الدفع -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
           <div>
             <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">طريقة الإهلاك المحاسبية *</label>
@@ -584,18 +631,34 @@
               <option value="units">وحدات الإنتاج (Units of Production)</option>
             </select>
           </div>
-          <div id="iasUnitsWrap" style="display:none;">
-            <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">إجمالي الوحدات المقدرة لعمر الأصل</label>
-            <input type="number" id="iasTotalUnits" min="1" value="100000" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+          <div>
+            <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">جهة الدفع / التمويل</label>
+            <select id="iasPaySource" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+              <option value="opening">رصيد افتتاحي / رأس المال (3100)</option>
+              ${treasList.map(t => `<option value="treas_${t.id}">نقداً/تحويل من: ${t.name}</option>`).join('')}
+            </select>
           </div>
         </div>
 
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">جهة الدفع / التمويل (للترحيل الآلي)</label>
-          <select id="iasPaySource" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
-            <option value="opening">رصيد افتتاحي / رأس المال (3100)</option>
-            ${treasList.map(t => `<option value="treas_${t.id}">نقداً/تحويل من: ${t.name}</option>`).join('')}
-          </select>
+        <div id="iasUnitsWrap" style="display:none;margin-bottom:12px;">
+          <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">إجمالي الوحدات الإنتاجية المقدرة لعمر الأصل</label>
+          <input type="number" id="iasTotalUnits" min="1" value="100000" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+        </div>
+
+        <!-- خيار مركز التكلفة -->
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:10px;margin-bottom:14px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:0.88rem;color:#0f172a;">
+            <input type="checkbox" id="iasIsCostCenter" onchange="document.getElementById('iasCCNameWrap').style.display = this.checked?'block':'none'" style="width:18px;height:18px;accent-color:#2563eb;">
+            🎯 اعتبار هذا الأصل مركز تكلفة مستقل (Cost Center)
+          </label>
+          <div id="iasCCNameWrap" style="display:none;margin-top:8px;">
+            <input id="iasCCName" placeholder="اسم مركز التكلفة (يُملأ تلقائياً باسم الأصل إذا تُرك فارغاً)" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.85rem;">
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">ملاحظات فنية إضافية</label>
+          <input id="iasNotes" placeholder="المورد، الضمان، المواصفات الفنية..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
         </div>
 
         <button onclick="saveAdvancedAsset()" style="width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-weight:bold;font-size:0.95rem;cursor:pointer;">
@@ -604,9 +667,111 @@
       </div>
     `;
     document.body.appendChild(m);
+
+    window.calcTotalAssetCost = function() {
+      const q = Math.max(1, Number(document.getElementById('iasQty').value || 1));
+      const uc = Math.max(0, Number(document.getElementById('iasUnitCost').value || 0));
+      document.getElementById('iasTotalCostDisplay').textContent = (q * uc).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' ج.م';
+    };
   };
 
   window.saveAdvancedAsset = function() {
+    const name = document.getElementById('iasName').value.trim();
+    const category = document.getElementById('iasCategory').value;
+    const serial = document.getElementById('iasSerial').value.trim();
+    const location = document.getElementById('iasLocation').value.trim() || 'المقر الرئيسي';
+    const date = document.getElementById('iasDate').value;
+    const assetAcc = document.getElementById('iasAssetAcc').value;
+    const expAcc = document.getElementById('iasExpAcc').value;
+    const qty = Math.max(1, Number(document.getElementById('iasQty').value || 1));
+    const unitCost = Number(document.getElementById('iasUnitCost').value || 0);
+    const totalCost = qty * unitCost;
+    const salvage = Number(document.getElementById('iasSalvage').value || 0);
+    const years = Math.max(1, Number(document.getElementById('iasYears').value || 5));
+    const method = document.getElementById('iasMethod').value;
+    const totalUnits = Number(document.getElementById('iasTotalUnits').value || 0);
+    const paySrc = document.getElementById('iasPaySource').value;
+    const isCostCenter = document.getElementById('iasIsCostCenter').checked;
+    const ccName = document.getElementById('iasCCName').value.trim() || name;
+    const notes = document.getElementById('iasNotes').value.trim();
+
+    if (!name || totalCost <= 0) return toast('⚠️ يرجى إدخال اسم الأصل وتكلفة الوحدة الصحيحة', 'err');
+    if (salvage >= totalCost) return toast('⚠️ القيمة التخريدية يجب أن تكون أقل من إجمالي التكلفة', 'err');
+
+    if (!Array.isArray(db.assets)) db.assets = [];
+    const assetCode = 'FA-' + String(db.assets.length + 1).padStart(3, '0');
+    const assetId = 'AST-' + Date.now();
+
+    // إنشاء مركز تكلفة مستقل إذا اختار المستخدم ذلك
+    let costCenterId = null;
+    if (isCostCenter) {
+      if (!Array.isArray(db.costCenters)) db.costCenters = [];
+      costCenterId = 'CC-' + assetCode;
+      db.costCenters.push({ id: costCenterId, code: costCenterId, name: ccName, assetId, active: true });
+    }
+
+    const newAsset = {
+      id: assetId,
+      code: assetCode,
+      name: qty > 1 ? `${name} (${qty} وحدة)` : name,
+      baseName: name,
+      category,
+      serialNumber: serial,
+      location,
+      quantity: qty,
+      unitCost,
+      date,
+      cost: totalCost,
+      salvageValue: salvage,
+      lifeYears: years,
+      lifeMonths: years * 12,
+      depMethod: method,
+      totalUnits,
+      producedUnits: 0,
+      assetAccount: assetAcc,
+      depExpAccount: expAcc,
+      accumDepAccount: '1290',
+      accumDep: 0,
+      isCostCenter,
+      costCenterId,
+      costCenterName: isCostCenter ? ccName : null,
+      notes,
+      status: 'active'
+    };
+    db.assets.push(newAsset);
+
+    // الترحيل الآلي لقيد إثبات شراء الأصل في دفتر اليومية
+    let creditCode = '3100';
+    if (paySrc.startsWith('treas_')) {
+      const tId = paySrc.replace('treas_', '');
+      const tr = (db.treasuries || []).find(x => x.id === tId);
+      if (tr) {
+        tr.balance = Number(tr.balance || 0) - totalCost;
+        creditCode = tr.accCode || '1110';
+      }
+    }
+
+    const jrArr = db.journal || db.entries || [];
+    jrArr.push({
+      id: 'JR-' + Date.now(),
+      date,
+      ref: assetCode,
+      src: 'ast',
+      costCenter: costCenterId,
+      memo: `إثبات شراء أصل: ${newAsset.name} | الموقع: ${location}${serial ? ' | SN: ' + serial : ''}`,
+      lines: [
+        { code: assetAcc, debit: totalCost, credit: 0, costCenter: costCenterId },
+        { code: creditCode, debit: 0, credit: totalCost }
+      ]
+    });
+
+    if (typeof logAudit === 'function') logAudit('الأصول الثابتة', 'إضافة أصل ثابت متكامل', `${newAsset.name} — ${location}`);
+    save();
+    if (typeof renderAll === 'function') renderAll();
+    document.getElementById('iasAssetModal').remove();
+    toast('✅ تم حفظ الأصل وبياناته الفنية وترحيل القيد آلياً!');
+  };
+
     const name = document.getElementById('iasName').value.trim();
     const date = document.getElementById('iasDate').value;
     const assetAcc = document.getElementById('iasAssetAcc').value;

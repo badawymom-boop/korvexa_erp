@@ -47,7 +47,6 @@
   </style>
 </head>
 <body>
-
 <!-- بوابة تسجيل الدخول الآمنة للمشرف العام -->
 <div id="loginGate">
   <div class="gate-box">
@@ -59,7 +58,6 @@
     <div id="gateErr" style="color:#f87171;font-size:0.85rem;margin-top:12px;"></div>
   </div>
 </div>
-
 <div class="container">
   <div class="header">
     <div>
@@ -71,7 +69,6 @@
       <button class="btn btn-logout" onclick="logoutAdmin()">🚪 خروج</button>
     </div>
   </div>
-
   <div class="stats">
     <div class="stat-card">
       <div class="title">إجمالي المتاجر المسجلة</div>
@@ -99,7 +96,6 @@
       <option value="trial">التجريبية فقط (Trial)</option>
     </select>
   </div>
-
   <div class="table-wrap">
     <table>
       <thead>
@@ -121,12 +117,10 @@
     </table>
   </div>
 </div>
-
 <script>
   const SUPABASE_URL = 'https://supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
   const BIZ_LABELS = {
     retail: 'محلات / سوبر ماركت',
     wholesale: 'تجارة عامة وجملة',
@@ -144,16 +138,13 @@
     services: 'مكاتب وخدمات مهنية',
     other: 'نشاط آخر'
   };
-
   let allOrgs = [];
-
   sb.auth.getSession().then(({ data: { session } }) => {
     if (session) {
       document.getElementById('loginGate').style.display = 'none';
       loadOrgs();
     }
   });
-
   async function loginSuperAdmin() {
     const email = document.getElementById('adminEmail').value.trim();
     const password = document.getElementById('adminPass').value;
@@ -165,24 +156,20 @@
     document.getElementById('loginGate').style.display = 'none';
     loadOrgs();
   }
-
   async function logoutAdmin() {
     await sb.auth.signOut();
     location.reload();
   }
-
   async function loadOrgs() {
     const { data, error } = await sb
       .from('organizations')
       .select('*')
       .order('created_at', { ascending: false });
-
     if (error) { alert('خطأ في جلب البيانات: ' + error.message); return; }
     allOrgs = data || [];
     updateStats();
     renderTable();
   }
-
   function updateStats() {
     let proCount = 0, totalUsers = 0, totalRevenue = 0;
     allOrgs.forEach(org => {
@@ -204,7 +191,6 @@
   function renderTable() {
     const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
     const pf = document.getElementById('planFilter').value;
-
     const filtered = allOrgs.filter(org => {
       if (pf !== 'all' && org.plan !== pf) return false;
       if (!q) return true;
@@ -212,15 +198,12 @@
       const hay = `${org.name || ''} ${acc} ${org.phone || ''} ${org.support_pin || ''}`.toLowerCase();
       return hay.includes(q);
     });
-
     const tbody = document.getElementById('orgsBody');
     tbody.innerHTML = '';
-
     if (!filtered.length) {
       tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;color:#94a3b8;">لا توجد متاجر مطابقة للبحث</td></tr>';
       return;
     }
-
     filtered.forEach(org => {
       const maxU = Number(org.max_users || 1);
       const expU = Number(org.expected_users || 1);
@@ -236,7 +219,6 @@
 
       const cleanWa = (org.phone || '').replace(/[^0-9]/g, '');
       const waMsg = encodeURIComponent(`مرحباً بك في منصة Korvexa Cloud 👋\nتم تسجيل متجرك (${org.name}) بنجاح.\nكود الحساب: ${accCode}\nكيف يمكننا مساعدتك في تفعيل باقتك؟`);
-
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>
@@ -246,7 +228,7 @@
         </td>
         <td>
           <span style="color:#cbd5e1;font-size:0.82rem;">🏢 ${bizName}</span><br>
-          ${cleanWa ? `<a href="https://wa.me{cleanWa}?text=${waMsg}" target="_blank" class="wa-btn">💬 ${org.phone}</a>` : '<span style="color:#64748b;font-size:0.78rem;">لا يوجد رقم</span>'}
+          ${cleanWa ? `<a href="https://wa.me/{cleanWa}?text=${waMsg}" target="_blank" class="wa-btn">💬 ${org.phone}</a>` : '<span style="color:#64748b;font-size:0.78rem;">لا يوجد رقم</span>'}
         </td>
         <td>
           <select id="plan_${org.id}">
@@ -273,29 +255,24 @@
       tbody.appendChild(tr);
     });
   }
-
   async function saveOrg(id) {
     const plan = document.getElementById(`plan_${id}`).value;
     const max_users = Number(document.getElementById(`users_${id}`).value);
     const base_price = Number(document.getElementById(`base_${id}`).value);
     const extra_user_price = Number(document.getElementById(`extra_${id}`).value);
-
     const { error } = await sb
       .from('organizations')
       .update({ plan, max_users, base_price, extra_user_price })
       .eq('id', id);
-
     if (error) alert('❌ فشل الحفظ: ' + error.message);
     else { alert('✅ تم حفظ التعديلات بنجاح!'); loadOrgs(); }
   }
-
   async function extendDays(id, days) {
     const org = allOrgs.find(x => x.id === id);
     const baseDate = (org && org.expires_at && new Date(org.expires_at) > new Date())
       ? new Date(org.expires_at)
       : new Date();
     baseDate.setDate(baseDate.getDate() + days);
-
     const { error } = await sb
       .from('organizations')
       .update({ plan: 'pro', expires_at: baseDate.toISOString() })

@@ -467,5 +467,336 @@
     if (typeof renderAll === 'function') renderAll();
     toast('✅ تم تعديل الإذن المخزني وتحديث أرصدة المخزون بنجاح');
   };
+  // 10. محرك الأصول الثابتة (معايير المحاسبة IAS 16) والترحيل الآلي للقيود
+  
+  // ضمان وجود الحسابات الأساسية للأصول والإهلاك في شجرة الحسابات تلقائياً
+  function ensureAssetAccounts() {
+    if (typeof db === 'undefined' || !Array.isArray(db.accounts)) return;
+    const defaults = [
+      { code: '1210', name: 'آلات ومعدات وأجهزة', type: 'asset', parent: '1200' },
+      { code: '1220', name: 'سيارات ووسائل نقل', type: 'asset', parent: '1200' },
+      { code: '1230', name: 'أثاث وتجهيزات مكاتب', type: 'asset', parent: '1200' },
+      { code: '1290', name: 'مجمع إهلاك الأصول الثابتة', type: 'asset', parent: '1200' },
+      { code: '5310', name: 'مصروف إهلاك الأصول الثابتة', type: 'expense', parent: '5300' }
+    ];
+    let added = false;
+    defaults.forEach(acc => {
+      if (!db.accounts.some(a => a.code === acc.code)) {
+        db.accounts.push(acc);
+        added = true;
+      }
+    });
+    if (added && typeof save === 'function') save();
+  }
+  setTimeout(ensureAssetAccounts, 2000);
+
+  // ربط أزرار إضافة الأصل وقيد الإهلاك في شاشة الأصول الثابتة (#accTabAssets)
+  function wireAdvancedAssetsUI() {
+    const btnAdd = document.getElementById('btnAssetAdd');
+    if (btnAdd && !btnAdd.dataset.iasWired) {
+      btnAdd.dataset.iasWired = '1';
+      btnAdd.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openAdvancedAssetModal();
+      };
+    }
+    const btnDep = document.getElementById('btnDepOpen');
+    if (btnDep && !btnDep.dataset.iasWired) {
+      btnDep.dataset.iasWired = '1';
+      btnDep.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openAdvancedDepreciationModal();
+      };
+    }
+  }
+  setInterval(wireAdvancedAssetsUI, 1200);
+
+  // نافذة إضافة أصل ثابت متوافقة مع معايير المحاسبة (الحسابات + القيمة التخريدية + طريقة الإهلاك)
+  window.openAdvancedAssetModal = function() {
+    ensureAssetAccounts();
+    const assetAccs = (db.accounts || []).filter(a => a.type === 'asset' && !a.code.startsWith('129'));
+    const depExpAccs = (db.accounts || []).filter(a => a.type === 'expense');
+    const treasList = (db.treasuries || []);
+
+    let oldM = document.getElementById('iasAssetModal');
+    if (oldM) oldM.remove();
+
+    const m = document.createElement('div');
+    m.id = 'iasAssetModal';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;padding:15px;overflow-y:auto;';
+    m.innerHTML = `
+      <div style="background:var(--card,#fff);color:var(--ink,#0f172a);width:100%;max-width:540px;border-radius:18px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.35);border:1px solid var(--line,#e2e8f0);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line,#e2e8f0);padding-bottom:12px;margin-bottom:16px;">
+          <h3 style="margin:0;color:#2563eb;">🏭 إضافة أصل ثابت (معايير المحاسبة IAS 16)</h3>
+          <button onclick="document.getElementById('iasAssetModal').remove()" style="font-size:1.2rem;cursor:pointer;">✖</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div>
+            <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">اسم الأصل *</label>
+            <input id="iasName" placeholder="مثال: ماكينة تغليف أوتوماتيك" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+          <div>
+            <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">تاريخ الشراء / التشغيل *</label>
+            <input type="date" id="iasDate" value="${new Date().toISOString().slice(0,10)}" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div>
+            <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">حساب الأصل في الشجرة *</label>
+            <select id="iasAssetAcc" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+              ${assetAccs.map(a => `<option value="${a.code}">${a.code} — ${a.name}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">حساب مصروف الإهلاك *</label>
+            <select id="iasExpAcc" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+              ${depExpAccs.map(a => `<option value="${a.code}" ${a.code==='5310'?'selected':''}>${a.code} — ${a.name}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;">
+          <div>
+            <label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">تكلفة الشراء *</label>
+            <input type="number" id="iasCost" min="1" step="100" placeholder="100000" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+          <div>
+            <label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">القيمة التخريدية (الخردة)</label>
+            <input type="number" id="iasSalvage" min="0" value="0" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+          <div>
+            <label style="display:block;font-size:0.78rem;font-weight:bold;margin-bottom:4px;">العمر الإنتاجي (سنوات) *</label>
+            <input type="number" id="iasYears" min="1" value="5" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div>
+            <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">طريقة الإهلاك المحاسبية *</label>
+            <select id="iasMethod" onchange="document.getElementById('iasUnitsWrap').style.display = this.value==='units'?'block':'none'" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+              <option value="straight">القسط الثابت (Straight-Line)</option>
+              <option value="declining">القسط المتناقص المضاعف (Double-Declining)</option>
+              <option value="syd">مجموع أرقام السنوات (SYD)</option>
+              <option value="units">وحدات الإنتاج (Units of Production)</option>
+            </select>
+          </div>
+          <div id="iasUnitsWrap" style="display:none;">
+            <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">إجمالي الوحدات المقدرة لعمر الأصل</label>
+            <input type="number" id="iasTotalUnits" min="1" value="100000" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <label style="display:block;font-size:0.8rem;font-weight:bold;margin-bottom:4px;">جهة الدفع / التمويل (للترحيل الآلي)</label>
+          <select id="iasPaySource" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+            <option value="opening">رصيد افتتاحي / رأس المال (3100)</option>
+            ${treasList.map(t => `<option value="treas_${t.id}">نقداً/تحويل من: ${t.name}</option>`).join('')}
+          </select>
+        </div>
+
+        <button onclick="saveAdvancedAsset()" style="width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-weight:bold;font-size:0.95rem;cursor:pointer;">
+          💾 حفظ الأصل وترحيل القيد المحاسبي آلياً
+        </button>
+      </div>
+    `;
+    document.body.appendChild(m);
+  };
+
+  window.saveAdvancedAsset = function() {
+    const name = document.getElementById('iasName').value.trim();
+    const date = document.getElementById('iasDate').value;
+    const assetAcc = document.getElementById('iasAssetAcc').value;
+    const expAcc = document.getElementById('iasExpAcc').value;
+    const cost = Number(document.getElementById('iasCost').value || 0);
+    const salvage = Number(document.getElementById('iasSalvage').value || 0);
+    const years = Math.max(1, Number(document.getElementById('iasYears').value || 5));
+    const method = document.getElementById('iasMethod').value;
+    const totalUnits = Number(document.getElementById('iasTotalUnits').value || 0);
+    const paySrc = document.getElementById('iasPaySource').value;
+
+    if (!name || cost <= 0) return toast('⚠️ يرجى إدخال اسم الأصل وتكلفته الصحيحة', 'err');
+    if (salvage >= cost) return toast('⚠️ القيمة التخريدية يجب أن تكون أقل من التكلفة', 'err');
+
+    if (!Array.isArray(db.assets)) db.assets = [];
+    const assetId = 'AST-' + Date.now();
+    const newAsset = {
+      id: assetId,
+      code: 'FA-' + String(db.assets.length + 1).padStart(3, '0'),
+      name,
+      category: (db.accounts || []).find(a => a.code === assetAcc)?.name || 'أصول ثابتة',
+      date,
+      cost,
+      salvageValue: salvage,
+      lifeYears: years,
+      lifeMonths: years * 12,
+      depMethod: method,
+      totalUnits,
+      producedUnits: 0,
+      assetAccount: assetAcc,
+      depExpAccount: expAcc,
+      accumDepAccount: '1290',
+      accumDep: 0,
+      status: 'active'
+    };
+    db.assets.push(newAsset);
+
+    // الترحيل الآلي لقيد إثبات شراء الأصل في دفتر اليومية
+    let creditCode = '3100'; // رأس المال / أرصدة افتتاحية
+    if (paySrc.startsWith('treas_')) {
+      const tId = paySrc.replace('treas_', '');
+      const tr = (db.treasuries || []).find(x => x.id === tId);
+      if (tr) {
+        tr.balance = Number(tr.balance || 0) - cost;
+        creditCode = tr.accCode || '1110';
+      }
+    }
+
+    const jrArr = db.journal || db.entries || [];
+    jrArr.push({
+      id: 'JR-' + Date.now(),
+      date,
+      ref: newAsset.code,
+      src: 'ast',
+      memo: `إثبات شراء أصل ثابت: ${name} (${method})`,
+      lines: [
+        { code: assetAcc, debit: cost, credit: 0 },
+        { code: creditCode, debit: 0, credit: cost }
+      ]
+    });
+
+    if (typeof logAudit === 'function') logAudit('الأصول الثابتة', 'إضافة أصل وترحيل قيده آلياً', `${name} (${cost})`);
+    save();
+    if (typeof renderAll === 'function') renderAll();
+    document.getElementById('iasAssetModal').remove();
+    toast('✅ تم إضافة الأصل وترحيل قيد الإثبات آلياً في دفتر اليومية!');
+  };
+
+  // نافذة احتساب وترحيل قيد الإهلاك الدوري وفقاً لطريقة كل أصل
+  window.openAdvancedDepreciationModal = function() {
+    const activeAssets = (db.assets || []).filter(a => (a.cost - (a.accumDep || 0) - (a.salvageValue || 0)) > 0);
+    if (!activeAssets.length) return toast('لا توجد أصول نشطة قابلة للإهلاك حالياً', 'warn');
+
+    let oldM = document.getElementById('iasDepModal');
+    if (oldM) oldM.remove();
+
+    const rowsHtml = activeAssets.map(a => {
+      const bookVal = Number(a.cost) - Number(a.accumDep || 0);
+      const depreciableBase = Number(a.cost) - Number(a.salvageValue || 0);
+      const years = Number(a.lifeYears || (a.lifeMonths ? a.lifeMonths / 12 : 5));
+      const method = a.depMethod || 'straight';
+      let suggestedMonthly = 0;
+
+      if (method === 'straight') {
+        suggestedMonthly = depreciableBase / (years * 12);
+      } else if (method === 'declining') {
+        const rate = (2 / years) / 12;
+        suggestedMonthly = bookVal * rate;
+      } else if (method === 'syd') {
+        const sumYears = (years * (years + 1)) / 2;
+        const elapsedYears = Math.floor((a.accumDep || 0) / (depreciableBase / years));
+        const remYears = Math.max(1, years - elapsedYears);
+        suggestedMonthly = (depreciableBase * (remYears / sumYears)) / 12;
+      } else if (method === 'units') {
+        suggestedMonthly = 0; // يُحسب بناءً على وحدات الإنتاج المدخلة
+      }
+
+      // ألا يتجاوز القسط القيمة القابلة للإهلاك المتبقية
+      const maxAllowed = Math.max(0, bookVal - Number(a.salvageValue || 0));
+      suggestedMonthly = Math.min(maxAllowed, Math.round(suggestedMonthly * 100) / 100);
+
+      const methodNames = { straight: 'قسط ثابت', declining: 'قسط متناقص', syd: 'مجموع السنوات', units: 'وحدات إنتاج' };
+      return `
+        <tr>
+          <td style="padding:8px;border-bottom:1px solid #e2e8f0;"><b>${a.name}</b><br><span style="font-size:0.75rem;color:#64748b;">${methodNames[method] || 'قسط ثابت'} | دفتري: ${bookVal.toFixed(2)}</span></td>
+          <td style="padding:8px;border-bottom:1px solid #e2e8f0;">
+            ${method === 'units'
+              ? `<input type="number" placeholder="وحدات الفترة" oninput="calcUnitsDep('${a.id}', this.value, ${depreciableBase}, ${a.totalUnits || 1}, ${maxAllowed})" style="width:110px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;">`
+              : `<span style="font-size:0.8rem;color:#475569;">تلقائي حسب المعيار</span>`
+            }
+          </td>
+          <td style="padding:8px;border-bottom:1px solid #e2e8f0;">
+            <input type="number" class="dep-amt-inp" data-id="${a.id}" id="depVal_${a.id}" value="${suggestedMonthly}" min="0" max="${maxAllowed}" step="0.01" style="width:110px;padding:6px;border:1px solid #2563eb;border-radius:6px;font-weight:bold;">
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    const m = document.createElement('div');
+    m.id = 'iasDepModal';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;padding:15px;';
+    m.innerHTML = `
+      <div style="background:var(--card,#fff);color:var(--ink,#0f172a);width:100%;max-width:620px;border-radius:18px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:14px;">
+          <h3 style="margin:0;color:#2563eb;">📉 احتساب وترحيل قيد الإهلاك الدوري</h3>
+          <button onclick="document.getElementById('iasDepModal').remove()" style="font-size:1.2rem;cursor:pointer;">✖</button>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:0.82rem;font-weight:bold;">تاريخ قيد الإهلاك:</label>
+          <input type="date" id="iasDepDate" value="${new Date().toISOString().slice(0,10)}" style="padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;margin-right:8px;">
+        </div>
+        <div style="max-height:300px;overflow-y:auto;margin-bottom:16px;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.88rem;min-width:100%;">
+            <thead><tr style="background:#f8fafc;"><th style="padding:8px;text-align:right;">الأصل وطريقة الإهلاك</th><th style="padding:8px;text-align:right;">وحدات الإنتاج</th><th style="padding:8px;text-align:right;">قسط الإهلاك</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+        <button onclick="postAdvancedDepreciation()" style="width:100%;padding:12px;background:#10b981;color:#fff;border:none;border-radius:10px;font-weight:bold;font-size:0.95rem;cursor:pointer;">
+          ✅ اعتماد وترحيل قيد الإهلاك آلياً لدفتر اليومية
+        </button>
+      </div>
+    `;
+    document.body.appendChild(m);
+
+    window.calcUnitsDep = function(id, units, base, totalU, maxA) {
+      const val = Math.min(maxA, Math.round(((base / Math.max(1, totalU)) * Number(units || 0)) * 100) / 100);
+      const inp = document.getElementById('depVal_' + id);
+      if (inp) inp.value = val;
+    };
+  };
+
+  window.postAdvancedDepreciation = function() {
+    const depDate = document.getElementById('iasDepDate').value;
+    const inputs = document.querySelectorAll('.dep-amt-inp');
+    const jrArr = db.journal || db.entries || [];
+    let totalPosted = 0;
+
+    inputs.forEach(inp => {
+      const amt = Number(inp.value || 0);
+      if (amt <= 0) return;
+      const asset = (db.assets || []).find(a => a.id === inp.dataset.id);
+      if (!asset) return;
+
+      asset.accumDep = Number(asset.accumDep || 0) + amt;
+      totalPosted += amt;
+
+      const expAcc = asset.depExpAccount || '5310';
+      const accumAcc = asset.accumDepAccount || '1290';
+
+      // ترحيل القيد المحاسبي لكل أصل على حسابه المخصص
+      jrArr.push({
+        id: 'JR-DEP-' + Date.now() + '-' + Math.floor(Math.random()*100),
+        date: depDate,
+        ref: 'DEP-' + (asset.code || ''),
+        src: 'ast',
+        memo: `قسط إهلاك دوري (${asset.depMethod || 'قسط ثابت'}) — ${asset.name}`,
+        lines: [
+          { code: expAcc, debit: amt, credit: 0 },
+          { code: accumAcc, debit: 0, credit: amt }
+        ]
+      });
+    });
+
+    if (totalPosted <= 0) return toast('⚠️ يرجى إدخال قيمة إهلاك أكبر من صفر', 'warn');
+
+    if (typeof logAudit === 'function') logAudit('الأصول الثابتة', 'ترحيل قيد إهلاك آلي', `الإجمالي: ${totalPosted}`);
+    save();
+    if (typeof renderAll === 'function') renderAll();
+    document.getElementById('iasDepModal').remove();
+    toast(`✅ تم ترحيل قيود الإهلاك بإجمالي ${totalPosted.toFixed(2)} ج.م إلى ميزان المراجعة والقوائم المالية!`);
+  };
 
 })();

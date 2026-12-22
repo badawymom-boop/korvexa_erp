@@ -1138,4 +1138,206 @@ Korvexa Cloud ERP — المحرك الشامل للميزات المتقدمة 
   Logger.info('Korvexa Engine v' + CFG.VER + ' ready ✅');
   State.set({ ready: true });
   Bus.emit('app:ready');
+  /* ============================================================
+ * [PATCH v3] Entry Editor — تعديل/حذف/إضافة سطور القيد التفصيلي
+ * يلصق في نهاية saas-features.js قبل })();
+ * ============================================================ */
+(function(){
+'use strict';
+
+function jArr(){ return (typeof db!=='undefined' && (db.journal||db.entries)) || []; }
+
+/* 🔑 الإصلاح الجذري: فك الـ hash #doc=jr:ast:<assetId> */
+function resolveEntry(){
+  var h = location.hash || '';
+  var m = h.match(/#doc=jr:([^:]+):(.+)$/) || h.match(/#doc=jr:(.+)$/);
+  if(!m) return null;
+  var kind  = m.length===3 ? m[1] : null;
+  var token = m.length===3 ? m[2] : m[1];
+  var arr = jArr();
+
+  // 1) مطابقة مباشرة (لو الـ token هو id القيد نفسه)
+  var e = arr.find(function(x){ return x.id===token || String(x.ref||'')===token; });
+  if(e) return e;
+
+  // 2) لو kind=ast → الـ token هو id الأصل، نبحث عن القيد المرتبط به
+  if(typeof db!=='undefined' && db.assets){
+    var asset = (db.assets||[]).find(function(a){
+      return a.id===token || String(a.id||'').indexOf(token)!==-1 || a.code===token;
+    });
+    if(asset){
+      e = arr.find(function(x){
+        return x.src===kind && (x.ref===asset.code || x.ref===asset.id);
+      }) || arr.find(function(x){ return x.ref===asset.code; });
+      if(e) return e;
+    }
+  }
+
+  // 3) مطابقة جزئية أخيرة
+  return arr.find(function(x){
+    return (x.id||'').indexOf(token)!==-1 || (x.ref||'').indexOf(token)!==-1;
+  }) || null;
+}
+
+/* 🔑 الإصلاح الثاني: البحث عن شريط الأدوات بأكثر من نص */
+function findToolbarAnchor(){
+  var texts = ['طباعة','PDF','فتح في تاب','Excel'];
+  var btns = Array.prototype.slice.call(document.querySelectorAll('button, a.btn, .btn'));
+  for(var i=0;i<btns.length;i++){
+    var t = (btns[i].textContent||'').trim();
+    for(var j=0;j<texts.length;j++){
+      if(t.indexOf(texts[j])!==-1) return btns[i].parentElement;
+    }
+  }
+  return null;
+}
+
+function injectBar(){
+  try{
+    var entry = resolveEntry();
+    var old = document.getElementById('eeBar');
+    if(!entry){ if(old) old.remove(); return; }
+    if(old) return;
+    var anchor = findToolbarAnchor();
+    if(!anchor){ console.warn('[EE] toolbar anchor not found'); return; }
+
+    var bar = document.createElement('div');
+    bar.id='eeBar';
+    bar.style.cssText='display:inline-flex;gap:8px;margin-inline-end:10px;vertical-align:middle;';
+    bar.innerHTML =
+      '<button class="btn sm" id="eeEdit">✏️ تعديل القيد</button>'+
+      '<button class="btn sm" id="eeAdd">➕ إضافة سطر</button>'+
+      '<button class="btn sm" id="eeDel" style="color:#ef4444;">🗑️ حذف</button>';
+    anchor.insertBefore(bar, anchor.firstChild);
+
+    document.getElementById('eeEdit').onclick=function(){ openEditor(entry.id); };
+    document.getElementById('eeAdd').onclick =function(){ openEditor(entry.id,true); };
+    document.getElementById('eeDel').onclick =function(){ delEntry(entry.id); };
+    console.log('[EE] ✅ bar injected for entry:', entry.id, '| ref:', entry.ref);
+  }catch(err){ console.error('[EE] injectBar error', err); }
+}
+
+function accOpts(code){
+  var accs = ((typeof db!=='undefined' && db.accounts)||[]).filter(function(a){ return !a.isGroup && !a.group; });
+  return accs.map(function(a){
+    return '<option value="'+a.code+'"'+(String(a.code)===String(code)?' selected':'')+'>'+a.code+' — '+a.name+'</option>';
+  }).join('');
+}
+
+function lineRow(ln){
+  ln = ln||{};
+  var inp='width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:7px;font-size:.82rem;';
+  return '<tr class="ee-line">'+
+    '<td style="padding:4px;"><select class="ee-code" style="'+inp+'">'+accOpts(ln.code)+'</select></td>'+
+    '<td style="padding:4px;"><input type="number" class="ee-debit" value="'+(ln.debit||'')+'" min="0" step="0.01" style="'+inp+'"></td>'+
+    '<td style="padding:4px;"><input type="number" class="ee-credit" value="'+(ln.credit||'')+'" min="0" step="0.01" style="'+inp+'"></td>'+
+    '<td style="padding:4px;"><input class="ee-memo" value="'+(ln.memo||'')+'" placeholder="بيان" style="'+inp+'"></td>'+
+    '<td style="padding:4px;text-align:center;"><button type="button" class="ee-rm" style="color:#ef4444;background:none;border:none;font-weight:bold;cursor:pointer;">✖</button></td>'+
+  '</tr>';
+}
+
+function openEditor(entryId, focusAdd){
+  var entry = jArr().find(function(x){ return x.id===entryId; });
+  if(!entry) return toast('القيد غير موجود','err');
+  var old=document.getElementById('eeModal'); if(old) old.remove();
+
+  var m=document.createElement('div');
+  m.id='eeModal';
+  m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.75);display:flex;align-items:flex-start;justify-content:center;z-index:99999;padding:20px 15px;overflow-y:auto;';
+  m.innerHTML=
+    '<div style="background:#fff;color:#0f172a;width:100%;max-width:680px;border-radius:18px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.35);margin:auto;">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:16px;">'+
+        '<h3 style="margin:0;color:#2563eb;">✏️ تعديل القيد اليومي</h3>'+
+        '<button id="eeClose" style="font-size:1.2rem;cursor:pointer;background:none;border:none;">✖</button>'+
+      '</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">'+
+        '<div><label style="font-size:.8rem;font-weight:bold;">التاريخ</label><input type="date" id="eeDate" value="'+(entry.date||'')+'" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></div>'+
+        '<div><label style="font-size:.8rem;font-weight:bold;">المرجع</label><input id="eeRef" value="'+(entry.ref||'')+'" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></div>'+
+      '</div>'+
+      '<div style="margin-bottom:14px;"><label style="font-size:.8rem;font-weight:bold;">البيان العام</label><input id="eeMemo" value="'+(entry.memo||entry.desc||'')+'" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></div>'+
+      '<table style="width:100%;border-collapse:collapse;font-size:.85rem;"><thead><tr style="background:#f8fafc;">'+
+        '<th style="padding:6px;text-align:right;">الحساب</th><th style="padding:6px;text-align:center;">مدين</th><th style="padding:6px;text-align:center;">دائن</th><th style="padding:6px;text-align:right;">البيان</th><th style="padding:6px;width:36px;"></th>'+
+      '</tr></thead><tbody id="eeLines">'+(entry.lines||[]).map(lineRow).join('')+'</tbody></table>'+
+      '<button type="button" id="eeAddRow" class="btn sm" style="margin-top:10px;">➕ إضافة سطر</button>'+
+      '<div id="eeBal" style="margin-top:14px;padding:10px;border-radius:10px;font-weight:bold;text-align:center;"></div>'+
+      '<button id="eeSave" style="width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-weight:bold;cursor:pointer;margin-top:10px;">💾 حفظ القيد</button>'+
+    '</div>';
+  document.body.appendChild(m);
+
+  document.getElementById('eeClose').onclick=function(){ m.remove(); };
+
+  function calc(){
+    var d=0,c=0;
+    m.querySelectorAll('.ee-debit').forEach(function(i){ d+=Number(i.value||0); });
+    m.querySelectorAll('.ee-credit').forEach(function(i){ c+=Number(i.value||0); });
+    var ok=Math.abs(d-c)<0.005;
+    var el=document.getElementById('eeBal');
+    el.style.background=ok?'#f0fdf4':'#fef2f2';
+    el.style.color=ok?'#15803d':'#dc2626';
+    el.innerHTML=ok?('✅ متوازن: مدين '+d.toFixed(2)+' = دائن '+c.toFixed(2)):('⚠️ غير متوازن — الفرق: '+(d-c).toFixed(2));
+    document.getElementById('eeSave').disabled=!ok;
+  }
+  m.addEventListener('input',calc);
+  m.addEventListener('change',calc);
+
+  document.getElementById('eeLines').addEventListener('click',function(e){
+    if(e.target.classList.contains('ee-rm')){
+      if(m.querySelectorAll('.ee-line').length<=2){ toast('القيد يحتاج سطرين على الأقل','warn'); return; }
+      e.target.closest('tr').remove(); calc();
+    }
+  });
+  document.getElementById('eeAddRow').onclick=function(){
+    document.getElementById('eeLines').insertAdjacentHTML('beforeend', lineRow());
+    calc();
+  };
+  calc();
+  if(focusAdd) document.getElementById('eeAddRow').click();
+
+  document.getElementById('eeSave').onclick=function(){
+    var lines=[];
+    m.querySelectorAll('#eeLines .ee-line').forEach(function(r){
+      var code=r.querySelector('.ee-code').value;
+      var deb=Number(r.querySelector('.ee-debit').value||0);
+      var cred=Number(r.querySelector('.ee-credit').value||0);
+      var memo=r.querySelector('.ee-memo').value.trim();
+      if(code&&(deb>0||cred>0)) lines.push({code:code,debit:deb,credit:cred,memo:memo});
+    });
+    if(lines.length<2) return toast('القيد يحتاج سطرين على الأقل','err');
+    var td=0,tc=0; lines.forEach(function(l){td+=l.debit;tc+=l.credit;});
+    if(Math.abs(td-tc)>0.005) return toast('القيد غير متوازن — لا يمكن الحفظ','err');
+
+    entry.date=document.getElementById('eeDate').value||entry.date;
+    entry.ref =document.getElementById('eeRef').value.trim()||entry.ref;
+    entry.memo=document.getElementById('eeMemo').value.trim();
+    entry.desc=entry.memo;
+    entry.lines=lines;
+    entry.editedAt=new Date().toISOString();
+
+    if(typeof save==='function') save();
+    if(typeof renderAll==='function') renderAll();
+    m.remove();
+    toast('✅ تم حفظ القيد بعد التعديل');
+  };
+}
+
+function delEntry(id){
+  var arr=jArr();
+  var idx=arr.findIndex(function(x){ return x.id===id; });
+  if(idx===-1) return toast('القيد غير موجود','err');
+  var e=arr[idx];
+  var linked={ast:'أصل ثابت 🏭',inv:'فاتورة بيع 🧾',pur:'فاتورة شراء 🚚',vch:'إذن مخزني 📦'}[e.src];
+  var msg=linked?('⚠️ هذا القيد مُرحّل آلياً من ('+linked+').\nحذفه لن يحذف المستند الأصلي وقد يسبب اختلاف أرصدة.\nمتابعة؟'):('⚠️ حذف هذا القيد نهائياً؟');
+  if(!confirm(msg)) return;
+  arr.splice(idx,1);
+  if(typeof save==='function') save();
+  if(typeof renderAll==='function') renderAll();
+  toast('🗑️ تم حذف القيد');
+  if(typeof go==='function') go('journal');
+}
+
+/* 🔁 تشغيل تلقائي + عند تغيير الشاشة */
+setInterval(injectBar, 800);
+window.addEventListener('hashchange', function(){ setTimeout(injectBar, 400); });
+console.log('[EE] v3 loaded — waiting for #doc=jr: hash');
+
 })();

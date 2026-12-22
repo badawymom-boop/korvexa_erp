@@ -12838,7 +12838,7 @@ function sendRenewalWhatsApp(accCode, storeName) {
   const users = document.getElementById('renewUsers').value;
   const total = document.getElementById('renewTotalCost').textContent;
   const msg = `مرحباً دعم Korvexa، أرغب في تجديد اشتراك متجري:\n- المتجر: ${storeName}\n- كود الحساب: ${accCode}\n- المدة: ${months} شهر\n- عدد المستخدمين: ${users}\n- الإجمالي: ${total}`;
-const waUrl = 'https://wa.me' + '201003372099' + '?text=' + encodeURIComponent(msg);
+const waUrl = 'https://wa.me'+/'201003372099'+'?text='+ encodeURIComponent(msg);
 window.open(waUrl, '_blank');
 }
 wireReporter();

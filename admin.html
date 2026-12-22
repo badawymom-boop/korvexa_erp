@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Korvexa Super Admin — لوحة إدارة المنصة</title>
-  <link href="https://fonts.googleapis.com/css2" rel="stylesheet">
-  <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <title>Korvexa Super Admin — لوحة إدارة المنصة والفواتير</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <script src="https://unpkg.com"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Cairo', Tahoma, sans-serif; }
     body { background: #0b1120; color: #f8fafc; margin: 0; padding: 20px; }
-    .container { max-width: 1280px; margin: 0 auto; }
+    .container { max-width: 1340px; margin: 0 auto; }
     .header { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 20px 25px; border-radius: 16px; border: 1px solid #334155; margin-bottom: 24px; flex-wrap: wrap; gap: 15px; }
     .header h1 { margin: 0; font-size: 1.45rem; color: #38bdf8; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
@@ -20,34 +20,44 @@
     .toolbar input, .toolbar select { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; }
     .toolbar input { flex: 1; min-width: 240px; }
     .table-wrap { background: #1e293b; border-radius: 16px; border: 1px solid #334155; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; text-align: right; min-width: 950px; }
-    th, td { padding: 14px 14px; border-bottom: 1px solid #334155; font-size: 0.88rem; vertical-align: middle; }
+    table { width: 100%; border-collapse: collapse; text-align: right; min-width: 1050px; }
+    th, td { padding: 14px 12px; border-bottom: 1px solid #334155; font-size: 0.86rem; vertical-align: middle; }
     th { background: #0f172a; color: #94a3b8; font-weight: 700; white-space: nowrap; }
     tr:hover { background: rgba(56, 189, 248, 0.04); }
-    input[type="number"], td select { background: #0f172a; color: #fff; border: 1px solid #475569; padding: 6px 8px; border-radius: 8px; width: 78px; font-size: 0.88rem; }
-    td select { width: 118px; }
-    .btn { padding: 7px 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.82rem; transition: 0.2s; white-space: nowrap; }
+    input[type="number"], td select { background: #0f172a; color: #fff; border: 1px solid #475569; padding: 6px 8px; border-radius: 8px; width: 74px; font-size: 0.86rem; }
+    td select { width: 112px; }
+    .btn { padding: 6px 11px; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.8rem; transition: 0.2s; white-space: nowrap; }
     .btn-save { background: #10b981; color: #fff; }
-    .btn-save:hover { background: #059669; }
     .btn-renew { background: #2563eb; color: #fff; }
-    .btn-renew:hover { background: #1d4ed8; }
-    .btn-year { background: #7c3aed; color: #fff; }
-    .btn-year:hover { background: #6d28d9; }
+    .btn-inv { background: #0284c7; color: #fff; }
+    .btn-quote { background: #d97706; color: #fff; }
     .btn-logout { background: #ef4444; color: #fff; }
-    .wa-btn { display: inline-flex; align-items: center; gap: 4px; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 3px 9px; border-radius: 6px; text-decoration: none; font-size: 0.78rem; font-weight: 700; margin-top: 4px; }
-    .wa-btn:hover { background: rgba(16, 185, 129, 0.28); }
-    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.76rem; font-weight: 700; display: inline-block; }
-    .badge-active { background: rgba(16, 185, 129, 0.15); color: #34d399; }
-    .badge-expired { background: rgba(239, 68, 68, 0.15); color: #f87171; }
-    .code-tag { background: #0f172a; color: #38bdf8; padding: 2px 7px; border-radius: 5px; font-size: 0.75rem; font-weight: 800; border: 1px solid #334155; }
-    .pin-tag { background: rgba(251, 191, 36, 0.12); color: #fbbf24; padding: 2px 7px; border-radius: 5px; font-size: 0.75rem; font-weight: 800; }
+    .wa-btn { display: inline-flex; align-items: center; gap: 4px; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 3px 9px; border-radius: 6px; text-decoration: none; font-size: 0.76rem; font-weight: 700; margin-top: 4px; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .badge-paid { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-unpaid { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .code-tag { background: #0f172a; color: #38bdf8; padding: 2px 7px; border-radius: 5px; font-size: 0.74rem; font-weight: 800; border: 1px solid #334155; }
+    .pin-tag { background: rgba(251, 191, 36, 0.12); color: #fbbf24; padding: 2px 7px; border-radius: 5px; font-size: 0.74rem; font-weight: 800; }
     #loginGate { position: fixed; inset: 0; background: radial-gradient(circle at top right, #1e293b, #0b1120 75%); display: flex; justify-content: center; align-items: center; z-index: 999; }
     .gate-box { background: #1e293b; padding: 32px; border-radius: 18px; border: 1px solid #334155; width: 90%; max-width: 390px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.5); }
     .gate-box input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.95rem; }
+    /* مودال الفاتورة وعرض السعر */
+    #docModal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 15px; overflow-y: auto; }
+    .doc-dialog { background: #1e293b; border: 1px solid #475569; border-radius: 16px; width: 100%; max-width: 720px; padding: 22px; color: #f8fafc; }
+    .doc-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; background: #0f172a; padding: 14px; border-radius: 12px; margin-bottom: 16px; }
+    .doc-controls label { display: block; font-size: 0.75rem; color: #94a3b8; margin-bottom: 4px; }
+    .doc-controls input, .doc-controls select { width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; }
+    /* ورقة الطباعة الاحترافية */
+    #printPaper { background: #ffffff; color: #0f172a; padding: 32px; border-radius: 12px; direction: rtl; }
+    @media print {
+      body * { visibility: hidden; }
+      #printPaper, #printPaper * { visibility: visible; }
+      #printPaper { position: fixed; inset: 0; width: 100%; padding: 20px; border-radius: 0; }
+    }
   </style>
 </head>
 <body>
-<!-- بوابة تسجيل الدخول الآمنة للمشرف العام -->
+
 <div id="loginGate">
   <div class="gate-box">
     <h2 style="color:#38bdf8;margin:0 0 6px;">👑 إدارة منصة Korvexa</h2>
@@ -58,57 +68,53 @@
     <div id="gateErr" style="color:#f87171;font-size:0.85rem;margin-top:12px;"></div>
   </div>
 </div>
+
 <div class="container">
   <div class="header">
     <div>
       <h1>👑 Korvexa Super Admin</h1>
-      <span style="color:#94a3b8;font-size:0.85rem;">لوحة التحكم المركزية في العملاء والاشتراكات والدعم الفني</span>
+      <span style="color:#94a3b8;font-size:0.85rem;">إدارة الاشتراكات، متابعة التحصيل، وإصدار الفواتير وعروض الأسعار</span>
     </div>
     <div style="display:flex;gap:8px;">
       <button class="btn btn-renew" onclick="loadOrgs()">🔄 تحديث البيانات</button>
       <button class="btn btn-logout" onclick="logoutAdmin()">🚪 خروج</button>
     </div>
   </div>
+
   <div class="stats">
-    <div class="stat-card">
-      <div class="title">إجمالي المتاجر المسجلة</div>
-      <div class="val" id="statTotalOrgs">0</div>
-    </div>
-    <div class="stat-card">
-      <div class="title">الاشتراكات المدفوعة (Pro)</div>
-      <div class="val" id="statProOrgs" style="color:#38bdf8;">0</div>
-    </div>
-    <div class="stat-card">
-      <div class="title">إجمالي المستخدمين المفعلين</div>
-      <div class="val" id="statTotalUsers" style="color:#fbbf24;">0</div>
-    </div>
-    <div class="stat-card">
-      <div class="title">الإيراد الشهري المتوقع (Pro)</div>
-      <div class="val" id="statRevenue">0 ج.م</div>
-    </div>
+    <div class="stat-card"><div class="title">إجمالي المتاجر المسجلة</div><div class="val" id="statTotalOrgs">0</div></div>
+    <div class="stat-card"><div class="title">العملاء المسددون (Paid)</div><div class="val" id="statPaidOrgs" style="color:#10b981;">0</div></div>
+    <div class="stat-card"><div class="title">غير مسدد / مستحق (Unpaid)</div><div class="val" id="statUnpaidOrgs" style="color:#f87171;">0</div></div>
+    <div class="stat-card"><div class="title">الإيراد الشهري الفعلي (Paid)</div><div class="val" id="statRevenue" style="color:#38bdf8;">0 ج.م</div></div>
   </div>
 
   <div class="toolbar">
     <input type="text" id="searchBox" placeholder="🔍 ابحث باسم المتجر، كود الحساب (KX-...)، رقم الهاتف، أو رمز الدعم..." oninput="renderTable()">
+    <select id="payFilter" onchange="renderTable()">
+      <option value="all">كل حالات السداد</option>
+      <option value="paid">✅ المسددون فقط</option>
+      <option value="unpaid">⏳ غير المسددين فقط</option>
+    </select>
     <select id="planFilter" onchange="renderTable()">
       <option value="all">كل الباقات</option>
-      <option value="pro">المدفوعة فقط (Pro)</option>
-      <option value="trial">التجريبية فقط (Trial)</option>
+      <option value="pro">المدفوعة (Pro)</option>
+      <option value="trial">التجريبية (Trial)</option>
     </select>
   </div>
+
   <div class="table-wrap">
     <table>
       <thead>
         <tr>
           <th>المتجر وكود الحساب</th>
           <th>النشاط والتواصل</th>
-          <th>الباقة</th>
-          <th>المستخدمون (مفعّل / متوقع)</th>
-          <th>المدير (ج.م)</th>
-          <th>الإضافي (ج.م)</th>
+          <th>الباقة والسداد</th>
+          <th>المستخدمون</th>
+          <th>المدير / الإضافي</th>
           <th>الإجمالي الشهري</th>
           <th>تاريخ الانتهاء</th>
-          <th>إجراءات سريعة</th>
+          <th>إجراءات وتجديد</th>
+          <th>المستندات</th>
         </tr>
       </thead>
       <tbody id="orgsBody">
@@ -117,93 +123,128 @@
     </table>
   </div>
 </div>
+
+<!-- نافذة إصدار الفاتورة أو عرض السعر -->
+<div id="docModal">
+  <div class="doc-dialog">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 id="docModalTitle" style="margin:0;color:#38bdf8;">🧾 إصدار مستند</h3>
+      <button class="btn btn-logout" onclick="document.getElementById('docModal').style.display='none'">✖ إغلاق</button>
+    </div>
+
+    <div class="doc-controls">
+      <div>
+        <label>المدة (بالأشهر)</label>
+        <select id="docMonths" onchange="updateDocPreview()">
+          <option value="1">شهر واحد (1)</option>
+          <option value="3">3 أشهر</option>
+          <option value="6">6 أشهر</option>
+          <option value="12">سنة كاملة (12 شهر)</option>
+        </select>
+      </div>
+      <div>
+        <label>عدد المستخدمين</label>
+        <input type="number" id="docUsers" min="1" oninput="updateDocPreview()">
+      </div>
+      <div>
+        <label>خصم إضافي (ج.م)</label>
+        <input type="number" id="docDiscount" value="0" min="0" oninput="updateDocPreview()">
+      </div>
+      <div>
+        <label>طريقة الدفع / مرجع</label>
+        <input type="text" id="docPayRef" placeholder="انستاباي / فودافون كاش">
+      </div>
+    </div>
+
+    <!-- ورقة الفاتورة / عرض السعر القابلة للطباعة أو الحفظ PDF -->
+    <div id="printPaper"></div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-renew" style="padding:10px 20px;font-size:0.95rem;" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+    </div>
+  </div>
+</div>
+
 <script>
-  const SUPABASE_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
+  const SUPABASE_URL = 'https://supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
   const BIZ_LABELS = {
-    retail: 'محلات / سوبر ماركت',
-    wholesale: 'تجارة عامة وجملة',
-    manufacturing: 'التصنيع والمصانع',
-    contracting: 'المقاولات والإنشاءات',
-    restaurant: 'مطاعم وكافيهات',
-    clothing: 'ملابس وأحذية وعطور',
-    electronics: 'موبايلات وإلكترونيات',
-    pharmacy: 'صيدليات ومستلزمات طبية',
-    medical: 'عيادات ومراكز طبية',
-    automotive: 'قطع غيار وصيانة سيارات',
-    ecommerce: 'متاجر إلكترونية',
-    logistics: 'شحن وخدمات لوجستية',
-    salon: 'صالونات وتجميل وجيم',
-    services: 'مكاتب وخدمات مهنية',
-    other: 'نشاط آخر'
+    retail: 'محلات / سوبر ماركت', wholesale: 'تجارة عامة وجملة', manufacturing: 'التصنيع والمصانع',
+    contracting: 'المقاولات والإنشاءات', restaurant: 'مطاعم وكافيهات', clothing: 'ملابس وأحذية',
+    electronics: 'موبايلات وإلكترونيات', pharmacy: 'صيدليات ومستلزمات طبية', medical: 'عيادات ومراكز طبية',
+    automotive: 'قطع غيار وصيانة', ecommerce: 'متاجر إلكترونية', logistics: 'شحن ولوجستيات',
+    salon: 'صالونات وتجميل', services: 'خدمات مهنية', other: 'نشاط آخر'
   };
+
   let allOrgs = [];
+  let currentDocOrg = null;
+  let currentDocType = 'invoice'; // 'invoice' or 'quote'
+
   sb.auth.getSession().then(({ data: { session } }) => {
-    if (session) {
-      document.getElementById('loginGate').style.display = 'none';
-      loadOrgs();
-    }
+    if (session) { document.getElementById('loginGate').style.display = 'none'; loadOrgs(); }
   });
+
   async function loginSuperAdmin() {
     const email = document.getElementById('adminEmail').value.trim();
     const password = document.getElementById('adminPass').value;
     const errBox = document.getElementById('gateErr');
     errBox.textContent = '⏳ جاري التحقق...';
-
     const { error } = await sb.auth.signInWithPassword({ email, password });
     if (error) { errBox.textContent = '❌ ' + error.message; return; }
     document.getElementById('loginGate').style.display = 'none';
     loadOrgs();
   }
-  async function logoutAdmin() {
-    await sb.auth.signOut();
-    location.reload();
-  }
+
+  async function logoutAdmin() { await sb.auth.signOut(); location.reload(); }
+
   async function loadOrgs() {
-    const { data, error } = await sb
-      .from('organizations')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const { data, error } = await sb.from('organizations').select('*').order('created_at', { ascending: false });
     if (error) { alert('خطأ في جلب البيانات: ' + error.message); return; }
     allOrgs = data || [];
     updateStats();
     renderTable();
   }
+
   function updateStats() {
-    let proCount = 0, totalUsers = 0, totalRevenue = 0;
+    let paidCount = 0, unpaidCount = 0, totalRevenue = 0;
     allOrgs.forEach(org => {
       const maxU = Number(org.max_users || 1);
       const baseP = Number(org.base_price || 500);
       const extraP = Number(org.extra_user_price || 200);
-      totalUsers += maxU;
-      if (org.plan === 'pro') {
-        proCount++;
+      const isPaid = org.payment_status === 'paid' && org.plan === 'pro';
+      if (isPaid) {
+        paidCount++;
         totalRevenue += baseP + (Math.max(0, maxU - 1) * extraP);
+      } else {
+        unpaidCount++;
       }
     });
     document.getElementById('statTotalOrgs').textContent = allOrgs.length;
-    document.getElementById('statProOrgs').textContent = proCount;
-    document.getElementById('statTotalUsers').textContent = totalUsers;
+    document.getElementById('statPaidOrgs').textContent = paidCount;
+    document.getElementById('statUnpaidOrgs').textContent = unpaidCount;
     document.getElementById('statRevenue').textContent = totalRevenue + ' ج.م';
   }
 
   function renderTable() {
     const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
     const pf = document.getElementById('planFilter').value;
+    const payF = document.getElementById('payFilter').value;
+
     const filtered = allOrgs.filter(org => {
+      const isPaid = org.payment_status === 'paid';
       if (pf !== 'all' && org.plan !== pf) return false;
+      if (payF === 'paid' && !isPaid) return false;
+      if (payF === 'unpaid' && isPaid) return false;
       if (!q) return true;
       const acc = (org.account_code || ('KX-' + org.id.slice(0, 6))).toLowerCase();
-      const hay = `${org.name || ''} ${acc} ${org.phone || ''} ${org.support_pin || ''}`.toLowerCase();
-      return hay.includes(q);
+      return `${org.name || ''} ${acc} ${org.phone || ''} ${org.support_pin || ''}`.toLowerCase().includes(q);
     });
+
     const tbody = document.getElementById('orgsBody');
     tbody.innerHTML = '';
-    if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;color:#94a3b8;">لا توجد متاجر مطابقة للبحث</td></tr>';
-      return;
-    }
+
     filtered.forEach(org => {
       const maxU = Number(org.max_users || 1);
       const expU = Number(org.expected_users || 1);
@@ -212,74 +253,222 @@
       const monthlyTotal = baseP + (Math.max(0, maxU - 1) * extraP);
       const accCode = org.account_code || ('KX-' + org.id.slice(0, 6).toUpperCase());
       const bizName = BIZ_LABELS[org.business_type] || org.business_type || 'غير محدد';
+      const isPaid = org.payment_status === 'paid';
 
       const expDate = org.expires_at ? new Date(org.expires_at) : null;
-      const isExpired = expDate && expDate < new Date();
       const expStr = expDate ? expDate.toLocaleDateString('ar-EG') : 'غير محدد';
 
       const cleanWa = (org.phone || '').replace(/[^0-9]/g, '');
-      const waMsg = encodeURIComponent(`مرحباً بك في منصة Korvexa Cloud 👋\nتم تسجيل متجرك (${org.name}) بنجاح.\nكود الحساب: ${accCode}\nكيف يمكننا مساعدتك في تفعيل باقتك؟`);
+      const waMsg = encodeURIComponent(`مرحباً بك في منصة Korvexa Cloud 👋\nمتجرك: ${org.name}\nكود الحساب: ${accCode}`);
+
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>
-          <b style="font-size:0.95rem;">${org.name || 'بدون اسم'}</b><br>
+          <b>${org.name || 'بدون اسم'}</b><br>
           <span class="code-tag">${accCode}</span>
-          <span class="pin-tag" title="رمز الدعم المتغير كل ساعة">🔐 ${org.support_pin || '—'}</span>
+          <span class="pin-tag">🔐 ${org.support_pin || '—'}</span>
         </td>
         <td>
-          <span style="color:#cbd5e1;font-size:0.82rem;">🏢 ${bizName}</span><br>
-          ${cleanWa ? `<a href="https://wa.me/{cleanWa}?text=${waMsg}" target="_blank" class="wa-btn">💬 ${org.phone}</a>` : '<span style="color:#64748b;font-size:0.78rem;">لا يوجد رقم</span>'}
+          <span style="color:#cbd5e1;font-size:0.8rem;">🏢 ${bizName}</span><br>
+          ${cleanWa ? `<a href="https://wa.me{cleanWa}?text=${waMsg}" target="_blank" class="wa-btn">💬 ${org.phone}</a>` : '<span style="color:#64748b;font-size:0.76rem;">لا يوجد رقم</span>'}
         </td>
         <td>
-          <select id="plan_${org.id}">
+          <select id="plan_${org.id}" style="margin-bottom:4px;">
             <option value="trial" ${org.plan === 'trial' ? 'selected' : ''}>تجريبي (Trial)</option>
             <option value="pro" ${org.plan === 'pro' ? 'selected' : ''}>مدفوع (Pro)</option>
-          </select>
+          </select><br>
+          <span class="badge ${isPaid ? 'badge-paid' : 'badge-unpaid'}">${isPaid ? '✅ مسدد' : '⏳ غير مسدد'}</span>
+          ${org.last_payment_ref ? `<div style="font-size:0.7rem;color:#94a3b8;margin-top:2px;">مرجع: ${org.last_payment_ref}</div>` : ''}
         </td>
         <td>
-          <input type="number" id="users_${org.id}" value="${maxU}" min="1" title="الحد الأقصى المفعّل">
-          <div style="font-size:0.74rem;color:#94a3b8;margin-top:3px;">المتوقع: <b style="color:#38bdf8;">${expU}</b></div>
+          <input type="number" id="users_${org.id}" value="${maxU}" min="1">
+          <div style="font-size:0.72rem;color:#94a3b8;">المتوقع: <b style="color:#38bdf8;">${expU}</b></div>
         </td>
-        <td><input type="number" id="base_${org.id}" value="${baseP}" step="50"></td>
-        <td><input type="number" id="extra_${org.id}" value="${extraP}" step="50"></td>
+        <td>
+          <input type="number" id="base_${org.id}" value="${baseP}" step="50" title="سعر المدير">
+          <input type="number" id="extra_${org.id}" value="${extraP}" step="50" title="سعر الإضافي" style="margin-top:4px;">
+        </td>
         <td><b style="color:#10b981;font-size:0.95rem;">${monthlyTotal} ج.م</b></td>
-        <td><span class="badge ${isExpired ? 'badge-expired' : 'badge-active'}">${expStr}</span></td>
+        <td><span style="font-size:0.82rem;font-weight:700;">${expStr}</span></td>
         <td>
           <div style="display:flex;gap:4px;flex-wrap:wrap;">
             <button class="btn btn-save" onclick="saveOrg('${org.id}')" title="حفظ التعديلات">💾</button>
-            <button class="btn btn-renew" onclick="extendDays('${org.id}', 30)">+30 يوم</button>
-            <button class="btn btn-year" onclick="extendDays('${org.id}', 365)">+سنة</button>
+            <button class="btn btn-renew" onclick="confirmPaymentAndRenew('${org.id}', 30)">✅ تحصيل +30 يوم</button>
+            <button class="btn btn-renew" style="background:#7c3aed;" onclick="confirmPaymentAndRenew('${org.id}', 365)">+سنة</button>
+          </div>
+        </td>
+        <td>
+          <div style="display:flex;gap:4px;flex-direction:column;">
+            <button class="btn btn-inv" onclick="openDocModal('${org.id}', 'invoice')">🧾 فاتورة</button>
+            <button class="btn btn-quote" onclick="openDocModal('${org.id}', 'quote')">📄 عرض سعر</button>
           </div>
         </td>
       `;
       tbody.appendChild(tr);
     });
   }
+
   async function saveOrg(id) {
     const plan = document.getElementById(`plan_${id}`).value;
     const max_users = Number(document.getElementById(`users_${id}`).value);
     const base_price = Number(document.getElementById(`base_${id}`).value);
     const extra_user_price = Number(document.getElementById(`extra_${id}`).value);
-    const { error } = await sb
-      .from('organizations')
-      .update({ plan, max_users, base_price, extra_user_price })
-      .eq('id', id);
+    const payment_status = plan === 'trial' ? 'unpaid' : undefined;
+
+    const updateObj = { plan, max_users, base_price, extra_user_price };
+    if (payment_status) updateObj.payment_status = payment_status;
+
+    const { error } = await sb.from('organizations').update(updateObj).eq('id', id);
     if (error) alert('❌ فشل الحفظ: ' + error.message);
-    else { alert('✅ تم حفظ التعديلات بنجاح!'); loadOrgs(); }
+    else { alert('✅ تم الحفظ بنجاح!'); loadOrgs(); }
   }
-  async function extendDays(id, days) {
+
+  async function confirmPaymentAndRenew(id, days) {
     const org = allOrgs.find(x => x.id === id);
+    const ref = prompt(`تأكيد استلام الدفع من متجر (${org.name}) وتجديد الاشتراك لمدة ${days} يوم.\nاكتب مرجع التحويل (مثلاً: انستاباي / فودافون كاش):`, 'انستاباي');
+    if (ref === null) return;
+
     const baseDate = (org && org.expires_at && new Date(org.expires_at) > new Date())
       ? new Date(org.expires_at)
       : new Date();
     baseDate.setDate(baseDate.getDate() + days);
-    const { error } = await sb
-      .from('organizations')
-      .update({ plan: 'pro', expires_at: baseDate.toISOString() })
-      .eq('id', id);
 
-    if (error) alert('❌ فشل التجديد: ' + error.message);
-    else { alert(`✅ تم تفعيل باقة Pro وإضافة ${days} يوماً بنجاح!`); loadOrgs(); }
+    const { error } = await sb.from('organizations').update({
+      plan: 'pro',
+      payment_status: 'paid',
+      last_payment_ref: ref.trim() || 'نقدي/تحويل',
+      last_payment_date: new Date().toISOString(),
+      expires_at: baseDate.toISOString()
+    }).eq('id', id);
+
+    if (error) { alert('❌ فشل التحديث: ' + error.message); return; }
+    await loadOrgs();
+    openDocModal(id, 'invoice', days === 365 ? 12 : 1);
+  }
+
+  function openDocModal(orgId, type, defaultMonths = 1) {
+    currentDocOrg = allOrgs.find(x => x.id === orgId);
+    if (!currentDocOrg) return;
+    currentDocType = type;
+
+    document.getElementById('docModalTitle').textContent = type === 'invoice'
+      ? '🧾 إصدار فاتورة اشتراك رسمية'
+      : '📄 إصدار عرض سعر رسمي';
+    document.getElementById('docMonths').value = defaultMonths;
+    document.getElementById('docUsers').value = currentDocOrg.max_users || 1;
+    document.getElementById('docDiscount').value = 0;
+    document.getElementById('docPayRef').value = currentDocOrg.last_payment_ref || 'انستاباي / تحويل بنكي';
+
+    updateDocPreview();
+    document.getElementById('docModal').style.display = 'flex';
+  }
+
+  function updateDocPreview() {
+    if (!currentDocOrg) return;
+    const months = Number(document.getElementById('docMonths').value || 1);
+    const users = Math.max(1, Number(document.getElementById('docUsers').value || 1));
+    const discount = Math.max(0, Number(document.getElementById('docDiscount').value || 0));
+    const payRef = document.getElementById('docPayRef').value;
+
+    const baseP = Number(currentDocOrg.base_price || 500);
+    const extraP = Number(currentDocOrg.extra_user_price || 200);
+    const extraUsersCount = Math.max(0, users - 1);
+
+    const monthlyTotal = baseP + (extraUsersCount * extraP);
+    const subtotal = monthlyTotal * months;
+    const grandTotal = Math.max(0, subtotal - discount);
+
+    const accCode = currentDocOrg.account_code || ('KX-' + currentDocOrg.id.slice(0, 6).toUpperCase());
+    const docNum = (currentDocType === 'invoice' ? 'INV-' : 'QT-') + Math.floor(100000 + Math.random() * 900000);
+    const todayStr = new Date().toLocaleDateString('ar-EG');
+
+    const startDate = new Date();
+    const endDate = new Date();
+    endDate.setDate(endDate.getDate() + (months * 30));
+
+    const isInv = currentDocType === 'invoice';
+
+    document.getElementById('printPaper').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #2563eb;padding-bottom:16px;margin-bottom:20px;">
+        <div>
+          <h2 style="margin:0;color:#2563eb;font-size:1.6rem;">Korvexa Cloud</h2>
+          <div style="color:#475569;font-size:0.85rem;">منصة المحاسبة ونقاط البيع السحابية</div>
+          <div style="color:#64748b;font-size:0.8rem;margin-top:4px;">الدعم الفني والمبيعات: 01003372099</div>
+        </div>
+        <div style="text-align:left;">
+          <div style="background:${isInv ? '#dcfce7' : '#fef3c7'};color:${isInv ? '#166534' : '#92400e'};padding:6px 14px;border-radius:8px;font-weight:800;font-size:1.1rem;">
+            ${isInv ? 'فاتورة اشتراك سحابي' : 'عرض سعر اشتراك'}
+          </div>
+          <div style="font-size:0.85rem;color:#334155;margin-top:6px;">رقم المستند: <b>${docNum}</b></div>
+          <div style="font-size:0.85rem;color:#334155;">التاريخ: <b>${todayStr}</b></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;background:#f8fafc;padding:14px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:20px;font-size:0.9rem;">
+        <div>
+          <div style="color:#64748b;font-size:0.8rem;">مُصدر إلى العميل:</div>
+          <b style="font-size:1.05rem;">${currentDocOrg.name || 'عميل Korvexa'}</b><br>
+          <span>كود الحساب: <b>${accCode}</b></span><br>
+          ${currentDocOrg.phone ? `<span>الهاتف: ${currentDocOrg.phone}</span>` : ''}
+        </div>
+        <div>
+          <div style="color:#64748b;font-size:0.8rem;">تفاصيل الفترة والسداد:</div>
+          <span>المدة: <b>${months} شهر (${months * 30} يوم)</b></span><br>
+          <span>${isInv ? 'فترة التفعيل:' : 'الفترة المقترحة:'} <b>${startDate.toLocaleDateString('ar-EG')}</b> إلى <b>${endDate.toLocaleDateString('ar-EG')}</b></span><br>
+          <span>طريقة الدفع: <b>${payRef}</b></span>
+        </div>
+      </div>
+
+      <table style="width:100%;border-collapse:collapse;margin-bottom:20px;font-size:0.9rem;min-width:100%;">
+        <thead>
+          <tr style="background:#eff6ff;color:#1e3a8a;">
+            <th style="padding:10px;border:1px solid #cbd5e1;text-align:right;background:#eff6ff;color:#1e3a8a;">البند / الوصف</th>
+            <th style="padding:10px;border:1px solid #cbd5e1;text-align:center;background:#eff6ff;color:#1e3a8a;">العدد</th>
+            <th style="padding:10px;border:1px solid #cbd5e1;text-align:center;background:#eff6ff;color:#1e3a8a;">السعر الشهري</th>
+            <th style="padding:10px;border:1px solid #cbd5e1;text-align:center;background:#eff6ff;color:#1e3a8a;">المدة</th>
+            <th style="padding:10px;border:1px solid #cbd5e1;text-align:left;background:#eff6ff;color:#1e3a8a;">الإجمالي</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:10px;border:1px solid #cbd5e1;color:#0f172a;">اشتراك باقة Korvexa Pro الأساسية (حساب المدير العام + سحابة + أوفلاين)</td>
+            <td style="padding:10px;border:1px solid #cbd5e1;text-align:center;color:#0f172a;">1</td>
+            <td style="padding:10px;border:1px solid #cbd5e1;text-align:center;color:#0f172a;">${baseP} ج.م</td>
+            <td style="padding:10px;border:1px solid #cbd5e1;text-align:center;color:#0f172a;">${months} شهر</td>
+            <td style="padding:10px;border:1px solid #cbd5e1;text-align:left;color:#0f172a;"><b>${baseP * months} ج.م</b></td>
+          </tr>
+          ${extraUsersCount > 0 ? `
+          <tr>
+            <td style="padding:10px;border:1px solid #cbd5e1;color:#0f172a;">مستخدمون إضافيون (كاشير / محاسب / أمين مخزن بصلاحيات مخصصة)</td>
+            <td style="padding:10px;border:1px solid #cbd5e1;text-align:center;color:#0f172a;">${extraUsersCount}</td>
+            <td style="padding:10px;border:1px solid #cbd5e1;text-align:center;color:#0f172a;">${extraP} ج.م</td>
+            <td style="padding:10px;border:1px solid #cbd5e1;text-align:center;color:#0f172a;">${months} شهر</td>
+            <td style="padding:10px;border:1px solid #cbd5e1;text-align:left;color:#0f172a;"><b>${extraUsersCount * extraP * months} ج.م</b></td>
+          </tr>` : ''}
+        </tbody>
+      </table>
+
+      <div style="display:flex;justify-content:flex-end;">
+        <div style="width:280px;font-size:0.95rem;">
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e2e8f0;">
+            <span>الإجمالي الفرعي:</span><b>${subtotal} ج.م</b>
+          </div>
+          ${discount > 0 ? `
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e2e8f0;color:#dc2626;">
+            <span>خصم خاص:</span><b>- ${discount} ج.م</b>
+          </div>` : ''}
+          <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:1.15rem;color:#2563eb;font-weight:800;">
+            <span>الإجمالي النهائي:</span><span>${grandTotal} ج.م</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:24px;padding-top:12px;border-top:1px dashed #cbd5e1;font-size:0.8rem;color:#64748b;text-align:center;">
+        ${isInv
+          ? 'تم سداد قيمة الاشتراك بالكامل — نشكركم لثقتكم في منصة Korvexa Cloud.'
+          : 'هذا العرض ساري لمدة 7 أيام من تاريخ الإصدار — للتفعيل يرجى تحويل المبلغ وإرسال صورة الإيصال على واتساب 01003372099.'}
+      </div>
+    `;
   }
 </script>
 </body>

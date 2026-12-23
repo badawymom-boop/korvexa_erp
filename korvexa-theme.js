@@ -1,15 +1,13 @@
-/* korvexa-theme.js v4.0 — الهيكل الكامل المربوط بشاشات Korvexa + سايدبار قابل للطي + مبدل ألوان + لوحة تحكم حديثة */
+/* korvexa-theme.js v5.0 — تصميم Daftra الموحد + ربط فعلي 100% بكل شاشات app.html الأصلية */
 (function () {
   'use strict';
 
   function G(id) { return document.getElementById(id); }
 
-  // 1. لوحات الألوان القابلة للتغيير من المستخدم
   var THEMES = {
     emerald: { name: 'أخضر زمردي (دفترة)', primary: '#10b981', dark: '#059669', soft: '#ecfdf5', topBg: '#10b981', topText: '#ffffff' },
     royal:   { name: 'أزرق ملكي',          primary: '#2563eb', dark: '#1d4ed8', soft: '#eff6ff', topBg: '#2563eb', topText: '#ffffff' },
     indigo:  { name: 'بنفسجي حديث',        primary: '#6366f1', dark: '#4f46e5', soft: '#eef2ff', topBg: '#4f46e5', topText: '#ffffff' },
-    teal:    { name: 'تركواز هادئ',        primary: '#0d9488', dark: '#0f766e', soft: '#f0fdfa', topBg: '#0f766e', topText: '#ffffff' },
     slate:   { name: 'كحلي رسمي',          primary: '#1e293b', dark: '#0f172a', soft: '#f1f5f9', topBg: '#0f172a', topText: '#ffffff' },
     light:   { name: 'أبيض كلاسيكي',       primary: '#10b981', dark: '#059669', soft: '#ecfdf5', topBg: '#ffffff', topText: '#1e293b' }
   };
@@ -25,7 +23,6 @@
     r.setProperty('--kv-top-text', t.topText);
   }
 
-  // 2. التنسيقات الهيكلية الكاملة
   function injectStyles() {
     if (!G('kv-font-cairo')) {
       var l = document.createElement('link');
@@ -34,10 +31,9 @@
       l.href = 'https://googleapis.com';
       document.head.appendChild(l);
     }
-
-    if (G('kv-v4-css')) return;
+    if (G('kv-v5-css')) return;
     var st = document.createElement('style');
-    st.id = 'kv-v4-css';
+    st.id = 'kv-v5-css';
     st.textContent = `
       :root {
         --kv-primary: #10b981;
@@ -50,113 +46,46 @@
         --kv-text: #1e293b;
         --kv-muted: #64748b;
       }
+      body, html { font-family: 'Cairo', sans-serif !important; background: var(--kv-bg) !important; color: var(--kv-text) !important; }
+      header, .topbar, [class*="topbar"] { background: var(--kv-top-bg) !important; color: var(--kv-top-text) !important; border-bottom: 1px solid rgba(0,0,0,0.08) !important; }
+      aside, .sidebar, [class*="sidebar"] { background: #ffffff !important; color: #1e293b !important; border-left: 1px solid var(--kv-border) !important; transition: width 0.25s ease !important; }
+      aside *, .sidebar *, [class*="sidebar"] * { color: #334155 !important; }
+      aside .kv-grp-btn.active-group, aside .kv-grp-btn.active-group * { background: var(--kv-primary-soft) !important; color: var(--kv-primary-dark) !important; }
+      aside .kv-grp-btn.active-group { border-right: 3px solid var(--kv-primary) !important; }
 
-      body, html {
-        font-family: 'Cairo', sans-serif !important;
-        background: var(--kv-bg) !important;
-        color: var(--kv-text) !important;
-      }
+      body.kv-sb-collapsed aside, body.kv-sb-collapsed .sidebar, body.kv-sb-collapsed [class*="sidebar"] { width: 66px !important; min-width: 66px !important; overflow-x: hidden !important; }
+      body.kv-sb-collapsed .kv-grp-title-txt, body.kv-sb-collapsed .kv-grp-arrow, body.kv-sb-collapsed .kv-grp-items { display: none !important; }
 
-      /* الشريط العلوي المتغير اللون */
-      header, .topbar, [class*="topbar"] {
-        background: var(--kv-top-bg) !important;
-        color: var(--kv-top-text) !important;
-        border-bottom: 1px solid rgba(0,0,0,0.08) !important;
-      }
-
-      /* السايدبار الأبيض وإصلاح تباين كل النصوص بداخله */
-      aside, .sidebar, [class*="sidebar"] {
-        background: #ffffff !important;
-        color: #1e293b !important;
-        border-left: 1px solid var(--kv-border) !important;
-        transition: width 0.25s ease !important;
-      }
-      aside *, .sidebar *, [class*="sidebar"] * {
-        color: #334155 !important;
-      }
-      aside .kv-grp-btn.active-group,
-      aside .kv-grp-btn.active-group * {
-        background: var(--kv-primary-soft) !important;
-        color: var(--kv-primary-dark) !important;
-      }
-      aside .kv-grp-btn.active-group {
-        border-right: 3px solid var(--kv-primary) !important;
-      }
-
-      /* طي السايدبار لأيقونات فقط */
-      body.kv-sb-collapsed aside,
-      body.kv-sb-collapsed .sidebar,
-      body.kv-sb-collapsed [class*="sidebar"] {
-        width: 66px !important;
-        min-width: 66px !important;
-        overflow-x: hidden !important;
-      }
-      body.kv-sb-collapsed .kv-grp-title-txt,
-      body.kv-sb-collapsed .kv-grp-arrow,
-      body.kv-sb-collapsed .kv-grp-items {
-        display: none !important;
-      }
-
-      /* مجموعات السايدبار القابلة للطي */
       #kvGroupedNav { display: flex; flex-direction: column; gap: 3px; padding: 6px 8px; direction: rtl; }
       .kv-nav-group { border-radius: 8px; overflow: hidden; }
-      .kv-grp-btn {
-        width: 100%; display: flex; align-items: center; justify-content: space-between;
-        padding: 9px 12px; background: transparent !important; border: none !important;
-        border-radius: 8px !important; font-family: 'Cairo', sans-serif !important;
-        font-weight: 700 !important; font-size: 0.88rem !important; cursor: pointer;
-      }
+      .kv-grp-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: transparent !important; border: none !important; border-radius: 8px !important; font-family: 'Cairo', sans-serif !important; font-weight: 700 !important; font-size: 0.88rem !important; cursor: pointer; }
       .kv-grp-btn:hover { background: #f8fafc !important; }
       .kv-grp-left { display: flex; align-items: center; gap: 9px; }
       .kv-grp-icon { font-size: 1.05rem; width: 22px; text-align: center; }
       .kv-grp-arrow { font-size: 0.72rem; transition: transform 0.2s; }
       .kv-grp-btn.open .kv-grp-arrow { transform: rotate(180deg); }
 
-      .kv-grp-items {
-        display: none; flex-direction: column; background: #f8fafc;
-        border-radius: 8px; margin: 2px 4px 6px; padding: 4px; gap: 2px;
-      }
+      .kv-grp-items { display: none; flex-direction: column; background: #f8fafc; border-radius: 8px; margin: 2px 4px 6px; padding: 4px; gap: 2px; }
       .kv-grp-items.open { display: flex; }
-
-      .kv-sub-item {
-        width: 100%; text-align: right; padding: 7px 14px 7px 10px !important;
-        background: transparent !important; border: none !important; border-radius: 6px !important;
-        font-size: 0.83rem !important; font-weight: 600 !important; cursor: pointer;
-        display: flex; align-items: center; justify-content: space-between;
-      }
+      .kv-sub-item { width: 100%; text-align: right; padding: 7px 14px 7px 10px !important; background: transparent !important; border: none !important; border-radius: 6px !important; font-size: 0.83rem !important; font-weight: 600 !important; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
       .kv-sub-item:hover { background: #ffffff !important; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
-      .kv-sub-item.is-settings { color: #0284c7 !important; border-top: 1px dashed #e2e8f0 !important; margin-top: 2px; padding-top: 8px !important; }
 
-      /* أدوات الشريط العلوي */
       .kv-top-tools { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: 10px; }
-      .kv-tool-btn {
-        background: #ffffff !important; color: #1e293b !important; border: 1px solid rgba(0,0,0,0.12) !important;
-        border-radius: 8px !important; padding: 5px 11px !important; font-size: 0.83rem !important;
-        font-weight: 700 !important; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-      }
+      .kv-tool-btn { background: #ffffff !important; color: #1e293b !important; border: 1px solid rgba(0,0,0,0.12) !important; border-radius: 8px !important; padding: 5px 11px !important; font-size: 0.83rem !important; font-weight: 700 !important; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 
-      /* لوحة التحكم الحديثة */
       #kv-modern-dash { width: 100%; direction: rtl; margin: 6px 0 24px; }
       .kv-dash-welcome { text-align: center; margin: 4px 0 16px; }
       .kv-dash-date { font-size: 0.82rem; color: var(--kv-muted); font-weight: 600; }
       .kv-dash-title { font-size: 1.5rem; font-weight: 800; color: #334155; margin: 2px 0 0; }
-
       .kv-dash-searches { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
       .kv-search-box { display: flex; background: #fff; border: 1px solid var(--kv-border); border-radius: 8px; overflow: hidden; }
       .kv-search-box input { flex: 1; border: none !important; padding: 10px 14px !important; font-size: 0.88rem !important; }
       .kv-search-box button { background: #f8fafc !important; border: none !important; border-right: 1px solid var(--kv-border) !important; padding: 0 18px !important; font-weight: 700 !important; color: #475569 !important; cursor: pointer; }
 
       .kv-quick-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 18px; }
-      .kv-qcard {
-        background: #fff; border: 1px solid var(--kv-border); border-radius: 10px;
-        padding: 16px 10px; text-align: center; cursor: pointer; transition: all 0.18s ease;
-      }
+      .kv-qcard { background: #fff; border: 1px solid var(--kv-border); border-radius: 10px; padding: 16px 10px; text-align: center; cursor: pointer; transition: all 0.18s ease; }
       .kv-qcard:hover { transform: translateY(-2px); border-color: var(--kv-primary); box-shadow: 0 6px 16px rgba(0,0,0,0.06); }
-      .kv-qcard-icon {
-        width: 44px; height: 44px; margin: 0 auto 8px; border-radius: 10px;
-        background: var(--kv-primary-soft); color: var(--kv-primary-dark);
-        display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
-      }
+      .kv-qcard-icon { width: 44px; height: 44px; margin: 0 auto 8px; border-radius: 10px; background: var(--kv-primary-soft); color: var(--kv-primary-dark); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
       .kv-qcard-label { font-size: 0.88rem; font-weight: 700; color: #334155; }
 
       .kv-analytics-card { background: #fff; border: 1px solid var(--kv-border); border-radius: 12px; padding: 18px 20px; }
@@ -167,95 +96,88 @@
       .kv-badge-red { background: #ef4444; color: #fff !important; font-size: 0.72rem; padding: 1px 7px; border-radius: 99px; }
       .kv-charts-grid { display: grid; grid-template-columns: 2.2fr 1fr; gap: 20px; align-items: center; }
       .kv-chart-box { background: #fcfcfd; border: 1px solid #f1f5f9; border-radius: 10px; padding: 14px; }
-
-      /* إخفاء حاوية لوحة التحكم القديمة بالكامل عندما تكون لوحة التحكم الحديثة نشطة */
-      body.kv-dash-active .kv-legacy-dash-block { display: none !important; }
-
-      @media (max-width: 992px) {
-        .kv-quick-grid { grid-template-columns: repeat(3, 1fr); }
-        .kv-charts-grid { grid-template-columns: 1fr; }
-        .kv-dash-searches { grid-template-columns: 1fr; }
-      }
     `;
     document.head.appendChild(st);
   }
 
-  // 3. هيكل السايدبار الكامل المربوط بشاشات Korvexa الأصلية + الإضافات الجديدة
-  var NAV_STRUCTURE = [
-    { id: 'grp_dash', title: 'لوحة التحكم', icon: '🏠', match: 'لوحة التحكم' },
+  // دالة موحدة للنقر الفعلي على أي زر أصلي داخل السايدبار في app.html
+  function clickNativeSidebar(exactOrPartialText) {
+    var sidebar = document.querySelector('aside, .sidebar, [class*="sidebar"]');
+    if (!sidebar) return false;
+    var btns = sidebar.querySelectorAll('button, a');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].closest('#kvGroupedNav')) continue; // تجاهل أزرارنا المجمعة
+      var txt = (btns[i].textContent || '').trim();
+      if (txt.indexOf(exactOrPartialText) !== -1) {
+        btns[i].click();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // ربط كل عنصر في القائمة المجمعة بزر حقيقي موجود في app.html
+  var NAV_GROUPS = [
+    { title: 'لوحة التحكم', icon: '🏠', nativeMatch: 'لوحة التحكم' },
     {
-      id: 'grp_sales', title: 'المبيعات', icon: '🧾', items: [
-        { label: 'نقطة البيع (كاشير)', match: 'نقطة البيع' },
-        { label: 'إنشاء فاتورة جديدة (Daftra)', customFn: function () { if (window.openKorvexaInvoiceDesigner) window.openKorvexaInvoiceDesigner('invoice'); } },
-        { label: 'إدارة الفواتير', match: 'الفواتير' },
-        { label: 'إدارة أوامر البيع', customFn: function () { if (window.openKorvexaInvoiceDesigner) window.openKorvexaInvoiceDesigner('order'); } },
-        { label: 'عروض الأسعار', match: 'عروض الأسعار' },
-        { label: 'الفواتير المرتجعة', match: 'المرتجعات' },
-        { label: 'إعدادات المبيعات', isSettings: true, modSettings: 'sales' }
+      title: 'المبيعات', icon: '🧾', items: [
+        { label: 'نقطة البيع (كاشير)', nativeMatch: 'نقطة البيع' },
+        { label: 'سجل الفواتير', nativeMatch: 'الفواتير' },
+        { label: 'عروض الأسعار', nativeMatch: 'عروض الأسعار' },
+        { label: 'المرتجعات', nativeMatch: 'المرتجعات' }
       ]
     },
     {
-      id: 'grp_inv', title: 'المخزون', icon: '📦', items: [
-        { label: 'المنتجات والمخزون', match: 'المنتجات' },
-        { label: 'المخازن واللوطات (FEFO)', match: 'المخازن' },
-        { label: 'الأذون المخزنية', match: 'الأذون المخزنية' },
-        { label: 'إعدادات المخزون', isSettings: true, modSettings: 'inventory' }
+      title: 'المخزون والتصنيع', icon: '📦', items: [
+        { label: 'المنتجات والمخزون', nativeMatch: 'المنتجات' },
+        { label: 'المخازن واللوطات (FEFO)', nativeMatch: 'المخازن' },
+        { label: 'الأذون المخزنية', nativeMatch: 'الأذون المخزنية' },
+        { label: 'التصنيع والإنتاج (BOM)', nativeMatch: 'التصنيع والإنتاج' }
       ]
     },
     {
-      id: 'grp_mfg', title: 'التصنيع', icon: '🏭', items: [
-        { label: 'قوائم التصنيع وأوامر الإنتاج', match: 'التصنيع والإنتاج' },
-        { label: 'إعدادات التصنيع', isSettings: true, modSettings: 'mfg' }
+      title: 'المشتريات والموردين', icon: '🚚', items: [
+        { label: 'فواتير الشراء', nativeMatch: 'المشتريات' },
+        { label: 'أوامر الشراء', nativeMatch: 'أوامر الشراء' },
+        { label: 'مرتجع مشتريات', nativeMatch: 'مرتجع مشتريات' },
+        { label: 'ذمم الموردين', nativeMatch: 'ذمم الموردين' }
       ]
     },
     {
-      id: 'grp_purch', title: 'المشتريات', icon: '🚚', items: [
-        { label: 'فواتير الشراء', match: 'المشتريات' },
-        { label: 'أوامر الشراء', match: 'أوامر الشراء' },
-        { label: 'مرتجع مشتريات', match: 'مرتجع مشتريات' },
-        { label: 'ذمم الموردين', match: 'ذمم الموردين' }
+      title: 'العملاء', icon: '👥', items: [
+        { label: 'إدارة العملاء', nativeMatch: 'العملاء' },
+        { label: 'ذمم العملاء وأعمار الديون', nativeMatch: 'ذمم العملاء' }
       ]
     },
     {
-      id: 'grp_cust', title: 'العملاء والأقساط', icon: '👥', items: [
-        { label: 'إدارة العملاء', match: 'العملاء' },
-        { label: 'ذمم العملاء وأعمار الديون', match: 'ذمم العملاء' },
-        { label: 'إدارة الأقساط والدفعات', customFn: openInstallmentsModal }
+      title: 'المالية والشيكات', icon: '🏦', items: [
+        { label: 'الخزائن والمالية', nativeMatch: 'الخزائن والمالية' },
+        { label: 'المصروفات', nativeMatch: 'المصروفات' },
+        { label: 'الشيكات والمقاصة', nativeMatch: 'الشيكات' }
       ]
     },
     {
-      id: 'grp_fin', title: 'المالية والشيكات', icon: '🏦', items: [
-        { label: 'الخزائن والبنوك', match: 'الخزائن والمالية' },
-        { label: 'المصروفات', match: 'المصروفات' },
-        { label: 'الشيكات والمقاصة', match: 'الشيكات' },
-        { label: 'إعدادات المالية', isSettings: true, modSettings: 'finance' }
+      title: 'الحسابات العامة', icon: '📒', items: [
+        { label: 'دفتر اليومية وميزان المراجعة', nativeMatch: 'الحسابات العامة' }
       ]
     },
     {
-      id: 'grp_acc', title: 'الحسابات العامة', icon: '📒', items: [
-        { label: 'دفتر اليومية وميزان المراجعة', match: 'الحسابات العامة' },
-        { label: 'مراكز التكلفة', customFn: openCostCentersModal },
-        { label: 'إعدادات الحسابات العامة', isSettings: true, modSettings: 'accounting' }
+      title: 'الموظفون والأسطول', icon: '👔', items: [
+        { label: 'الموظفون والرواتب', nativeMatch: 'الموظفون والرواتب' },
+        { label: 'السيارات والنقل', nativeMatch: 'السيارات والنقل' }
       ]
     },
     {
-      id: 'grp_hr', title: 'الموظفون والأسطول', icon: '👔', items: [
-        { label: 'الموظفون والرواتب', match: 'الموظفون والرواتب' },
-        { label: 'السيارات والنقل', match: 'السيارات والنقل' },
-        { label: 'إعدادات الرواتب والتأمينات', isSettings: true, modSettings: 'hr' }
+      title: 'التقارير والرقابة', icon: '📊', items: [
+        { label: 'مركز التقارير الشامل', nativeMatch: 'مركز التقارير' },
+        { label: 'مركز الاعتماد', nativeMatch: 'مركز الاعتماد' },
+        { label: 'سجل التدقيق', nativeMatch: 'سجل التدقيق' },
+        { label: 'الاختبارات الآلية', nativeMatch: 'اختبارات' }
       ]
     },
     {
-      id: 'grp_rep', title: 'التقارير والرقابة', icon: '📊', items: [
-        { label: 'مركز التقارير الشامل (117+)', match: 'مركز التقارير' },
-        { label: 'مركز الاعتماد', match: 'مركز الاعتماد' },
-        { label: 'سجل التدقيق', match: 'سجل التدقيق' },
-        { label: 'الاختبارات الآلية', match: 'اختبارات' }
-      ]
-    },
-    {
-      id: 'grp_set', title: 'الإعدادات', icon: '⚙️', items: [
-        { label: 'بيانات المتجر والفروع والمزامنة', match: 'الإعدادات' }
+      title: 'الإعدادات', icon: '⚙️', items: [
+        { label: 'إعدادات المتجر والفروع والمزامنة', nativeMatch: 'الإعدادات' }
       ]
     }
   ];
@@ -274,15 +196,10 @@
     var oldContainer = navButtons[0].parentElement;
     navButtons.forEach(function (b) { b.style.display = 'none'; });
 
-    function triggerOriginalNav(matchText) {
-      var target = navButtons.find(function (b) { return (b.textContent || '').indexOf(matchText) !== -1; });
-      if (target) target.click();
-    }
-
     var navWrap = document.createElement('div');
     navWrap.id = 'kvGroupedNav';
 
-    NAV_STRUCTURE.forEach(function (grp) {
+    NAV_GROUPS.forEach(function (grp) {
       var grpDiv = document.createElement('div');
       grpDiv.className = 'kv-nav-group';
 
@@ -295,11 +212,11 @@
 
       grpDiv.appendChild(btn);
 
-      if (grp.match && !grp.items) {
+      if (grp.nativeMatch && !grp.items) {
         btn.onclick = function () {
           navWrap.querySelectorAll('.kv-grp-btn').forEach(function (x) { x.classList.remove('active-group'); });
           btn.classList.add('active-group');
-          triggerOriginalNav(grp.match);
+          clickNativeSidebar(grp.nativeMatch);
         };
       } else if (grp.items) {
         var subBox = document.createElement('div');
@@ -308,14 +225,12 @@
         grp.items.forEach(function (item) {
           var subBtn = document.createElement('button');
           subBtn.type = 'button';
-          subBtn.className = 'kv-sub-item' + (item.isSettings ? ' is-settings' : '');
-          subBtn.innerHTML = '<span>' + (item.isSettings ? '⚙️ ' : '• ') + item.label + '</span>';
+          subBtn.className = 'kv-sub-item';
+          subBtn.innerHTML = '<span>• ' + item.label + '</span>';
           subBtn.onclick = function () {
             navWrap.querySelectorAll('.kv-grp-btn').forEach(function (x) { x.classList.remove('active-group'); });
             btn.classList.add('active-group');
-            if (item.customFn) item.customFn();
-            else if (item.modSettings) openModuleSettingsModal(item.modSettings, item.label);
-            else triggerOriginalNav(item.match);
+            clickNativeSidebar(item.nativeMatch);
           };
           subBox.appendChild(subBtn);
         });
@@ -335,108 +250,6 @@
     oldContainer.insertBefore(navWrap, navButtons[0]);
   }
 
-  // 4. نوافذ الإعدادات الخاصة ومراكز التكلفة والأقساط
-  function openModuleSettingsModal(modKey, title) {
-    var old = G('kvModModal'); if (old) old.remove();
-    var savedCfg = JSON.parse(localStorage.getItem('kv_mod_cfg_' + modKey) || '{}');
-    var fieldsMap = {
-      sales: [{ id: 'prefix', label: 'بادئة ترقيم الفواتير', def: 'INV-' }, { id: 'taxRate', label: 'نسبة الضريبة (%)', def: '14' }],
-      inventory: [{ id: 'vchPrefix', label: 'بادئة الأذون المخزنية', def: 'VCH-' }, { id: 'lowAlert', label: 'حد التنبيه الافتراضي', def: '5' }],
-      mfg: [{ id: 'wipAcc', label: 'حساب خامات تحت التشغيل', def: '1205' }, { id: 'moPrefix', label: 'بادئة أوامر التصنيع', def: 'MO-' }],
-      finance: [{ id: 'currency', label: 'العملة', def: 'ج.م' }, { id: 'checkAlertDays', label: 'تنبيه الشيكات (أيام)', def: '7' }],
-      accounting: [{ id: 'jrPrefix', label: 'بادئة القيود اليومية', def: 'JR-' }],
-      hr: [{ id: 'workDays', label: 'أيام العمل الشهرية', def: '30' }]
-    };
-    var fields = fieldsMap[modKey] || [];
-    var modal = document.createElement('div');
-    modal.id = 'kvModModal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;';
-    modal.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:460px;border-radius:14px;padding:22px;">' +
-        '<h3 style="margin:0 0 14px;">⚙️ ' + title + '</h3>' +
-        fields.map(function (f) {
-          var v = savedCfg[f.id] !== undefined ? savedCfg[f.id] : f.def;
-          return '<label style="display:block;margin-bottom:10px;font-size:.85rem;font-weight:bold;">' + f.label +
-            '<input data-cfg="' + f.id + '" value="' + v + '" style="width:100%;padding:8px;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"></label>';
-        }).join('') +
-        '<div style="display:flex;gap:10px;margin-top:14px;">' +
-          '<button type="button" id="kvSaveCfg" style="flex:2;padding:10px;background:var(--kv-primary);color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">💾 حفظ</button>' +
-          '<button type="button" id="kvCloseCfg" style="flex:1;padding:10px;background:#f1f5f9;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">إغلاق</button>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(modal);
-    G('kvCloseCfg').onclick = function () { modal.remove(); };
-    G('kvSaveCfg').onclick = function () {
-      var out = {};
-      modal.querySelectorAll('[data-cfg]').forEach(function (i) { out[i.getAttribute('data-cfg')] = i.value; });
-      localStorage.setItem('kv_mod_cfg_' + modKey, JSON.stringify(out));
-      if (typeof toast === 'function') toast('✅ تم حفظ ' + title);
-      modal.remove();
-    };
-  }
-
-  function openCostCentersModal() {
-    var old = G('kvModModal'); if (old) old.remove();
-    var list = JSON.parse(localStorage.getItem('kv_cost_centers') || '[{"code":"CC-01","name":"المركز الرئيسي"},{"code":"CC-02","name":"قسم الإنتاج"}]');
-    var modal = document.createElement('div');
-    modal.id = 'kvModModal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;';
-    modal.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:520px;border-radius:14px;padding:22px;">' +
-        '<h3 style="margin:0 0 14px;">🎯 مراكز التكلفة</h3>' +
-        '<div style="display:flex;gap:8px;margin-bottom:12px;">' +
-          '<input id="ccName" placeholder="اسم مركز التكلفة (فرع / مشروع / خط إنتاج)" style="flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:8px;">' +
-          '<button type="button" id="ccAdd" style="padding:8px 14px;background:var(--kv-primary);color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">+ إضافة</button>' +
-        '</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:.86rem;margin-bottom:14px;">' +
-          '<thead><tr style="background:#f8fafc;"><th style="padding:8px;text-align:right;">الكود</th><th style="padding:8px;text-align:right;">الاسم</th></tr></thead>' +
-          '<tbody>' + list.map(function (c) { return '<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:8px;">' + c.code + '</td><td style="padding:8px;font-weight:bold;">' + c.name + '</td></tr>'; }).join('') + '</tbody>' +
-        '</table>' +
-        '<button type="button" id="ccClose" style="width:100%;padding:10px;background:#f1f5f9;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">إغلاق</button>' +
-      '</div>';
-    document.body.appendChild(modal);
-    G('ccClose').onclick = function () { modal.remove(); };
-    G('ccAdd').onclick = function () {
-      var nm = G('ccName').value.trim(); if (!nm) return;
-      list.push({ code: 'CC-0' + (list.length + 1), name: nm });
-      localStorage.setItem('kv_cost_centers', JSON.stringify(list));
-      openCostCentersModal();
-    };
-  }
-
-  function openInstallmentsModal() {
-    var old = G('kvModModal'); if (old) old.remove();
-    var instList = JSON.parse(localStorage.getItem('kv_installments') || '[]');
-    var modal = document.createElement('div');
-    modal.id = 'kvModModal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;';
-    modal.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:600px;border-radius:14px;padding:22px;">' +
-        '<h3 style="margin:0 0 14px;">📅 إدارة الأقساط وجدولة الدفعات</h3>' +
-        '<div style="display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:8px;margin-bottom:12px;">' +
-          '<input id="inCust" placeholder="اسم العميل" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">' +
-          '<input id="inAmt" type="number" placeholder="قيمة القسط" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">' +
-          '<input id="inDate" type="date" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">' +
-          '<button type="button" id="inAdd" style="padding:8px 14px;background:var(--kv-primary);color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">+ جدولة</button>' +
-        '</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:.86rem;margin-bottom:14px;">' +
-          '<thead><tr style="background:#f8fafc;"><th style="padding:8px;text-align:right;">العميل</th><th style="padding:8px;text-align:right;">القسط</th><th style="padding:8px;text-align:right;">الاستحقاق</th></tr></thead>' +
-          '<tbody>' + (instList.length ? instList.map(function (i) { return '<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:8px;font-weight:bold;">' + i.customer + '</td><td style="padding:8px;">' + i.amount + ' ج.م</td><td style="padding:8px;">' + i.dueDate + '</td></tr>'; }).join('') : '<tr><td colspan="3" style="text-align:center;padding:14px;color:#64748b;">لا توجد أقساط مجدولة.</td></tr>') + '</tbody>' +
-        '</table>' +
-        '<button type="button" id="inClose" style="width:100%;padding:10px;background:#f1f5f9;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">إغلاق</button>' +
-      '</div>';
-    document.body.appendChild(modal);
-    G('inClose').onclick = function () { modal.remove(); };
-    G('inAdd').onclick = function () {
-      var c = G('inCust').value.trim(), a = Number(G('inAmt').value || 0), d = G('inDate').value;
-      if (!c || a <= 0 || !d) return;
-      instList.push({ customer: c, amount: a, dueDate: d });
-      localStorage.setItem('kv_installments', JSON.stringify(instList));
-      openInstallmentsModal();
-    };
-  }
-
-  // 5. لوحة التحكم الحديثة والرسوم البيانية + إخفاء القديم بالكامل
   function getStoreStats() {
     var d = (typeof db !== 'undefined' && db) || window.db || null;
     if (!d) {
@@ -535,30 +348,19 @@
     }
     if (!dashHeader) return;
 
-    // صفحة لوحة التحكم الأصلية هي الـ section أو الـ div المباشر الذي يحتوي على h1 "لوحة التحكم"
     var legacyDashPage = dashHeader.closest('section') || dashHeader.parentElement;
     while (legacyDashPage && legacyDashPage.offsetWidth < 650 && legacyDashPage.parentElement) {
       legacyDashPage = legacyDashPage.parentElement;
     }
     if (!legacyDashPage) return;
 
-    var isDashVisible = legacyDashPage.offsetParent !== null;
-    var existingModern = G('kv-modern-dash');
+    if (legacyDashPage.offsetParent === null) return;
 
-    if (!isDashVisible) {
-      if (existingModern) existingModern.style.display = 'none';
-      return;
-    }
-
-    // إخفاء محتويات لوحة التحكم القديمة بالكامل ووضع الحديثة مكانها
     Array.prototype.slice.call(legacyDashPage.children).forEach(function (ch) {
       if (ch.id !== 'kv-modern-dash') ch.style.display = 'none';
     });
 
-    if (existingModern) {
-      existingModern.style.display = 'block';
-      return;
-    }
+    if (G('kv-modern-dash')) return;
 
     var stats = getStoreStats();
     var userName = (typeof session !== 'undefined' && session && session.name) || 'محمد بدوي';
@@ -577,9 +379,9 @@
       '</div>' +
       '<div class="kv-quick-grid">' +
         '<div class="kv-qcard" data-nav="نقطة البيع"><div class="kv-qcard-icon">🛒</div><div class="kv-qcard-label">بدء البيع</div></div>' +
-        '<div class="kv-qcard" data-action="newInvoice"><div class="kv-qcard-icon">🧾</div><div class="kv-qcard-label">إنشاء فاتورة</div></div>' +
+        '<div class="kv-qcard" data-nav="الفواتير"><div class="kv-qcard-icon">🧾</div><div class="kv-qcard-label">سجل الفواتير</div></div>' +
         '<div class="kv-qcard" data-nav="الأذون المخزنية"><div class="kv-qcard-icon">📦</div><div class="kv-qcard-label">الأذون المخزنية</div></div>' +
-        '<div class="kv-qcard" data-nav="الفواتير"><div class="kv-qcard-icon">📑</div><div class="kv-qcard-label">الفواتير</div></div>' +
+        '<div class="kv-qcard" data-nav="التصنيع والإنتاج"><div class="kv-qcard-icon">🏭</div><div class="kv-qcard-label">التصنيع والإنتاج</div></div>' +
         '<div class="kv-qcard" data-nav="العملاء"><div class="kv-qcard-icon">👥</div><div class="kv-qcard-label">العملاء</div></div>' +
         '<div class="kv-qcard" data-nav="الحسابات العامة"><div class="kv-qcard-icon">📒</div><div class="kv-qcard-label">القيود اليومية</div></div>' +
       '</div>' +
@@ -599,26 +401,13 @@
 
     legacyDashPage.appendChild(dash);
 
-    function clickSidebarItem(txt) {
-      var btns = document.querySelectorAll('aside button, aside a');
-      for (var i = 0; i < btns.length; i++) {
-        if ((btns[i].textContent || '').indexOf(txt) !== -1) { btns[i].click(); break; }
-      }
-    }
-
     dash.querySelectorAll('.kv-qcard').forEach(function (card) {
-      card.onclick = function () {
-        if (card.getAttribute('data-action') === 'newInvoice' && window.openKorvexaInvoiceDesigner) {
-          window.openKorvexaInvoiceDesigner('invoice'); return;
-        }
-        var navTxt = card.getAttribute('data-nav');
-        if (navTxt) clickSidebarItem(navTxt);
-      };
+      card.onclick = function () { clickNativeSidebar(card.getAttribute('data-nav')); };
     });
 
-    G('kvGoReports').onclick = function () { clickSidebarItem('مركز التقارير'); };
-    G('kvBtnInvSrch').onclick = function () { clickSidebarItem('الفواتير'); };
-    G('kvBtnCustSrch').onclick = function () { clickSidebarItem('العملاء'); };
+    G('kvGoReports').onclick = function () { clickNativeSidebar('مركز التقارير'); };
+    G('kvBtnInvSrch').onclick = function () { clickNativeSidebar('الفواتير'); };
+    G('kvBtnCustSrch').onclick = function () { clickNativeSidebar('العملاء'); };
 
     dash.querySelectorAll('.kv-tab-btn').forEach(function (tb) {
       tb.onclick = function () {

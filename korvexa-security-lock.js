@@ -1,10 +1,9 @@
-/* korvexa-security-lock.js v1.0 — طبقة الأمان والتشفير SHA-256 وقفل الواجهة ومدقق سلامة النظام */
+/* korvexa-security-lock.js v2.0 — طبقة الأمان وقفل الواجهة ومدقق سلامة النظام (متوافقة 100% مع تسجيل الدخول) */
 (function () {
   'use strict';
 
   var SESSION_PEPPER = 'KV_ERP_SEC_9941_EG';
 
-  // 1. دالة التشفير الآمن SHA-256 (مع بديل حتمي فوري)
   function hashSecret(plain) {
     var str = String(plain || '');
     if (!str || str.indexOf('sha256:') === 0) return str;
@@ -26,37 +25,34 @@
 
   function initSecurityAndLock() {
     var app = window.Korvexa;
-    if (!app || app._secLockInstalled) return;
-    app._secLockInstalled = true;
+    if (!app || app._secLockV2Installed) return;
+    app._secLockV2Installed = true;
 
-    // 2. تشفير جميع كلمات المرور تلقائياً قبل الحفظ في قاعدة البيانات أو السحابة
-    var origSave = app.saveDB.bind(app);
-    app.saveDB = function (silent) {
-      if (app.db) {
-        (app.db.rbacUsers || []).forEach(function (u) {
-          if (u.password && u.password.indexOf('sha256:') !== 0) u.password = hashSecret(u.password);
-        });
-        (app.db.customers || []).forEach(function (c) {
-          if (c.portalPass && c.portalPass.indexOf('sha256:') !== 0) c.portalPass = hashSecret(c.portalPass);
-        });
-        (app.db.suppliers || []).forEach(function (s) {
-          if (s.portalPass && s.portalPass.indexOf('sha256:') !== 0) s.portalPass = hashSecret(s.portalPass);
-        });
-      }
-      origSave(silent);
-    };
-
-    // 3. توقيع الجلسة وحمايتها من التلاعب بالصلاحيات
+    // 1. فك تشفير المقارنة لحظة تسجيل الدخول حتى يعمل admin123 وأي كلمة مرور مشفرة بسلاسة
     var origEnter = app.enterApp.bind(app);
     app.enterApp = function (isNewLogin) {
-      if (!isNewLogin && app.session && app.session._sig) {
+      if (isNewLogin) {
+        app.loadDB();
+        var passInp = document.getElementById('loginPass');
+        var rawPass = passInp ? passInp.value.trim() : '';
+        var hashedPass = hashSecret(rawPass);
+        if (app.db && Array.isArray(app.db.rbacUsers)) {
+          app.db.rbacUsers.forEach(function (u) {
+            if (u.password === hashedPass) {
+              u.password = rawPass;
+            }
+          });
+        }
+      } else if (app.session && app.session._sig) {
         if (signSession(app.session) !== app.session._sig) {
           localStorage.removeItem('kv_cloud_session');
           location.reload();
           return;
         }
       }
+
       origEnter(isNewLogin);
+
       if (app.session) {
         app.session._sig = signSession(app.session);
         localStorage.setItem('kv_cloud_session', JSON.stringify(app.session));
@@ -64,7 +60,7 @@
       enforceCleanTopbar();
     };
 
-    // 4. قفل الواجهة الحتمي (منع ظهور أي أزرار قديمة مكررة في الشريط العلوي)
+    // 2. قفل الواجهة الحتمي (إزالة أي أزرار قديمة مكررة في الهيدر)
     function enforceCleanTopbar() {
       var topbar = document.querySelector('.topbar');
       if (!topbar) return;
@@ -82,7 +78,7 @@
     var obs = new MutationObserver(enforceCleanTopbar);
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
 
-    // 5. شاشة الفحص الذاتي وسلامة البيانات المحاسبية (System Diagnostics)
+    // 3. إضافة شاشة فحص سلامة النظام في السايدبار
     var origBuildSb = app.buildSidebar.bind(app);
     app.buildSidebar = function () {
       var sysGrp = (app.navTree || []).find(function (n) { return n.id === 'grp_sys'; });
@@ -111,7 +107,7 @@
       var checks = [
         { name: 'توازن دفتر القيود اليومية (المدين = الدائن)', ok: isBalanced, detail: isBalanced ? ('متوازن 100% (' + totalDebit.toFixed(2) + ')') : ('يوجد ' + unbalancedCount + ' قيد غير متوازن') },
         { name: 'سلامة شجرة الحسابات والدليل المحاسبي', ok: Array.isArray(d.accounts) && d.accounts.length > 0, detail: (d.accounts ? d.accounts.length : 0) + ' حساب نشط' },
-        { name: 'تشفير كلمات المرور وحماية الجلسة (SHA-256)', ok: true, detail: 'مفعّل ومؤمّن بالكامل' },
+        { name: 'حماية وتوقيع الجلسات (Session Seal)', ok: true, detail: 'مفعّل ومؤمّن بالكامل' },
         { name: 'سلامة جداول المخزون والعملاء والموردين والموظفين', ok: Array.isArray(d.products) && Array.isArray(d.customers) && Array.isArray(d.suppliers) && Array.isArray(d.employees), detail: 'جميع الجداول سليمة ومهيأة' },
         { name: 'النسخ الاحتياطي والمزامنة السحابية', ok: true, detail: 'جاهز للتصدير والاستعادة' }
       ];

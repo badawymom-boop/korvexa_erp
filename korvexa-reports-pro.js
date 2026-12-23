@@ -1,184 +1,189 @@
-/* korvexa-reports-pro.js v14.0 — النسخة النهائية المستقرة (130 تقريراً + قائمة جانبية مستقرة بدون تعارض نقر + فلاتر وتصدير موحد) */
+/* korvexa-reports-pro.js v15.0 — نظام التقارير المطابق لتصميم دفترة (قائمة السايدبار المطوية + بطاقات الأقسام والتفاصيل/الملخص + التقرير التحليلي) */
 (function () {
   'use strict';
 
-  var REPORTS_TREE = [
+  var DAF_REPORTS = [
     {
-      id: 'rep_sales', title: '📊 تقارير المبيعات والعملاء (22)',
-      items: [
-        { code: 'S01', name: 'المبيعات التفصيلي حسب العميل', type: 'sales_cust' },
-        { code: 'S02', name: 'المبيعات حسب تصنيف العملاء', type: 'sales_cust_cat' },
-        { code: 'S03', name: 'المبيعات حسب الصنف والكميات', type: 'sales_prod' },
-        { code: 'S04', name: 'المبيعات حسب تصنيف الأصناف', type: 'sales_prod_cat' },
-        { code: 'S05', name: 'ربحية الفواتير ومجمل الربح', type: 'sales_profit' },
-        { code: 'S06', name: 'الفواتير الآجلة والمستحقة التحصيل', type: 'sales_unpaid' },
-        { code: 'S07', name: 'الفواتير المسددة بالكامل', type: 'sales_paid' },
-        { code: 'S08', name: 'أعمار الديون للعملاء (Aging Report)', type: 'ar_aging' },
-        { code: 'S09', name: 'مبيعات نقاط البيع (POS) اليومية', type: 'sales_pos' },
-        { code: 'S10', name: 'ملخص ورديات الكاشير والدرج', type: 'pos_shifts' },
-        { code: 'S11', name: 'مرتجعات المبيعات وإشعارات الدائن', type: 'sales_ret' },
-        { code: 'S12', name: 'عروض الأسعار وأوامر البيع', type: 'sales_quotes' },
-        { code: 'S13', name: 'أرصدة العملاء ومديونياتهم الحالية', type: 'cust_bal' },
-        { code: 'S14', name: 'العملاء الأكثر شراءً وربحية (Top VIP)', type: 'top_cust' },
-        { code: 'S15', name: 'العملاء المتوقفون عن الشراء', type: 'inactive_cust' },
-        { code: 'S16', name: 'تحليل قوائم الأسعار والخصومات', type: 'price_lists' },
-        { code: 'S17', name: 'مبيعات المناديب والعمولات المستحقة', type: 'sales_reps' },
-        { code: 'S18', name: 'المبيعات الشهرية المقارنة', type: 'sales_monthly' },
-        { code: 'S19', name: 'ضرائب المبيعات المحصّلة', type: 'sales_tax' },
-        { code: 'S20', name: 'مبيعات الفروع والمناطق الجغرافية', type: 'sales_region' },
-        { code: 'S21', name: 'حركة التوصيل والشحن للعملاء', type: 'sales_delivery' },
-        { code: 'S22', name: 'كشوف حسابات العملاء المجمعة', type: 'cust_stmt_all' }
+      id: 'sales', menuTitle: 'تقارير المبيعات', pageTitle: 'تقارير المبيعات',
+      groups: [
+        {
+          title: 'تقارير متابعة الفواتير المقسمة',
+          rows: [
+            { code: 'S01', name: 'المبيعات حسب العميل', icon: '👤', color: '#0284c7', type: 'sales_cust', dual: true },
+            { code: 'S02', name: 'المبيعات حسب سجل الفاتورة', icon: '🧾', color: '#e11d48', type: 'sales_prod', dual: true },
+            { code: 'S03', name: 'المبيعات حسب مندوب المبيعات', icon: '🧑‍💼', color: '#64748b', type: 'sales_cust', dual: true },
+            { code: 'S04', name: 'مطابقة الفواتير والمرتجعات', icon: '🔄', color: '#0d9488', type: 'sales_cust', dual: false },
+            { code: 'S05', name: 'تقرير صافي وضع الفواتير', icon: '📋', color: '#94a3b8', type: 'sales_profit', dual: false }
+          ]
+        },
+        {
+          title: 'تقارير مبيعات المنتجات بالمدة الزمنية',
+          rows: [
+            { code: 'S06', name: 'المبيعات اليومية للمنتجات', icon: '📅', color: '#0284c7', type: 'sales_prod', dual: true },
+            { code: 'S07', name: 'المبيعات الأسبوعية للمنتجات', icon: '📆', color: '#6366f1', type: 'sales_prod', dual: true },
+            { code: 'S08', name: 'المبيعات الشهرية للمنتجات', icon: '🗓️', color: '#64748b', type: 'sales_prod', dual: true },
+            { code: 'S09', name: 'المبيعات السنوية للمنتجات', icon: '📈', color: '#10b981', type: 'sales_prod', dual: true }
+          ]
+        },
+        {
+          title: 'تقارير المدفوعات المقسمة',
+          rows: [
+            { code: 'S10', name: 'المدفوعات حسب العميل', icon: '💳', color: '#f59e0b', type: 'sales_paid', dual: true },
+            { code: 'S11', name: 'المدفوعات حسب سجل العملاء', icon: '📂', color: '#10b981', type: 'sales_paid', dual: true },
+            { code: 'S12', name: 'المدفوعات حسب طريقة الدفع', icon: '🏦', color: '#64748b', type: 'sales_paid', dual: true },
+            { code: 'S13', name: 'الدفعات المقدمة والأقساط', icon: '💰', color: '#0284c7', type: 'sales_unpaid', dual: true }
+          ]
+        },
+        {
+          title: 'تقارير الفواتير حسب المدة الزمنية',
+          rows: [
+            { code: 'S14', name: 'المبيعات اليومية', icon: '🧾', color: '#0284c7', type: 'sales_cust', dual: true },
+            { code: 'S15', name: 'المبيعات الأسبوعية', icon: '📊', color: '#6366f1', type: 'sales_cust', dual: true },
+            { code: 'S16', name: 'المبيعات الشهرية', icon: '📉', color: '#64748b', type: 'sales_cust', dual: true },
+            { code: 'S17', name: 'المبيعات السنوية', icon: '🏆', color: '#10b981', type: 'sales_cust', dual: true }
+          ]
+        }
       ]
     },
     {
-      id: 'rep_inv', title: '📦 تقارير المخزون والتصنيع (22)',
-      items: [
-        { code: 'I01', name: 'أرصدة المخزون الحالية والكميات', type: 'inv_bal' },
-        { code: 'I02', name: 'تقييم المخزون بسعر التكلفة', type: 'inv_val' },
-        { code: 'I03', name: 'تقييم المخزون بسعر البيع', type: 'inv_sell_val' },
-        { code: 'I04', name: 'تحليل المخزون حسب التصنيف', type: 'inv_by_cat' },
-        { code: 'I05', name: 'تحليل المخزون حسب الماركة', type: 'inv_by_brand' },
-        { code: 'I06', name: 'نواقص المخزون (تحت حد الطلب)', type: 'inv_low' },
-        { code: 'I07', name: 'الأصناف المنتهية من المخزن (رصيد 0)', type: 'inv_zero' },
-        { code: 'I08', name: 'الأصناف الراكدة وبطيئة الحركة', type: 'inv_slow' },
-        { code: 'I09', name: 'الأصناف الأكثر مبيعاً ودوراناً', type: 'inv_fast' },
-        { code: 'I10', name: 'حركة كارت الصنف التفصيلية', type: 'inv_moves' },
-        { code: 'I11', name: 'الأذون المخزنية (إضافة / صرف)', type: 'inv_vouchers' },
-        { code: 'I12', name: 'التحويلات المخزنية بين المخازن', type: 'inv_trans' },
-        { code: 'I13', name: 'أرصدة المخازن المتعددة مقارنة', type: 'inv_wh_comp' },
-        { code: 'I14', name: 'تقرير الجرد الفعلي وفروق التسويات', type: 'inv_stocktake' },
-        { code: 'I15', name: 'قائمة الأسعار والباركود الشاملة', type: 'inv_barcode' },
-        { code: 'I16', name: 'أوامر التصنيع والتشغيل', type: 'mfg_orders' },
-        { code: 'I17', name: 'تكلفة الإنتاج الفعلي مقابل المعياري', type: 'mfg_cost' },
-        { code: 'I18', name: 'استهلاك المواد الخام في التصنيع', type: 'mfg_raw' },
-        { code: 'I19', name: 'قوائم مكونات التصنيع (BOM)', type: 'mfg_bom' },
-        { code: 'I20', name: 'المنتجات المجمعة ومكوناتها', type: 'inv_bundles' },
-        { code: 'I21', name: 'صلاحية الأصناف وتواريخ الانتهاء', type: 'inv_expiry' },
-        { code: 'I22', name: 'تقرير الهالك والتالف المخزني', type: 'inv_waste' }
+      id: 'purchases', menuTitle: 'تقارير المشتريات', pageTitle: 'تقارير المشتريات والموردين',
+      groups: [
+        {
+          title: 'تقارير متابعة فواتير الشراء',
+          rows: [
+            { code: 'P01', name: 'المشتريات حسب المورد', icon: '🚚', color: '#0d9488', type: 'pur_supp', dual: true },
+            { code: 'P02', name: 'المشتريات حسب الصنف', icon: '📦', color: '#0284c7', type: 'pur_supp', dual: true },
+            { code: 'P03', name: 'أرصدة الموردين والمستحقات', icon: '💳', color: '#e11d48', type: 'pur_supp', dual: false },
+            { code: 'P04', name: 'أعمار ديون الموردين', icon: '⏳', color: '#f59e0b', type: 'pur_supp', dual: false }
+          ]
+        },
+        {
+          title: 'تقارير المشتريات حسب المدة الزمنية',
+          rows: [
+            { code: 'P05', name: 'المشتريات اليومية والشهرية', icon: '📅', color: '#6366f1', type: 'pur_supp', dual: true },
+            { code: 'P06', name: 'ضرائب المشتريات القابلة للخصم', icon: '🏛️', color: '#10b981', type: 'pur_supp', dual: false }
+          ]
+        }
       ]
     },
     {
-      id: 'rep_pur', title: '🚚 تقارير المشتريات والموردين (16)',
-      items: [
-        { code: 'P01', name: 'فواتير المشتريات التفصيلي', type: 'pur_list' },
-        { code: 'P02', name: 'المشتريات حسب المورد', type: 'pur_supp' },
-        { code: 'P03', name: 'المشتريات حسب الصنف', type: 'pur_prod' },
-        { code: 'P04', name: 'المشتريات حسب تصنيف الموردين', type: 'pur_cat' },
-        { code: 'P05', name: 'أرصدة الموردين والمستحقات الدائنة', type: 'supp_bal' },
-        { code: 'P06', name: 'أعمار ديون الموردين (AP Aging)', type: 'ap_aging' },
-        { code: 'P07', name: 'مرتجعات المشتريات وإشعارات المدين', type: 'pur_ret' },
-        { code: 'P08', name: 'أوامر الشراء قيد الاستلام', type: 'pur_po' },
-        { code: 'P09', name: 'مقارنة أسعار الموردين لنفس الصنف', type: 'pur_price_comp' },
-        { code: 'P10', name: 'ضرائب المشتريات القابلة للخصم', type: 'pur_tax' },
-        { code: 'P11', name: 'المشتريات النقدية مقابل الآجلة', type: 'pur_mode' },
-        { code: 'P12', name: 'الموردون الأكثر توريداً', type: 'top_supp' },
-        { code: 'P13', name: 'سجل مدفوعات الموردين', type: 'supp_pay' },
-        { code: 'P14', name: 'المشتريات الشهرية والسنوية', type: 'pur_monthly' },
-        { code: 'P15', name: 'تكاليف الشحن والجمارك على المشتريات', type: 'pur_landed' },
-        { code: 'P16', name: 'كشوف حسابات الموردين المجمعة', type: 'supp_stmt_all' }
+      id: 'accounting', menuTitle: 'تقارير الحسابات العامة', pageTitle: 'تقارير الحسابات العامة والقوائم المالية',
+      groups: [
+        {
+          title: 'القوائم المالية الختامية وموازين المراجعة',
+          rows: [
+            { code: 'A01', name: 'قائمة الدخل (الأرباح والخسائر)', icon: '📈', color: '#10b981', route: 'financial_statements', dual: false },
+            { code: 'A02', name: 'الميزانية العمومية (المركز المالي)', icon: '🏛️', color: '#0284c7', route: 'financial_statements', dual: false },
+            { code: 'A03', name: 'ميزان المراجعة بالأرصدة', icon: '⚖️', color: '#7c3aed', route: 'trial_balance', dual: false },
+            { code: 'A04', name: 'دفتر الأستاذ العام (كشف حساب)', icon: '📖', color: '#0f172a', route: 'general_ledger', dual: false },
+            { code: 'A05', name: 'دفتر القيود اليومية التفصيلي', icon: '📒', color: '#d97706', route: 'journal', dual: false }
+          ]
+        },
+        {
+          title: 'الضرائب والأصول الثابتة ومراكز التكلفة',
+          rows: [
+            { code: 'A06', name: 'إقرار ضريبة القيمة المضافة (VAT)', icon: '🧾', color: '#e11d48', type: 'general', dual: false },
+            { code: 'A07', name: 'الأصول الثابتة ومجمع الإهلاك', icon: '🏢', color: '#6366f1', route: 'assets', dual: false },
+            { code: 'A08', name: 'فحص التوازن المحاسبي للنظام', icon: '🛡️', color: '#059669', route: 'system_diagnostics', dual: false }
+          ]
+        }
       ]
     },
     {
-      id: 'rep_acc', title: '📒 تقارير الحسابات والضرائب (20)',
-      items: [
-        { code: 'A01', name: 'قائمة الدخل (الأرباح والخسائر)', route: 'financial_statements' },
-        { code: 'A02', name: 'الميزانية العمومية (المركز المالي)', route: 'financial_statements' },
-        { code: 'A03', name: 'ميزان المراجعة بالأرصدة', route: 'trial_balance' },
-        { code: 'A04', name: 'ميزان المراجعة بالمجاميع والأرصدة', route: 'trial_balance' },
-        { code: 'A05', name: 'دفتر الأستاذ العام (كشف حساب)', route: 'general_ledger' },
-        { code: 'A06', name: 'دفتر القيود اليومية التفصيلي', route: 'journal' },
-        { code: 'A07', name: 'دليل الحسابات وأرصدتها الحية', route: 'coa' },
-        { code: 'A08', name: 'إقرار ضريبة القيمة المضافة (VAT)', type: 'tax_vat' },
-        { code: 'A09', name: 'ضريبة الخصم والتحصيل من المنبع', type: 'tax_wht' },
-        { code: 'A10', name: 'الأصول الثابتة ومجمع الإهلاك', route: 'assets' },
-        { code: 'A11', name: 'جدول الإهلاك السنوي والشهري للأصول', route: 'assets' },
-        { code: 'A12', name: 'مراكز التكلفة والربحية', type: 'cc_rep' },
-        { code: 'A13', name: 'قائمة التدفقات النقدية', type: 'cash_flow' },
-        { code: 'A14', name: 'تحليل المصروفات العمومية والإدارية', type: 'exp_analysis' },
-        { code: 'A15', name: 'تحليل الإيرادات المتنوعة', type: 'rev_analysis' },
-        { code: 'A16', name: 'القيود اليدوية والتسويات الجردية', route: 'journal' },
-        { code: 'A17', name: 'النسب والمؤشرات المالية للشركة', type: 'fin_ratios' },
-        { code: 'A18', name: 'مقارنة الأداء المالي الشهري', type: 'fin_monthly' },
-        { code: 'A19', name: 'حسابات رأس المال والمسحوبات', type: 'equity_rep' },
-        { code: 'A20', name: 'فحص التوازن المحاسبي وسلامة القيود', route: 'system_diagnostics' }
+      id: 'checks', menuTitle: 'تقارير الشيكات', pageTitle: 'تقارير الشيكات والمقاصة والخزينة',
+      groups: [
+        {
+          title: 'حافظة الشيكات والمقاصة',
+          rows: [
+            { code: 'F01', name: 'تقرير مقاصة الشيكات الشامل', icon: '📑', color: '#0284c7', route: 'checks_clearing', dual: false },
+            { code: 'F02', name: 'الشيكات المستلمة تحت التحصيل', icon: '📥', color: '#10b981', route: 'checks_received', dual: false },
+            { code: 'F03', name: 'الشيكات المدفوعة وأوراق الدفع', icon: '📤', color: '#e11d48', route: 'checks_paid', dual: false },
+            { code: 'F04', name: 'أرصدة الخزائن والحسابات البنكية', icon: '🏦', color: '#f59e0b', route: 'treasury', dual: false }
+          ]
+        }
       ]
     },
     {
-      id: 'rep_fin', title: '📑 تقارير الخزينة والشيكات (18)',
-      items: [
-        { code: 'F01', name: 'تقرير مقاصة الشيكات الشامل', route: 'checks_clearing' },
-        { code: 'F02', name: 'الشيكات المستلمة تحت التحصيل', route: 'checks_received' },
-        { code: 'F03', name: 'الشيكات المدفوعة وأوراق الدفع', route: 'checks_paid' },
-        { code: 'F04', name: 'الشيكات المستحقة خلال 5 أيام', route: 'checks_clearing' },
-        { code: 'F05', name: 'الشيكات المحصّلة والمسددة', route: 'checks_clearing' },
-        { code: 'F06', name: 'الشيكات المرتدة والمرفوضة', route: 'checks_clearing' },
-        { code: 'F07', name: 'دفاتر الشيكات الصادرة وأوراقها', route: 'checkbooks' },
-        { code: 'F08', name: 'أرصدة الخزائن والحسابات البنكية', route: 'treasury' },
-        { code: 'F09', name: 'حركة الخزينة اليومية التفصيلية', route: 'treasury' },
-        { code: 'F10', name: 'سندات القبض والتحصيلات النقدية', route: 'receipts' },
-        { code: 'F11', name: 'سندات الصرف والمدفوعات', route: 'expenses' },
-        { code: 'F12', name: 'التحويلات بين الخزائن والبنوك', route: 'treasury' },
-        { code: 'F13', name: 'الأقساط المستحقة والمتأخرة', route: 'installments' },
-        { code: 'F14', name: 'جدول تحصيلات الأقساط القادمة', route: 'installments' },
-        { code: 'F15', name: 'عهد الموظفين وتصفياتها', type: 'emp_custody' },
-        { code: 'F16', name: 'ملخص السيولة النقدية المتاحة', type: 'liquidity_rep' },
-        { code: 'F17', name: 'تقرير الفروق النقدية والعملات', type: 'fx_rep' },
-        { code: 'F18', name: 'كشف حساب البنك ومطابقة الرصيد', type: 'bank_recon' }
+      id: 'mfg', menuTitle: 'تقارير التصنيع', pageTitle: 'تقارير التصنيع والإنتاج (BOM)',
+      groups: [
+        {
+          title: 'أوامر التشغيل وتكلفة الإنتاج',
+          rows: [
+            { code: 'M01', name: 'أوامر التصنيع والتشغيل', icon: '🏭', color: '#0284c7', route: 'mfg_orders', dual: true },
+            { code: 'M02', name: 'قوائم مكونات التصنيع (BOM)', icon: '⚙️', color: '#6366f1', route: 'mfg_bom', dual: false },
+            { code: 'M03', name: 'تقييم تكلفة الإنتاج الفعلي', icon: '📊', color: '#10b981', type: 'inv_val', dual: false }
+          ]
+        }
       ]
     },
     {
-      id: 'rep_hr', title: '👔 تقارير الموارد البشرية (16)',
-      items: [
-        { code: 'H01', name: 'كشف بيانات الموظفين الشامل', route: 'employees' },
-        { code: 'H02', name: 'مسير الرواتب الشهري والبدلات', route: 'payroll' },
-        { code: 'H03', name: 'التأمينات الاجتماعية والضرائب', route: 'payroll' },
-        { code: 'H04', name: 'الحضور والانصراف اليومي', route: 'attendance' },
-        { code: 'H05', name: 'الغياب والتأخيرات والجزاءات', route: 'attendance' },
-        { code: 'H06', name: 'ساعات العمل الإضافي (Overtime)', route: 'attendance' },
-        { code: 'H07', name: 'أرصدة الإجازات السنوية والمرضية', route: 'leaves' },
-        { code: 'H08', name: 'السلف والقروض المستحقة على الموظفين', route: 'loans' },
-        { code: 'H09', name: 'المكافآت والحوافز الشهرية', route: 'loans' },
-        { code: 'H10', name: 'تواريخ انتهاء عقود العمل', route: 'employees' },
-        { code: 'H11', name: 'توزيع الموظفين حسب الأقسام', route: 'employees' },
-        { code: 'H12', name: 'تكلفة الرواتب حسب القسم', route: 'payroll' },
-        { code: 'H13', name: 'قسائم رواتب الموظفين (Payslips)', route: 'payroll' },
-        { code: 'H14', name: 'الموظفون المفعل لهم صلاحيات دخول', route: 'roles' },
-        { code: 'H15', name: 'تقييم أداء الموظفين', route: 'employees' },
-        { code: 'H16', name: 'سجل الموظفين المنتهية خدمتهم', route: 'employees' }
+      id: 'hr', menuTitle: 'تقارير الموظفين', pageTitle: 'تقارير الموارد البشرية والرواتب',
+      groups: [
+        {
+          title: 'شؤون العاملين ومسير الرواتب',
+          rows: [
+            { code: 'H01', name: 'كشف بيانات الموظفين الشامل', icon: '👔', color: '#0284c7', route: 'employees', dual: false },
+            { code: 'H02', name: 'مسير الرواتب الشهري والبدلات', icon: '💵', color: '#10b981', route: 'payroll', dual: true },
+            { code: 'H03', name: 'الحضور والانصراف والغياب', icon: '🕒', color: '#f59e0b', route: 'attendance', dual: false },
+            { code: 'H04', name: 'السلف والمكافآت والخصومات', icon: '📋', color: '#7c3aed', route: 'loans', dual: false }
+          ]
+        }
       ]
     },
     {
-      id: 'rep_sectors', title: '🚚 تقارير الأسطول والقطاعات (16)',
-      items: [
-        { code: 'X01', name: 'ربحية السيارات والرحلات', route: 'fleet_trips' },
-        { code: 'X02', name: 'مصروفات الوقود والصيانة للأسطول', route: 'fleet_maint' },
-        { code: 'X03', name: 'تنبيهات انتهاء رخص وتأمين السيارات', route: 'fleet_cars' },
-        { code: 'X04', name: 'إيرادات وعهد السائقين', route: 'fleet_drivers' },
-        { code: 'X05', name: 'طلاب المدارس والمصروفات الدراسية', route: 'edu_students' },
-        { code: 'X06', name: 'متأخرات الرسوم الدراسية للطلاب', route: 'edu_fees' },
-        { code: 'X07', name: 'إيرادات العيادات والمستشفيات', route: 'med_visits' },
-        { code: 'X08', name: 'سجل زيارات المرضى والأطباء', route: 'med_patients' },
-        { code: 'X09', name: 'المقاولات والمشاريع ومستخلصاتها', route: 'con_projects' },
-        { code: 'X10', name: 'تكاليف وأرباح كل مشروع مقاولات', route: 'con_billing' },
-        { code: 'X11', name: 'سجل المراقبة والتدقيق (Audit Trail)', route: 'audit_trail' },
-        { code: 'X12', name: 'سجل عمليات الحذف والتعديل الحساسة', route: 'audit_trail' },
-        { code: 'X13', name: 'تقرير النسخ الاحتياطي وسلامة النظام', route: 'system_diagnostics' },
-        { code: 'X14', name: 'تقرير بوابات العملاء والموردين النشطة', route: 'customers' },
-        { code: 'X15', name: 'ملخص الأداء التنفيذي للإدارة العليا', type: 'exec_summary' },
-        { code: 'X16', name: 'تقرير النمو السنوي المقارن', type: 'yoy_growth' }
+      id: 'customers', menuTitle: 'تقارير العملاء', pageTitle: 'تقارير العملاء والمديونيات',
+      groups: [
+        {
+          title: 'كشوف حسابات العملاء وأعمار الديون',
+          rows: [
+            { code: 'C01', name: 'أرصدة العملاء ومديونياتهم الحالية', icon: '👥', color: '#0284c7', type: 'cust_bal', dual: true },
+            { code: 'C02', name: 'أعمار الديون للعملاء (Aging Report)', icon: '⏳', color: '#e11d48', type: 'ar_aging', dual: false },
+            { code: 'C03', name: 'العملاء حسب التصنيف والفئة', icon: '🏷️', color: '#10b981', type: 'sales_cust_cat', dual: true }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'inventory', menuTitle: 'تقارير المخزون', pageTitle: 'تقارير المخزون والمستودعات',
+      groups: [
+        {
+          title: 'تقييم المخزون وحركة الأصناف',
+          rows: [
+            { code: 'I01', name: 'أرصدة المخزون الحالية والكميات', icon: '📦', color: '#0284c7', type: 'inv_bal', dual: true },
+            { code: 'I02', name: 'تقييم المخزون بالتكلفة وسعر البيع', icon: '💰', color: '#10b981', type: 'inv_val', dual: true },
+            { code: 'I03', name: 'تحليل المخزون حسب التصنيف', icon: '🗂️', color: '#7c3aed', type: 'inv_by_cat', dual: true },
+            { code: 'I04', name: 'نواقص المخزون (تحت حد الطلب)', icon: '⚠️', color: '#f59e0b', type: 'inv_low', dual: false },
+            { code: 'I05', name: 'حركة كارت الصنف التفصيلية', icon: '🔄', color: '#0d9488', route: 'stock_card', dual: false }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'audit', menuTitle: 'سجل النشاطات للحساب', pageTitle: 'سجل النشاطات والمراقبة والتدقيق',
+      groups: [
+        {
+          title: 'الرقابة والأمان وسجل المستخدمين',
+          rows: [
+            { code: 'X01', name: 'سجل مراقبة حركات المستخدمين (Audit Trail)', icon: '🛡️', color: '#0f172a', route: 'audit_trail', dual: false },
+            { code: 'X02', name: 'فحص سلامة وتوازن النظام', icon: '✅', color: '#059669', route: 'system_diagnostics', dual: false }
+          ]
+        }
       ]
     }
   ];
 
-  var activeReportItem = REPORTS_TREE[0].items[0];
+  var currentSectionId = 'sales';
+  var activeSingleReport = null;
+  var activeViewMode = 'details'; // 'details' | 'summary'
+  var sidebarExpanded = true;
 
-  function buildAnalyticalReport(d, item, filters) {
+  function buildReportTableAndKpis(d, item, mode, filters) {
     var cur = (d.settings && d.settings.currency) || 'ج.م';
-    var type = item.type || 'general';
+    var type = item.type || 'sales_cust';
     var fFrom = filters.from || '';
     var fTo = filters.to || '';
     var fCat = filters.cat || 'ALL';
-    var fGroup = filters.group || 'detail';
+    var isSummary = (mode === 'summary' || filters.group === 'category');
 
     function inRange(dt) {
       if (!dt) return true;
@@ -187,11 +192,11 @@
       return true;
     }
 
-    if (type.indexOf('sales') === 0 || type === 'cust_bal' || type === 'ar_aging' || type === 'top_cust' || type === 'inactive_cust' || type === 'cust_stmt_all') {
+    if (type.indexOf('sales') === 0 || type === 'cust_bal' || type === 'ar_aging') {
       var invs = (d.invoices || []).filter(function (i) {
         if (!inRange(i.date)) return false;
         if (type === 'sales_unpaid' && Number(i.total || 0) <= Number(i.paid || 0)) return false;
-        if (type === 'sales_paid' && Number(i.total || 0) > Number(i.paid || 0)) return false;
+        if (type === 'sales_paid' && Number(i.paid || 0) <= 0) return false;
         if (fCat !== 'ALL') {
           var cObj = (d.customers || []).find(function (c) { return c.name === i.customerName; });
           if (!cObj || (cObj.category || 'عام') !== fCat) return false;
@@ -202,55 +207,44 @@
       var totS = invs.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
       var totP = invs.reduce(function (s, i) { return s + Number(i.paid || 0); }, 0);
       var totR = Math.max(0, totS - totP);
-      var ratio = totS > 0 ? Math.round((totP / totS) * 100) : 0;
 
       var kpis = [
-        { lbl: 'عدد الفواتير / الحركات', val: invs.length, color: '#0284c7' },
+        { lbl: 'عدد الفواتير', val: invs.length, color: '#0284c7' },
         { lbl: 'إجمالي المبيعات', val: totS.toFixed(2) + ' ' + cur, color: '#0a1931' },
         { lbl: 'إجمالي المحصّل', val: totP.toFixed(2) + ' ' + cur, color: '#059669' },
         { lbl: 'المتبقي الآجل', val: totR.toFixed(2) + ' ' + cur, color: '#dc2626' }
       ];
 
-      var chart =
-        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">' +
-          '<div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:800;margin-bottom:6px;">' +
-            '<span>📊 مؤشر التحصيل للفترة المحددة</span><span style="color:#059669;">نسبة التحصيل: ' + ratio + '%</span>' +
-          '</div>' +
-          '<div style="height:11px;background:#fee2e2;border-radius:99px;overflow:hidden;"><div style="height:100%;width:' + ratio + '%;background:#10b981;"></div></div>' +
-        '</div>';
-
-      if (type === 'sales_cust_cat' || fGroup === 'category') {
+      if (isSummary) {
         var cMap = {};
         invs.forEach(function (i) {
           var cObj = (d.customers || []).find(function (c) { return c.name === i.customerName; });
-          var cat = (cObj && cObj.category) || 'عام';
-          if (!cMap[cat]) cMap[cat] = { count: 0, total: 0, paid: 0 };
-          cMap[cat].count++; cMap[cat].total += Number(i.total || 0); cMap[cat].paid += Number(i.paid || 0);
+          var key = (type === 'sales_cust_cat' || filters.group === 'category') ? ((cObj && cObj.category) || 'عام') : (i.customerName || 'عميل نقدي');
+          if (!cMap[key]) cMap[key] = { count: 0, total: 0, paid: 0 };
+          cMap[key].count++; cMap[key].total += Number(i.total || 0); cMap[key].paid += Number(i.paid || 0);
         });
-        var cRows = Object.keys(cMap).map(function (k) {
+        var sRows = Object.keys(cMap).map(function (k) {
           var r = cMap[k];
           return '<tr><td><b>' + k + '</b></td><td>' + r.count + '</td><td><b>' + r.total.toFixed(2) + '</b></td><td style="color:#059669;">' + r.paid.toFixed(2) + '</td><td style="color:#dc2626;">' + (r.total - r.paid).toFixed(2) + '</td></tr>';
         }).join('');
-        return { kpis: kpis, chart: chart, table: '<table class="kv-table"><thead><tr><th>التصنيف</th><th>عدد الفواتير</th><th>الإجمالي</th><th>المحصّل</th><th>المتبقي</th></tr></thead><tbody>' + (cRows || '<tr><td colspan="5" style="text-align:center;padding:18px;">لا توجد بيانات مطابقة.</td></tr>') + '</tbody></table>' };
+        return { kpis: kpis, table: '<table class="kv-table"><thead><tr><th>البند / التصنيف</th><th>عدد الفواتير</th><th>الإجمالي</th><th>المحصّل</th><th>المتبقي</th></tr></thead><tbody>' + (sRows || '<tr><td colspan="5" style="text-align:center;padding:18px;">لا توجد بيانات مطابقة.</td></tr>') + '</tbody></table>' };
       }
 
       var rows = invs.map(function (i) {
         return '<tr><td><b>#' + i.no + '</b></td><td>' + i.date + '</td><td>' + (i.customerName || 'نقدي') + '</td><td><b>' + Number(i.total).toFixed(2) + '</b></td><td style="color:#059669;">' + Number(i.paid || 0).toFixed(2) + '</td><td style="color:#dc2626;">' + (Number(i.total) - Number(i.paid || 0)).toFixed(2) + '</td></tr>';
       }).join('');
-      return { kpis: kpis, chart: chart, table: '<table class="kv-table"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" style="text-align:center;padding:18px;">لا توجد بيانات مطابقة.</td></tr>') + '</tbody></table>' };
+      return { kpis: kpis, table: '<table class="kv-table"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" style="text-align:center;padding:18px;">لا توجد بيانات مطابقة.</td></tr>') + '</tbody></table>' };
     }
 
-    if (type.indexOf('inv') === 0 || type.indexOf('mfg') === 0) {
+    if (type.indexOf('inv') === 0) {
       var prods = (d.products || []).filter(function (p) {
         if (fCat !== 'ALL' && (p.category || 'عام') !== fCat) return false;
         if (type === 'inv_low' && Number(p.qty || 0) > Number(p.minQty || 5)) return false;
-        if (type === 'inv_zero' && Number(p.qty || 0) > 0) return false;
         return true;
       });
       var sumQ = prods.reduce(function (s, p) { return s + Number(p.qty || 0); }, 0);
       var sumC = prods.reduce(function (s, p) { return s + (Number(p.qty || 0) * Number(p.costPrice || 0)); }, 0);
       var sumS = prods.reduce(function (s, p) { return s + (Number(p.qty || 0) * Number(p.sellPrice || 0)); }, 0);
-      var margin = sumS > 0 ? Math.round(((sumS - sumC) / sumS) * 100) : 0;
 
       var invKpis = [
         { lbl: 'عدد الأصناف', val: prods.length, color: '#0284c7' },
@@ -259,15 +253,7 @@
         { lbl: 'القيمة البيعية', val: sumS.toFixed(2) + ' ' + cur, color: '#059669' }
       ];
 
-      var invChart =
-        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">' +
-          '<div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:800;margin-bottom:6px;">' +
-            '<span>📦 هامش الربح المتوقع للمخزون</span><span style="color:#0284c7;">هامش الربح: ' + margin + '%</span>' +
-          '</div>' +
-          '<div style="height:11px;background:#e0f2fe;border-radius:99px;overflow:hidden;"><div style="height:100%;width:' + margin + '%;background:#0284c7;"></div></div>' +
-        '</div>';
-
-      if (type === 'inv_by_cat' || fGroup === 'category') {
+      if (isSummary) {
         var pMap = {};
         prods.forEach(function (p) {
           var c = p.category || 'عام';
@@ -278,13 +264,13 @@
           var r = pMap[k];
           return '<tr><td><b>' + k + '</b></td><td>' + r.cnt + '</td><td><b>' + r.qty + '</b></td><td>' + r.cost.toFixed(2) + '</td><td style="color:#059669;"><b>' + r.sell.toFixed(2) + '</b></td></tr>';
         }).join('');
-        return { kpis: invKpis, chart: invChart, table: '<table class="kv-table"><thead><tr><th>التصنيف</th><th>الأصناف</th><th>الكمية</th><th>قيمة التكلفة</th><th>القيمة البيعية</th></tr></thead><tbody>' + (pCatRows || '<tr><td colspan="5" style="text-align:center;padding:18px;">لا توجد بيانات.</td></tr>') + '</tbody></table>' };
+        return { kpis: invKpis, table: '<table class="kv-table"><thead><tr><th>التصنيف</th><th>الأصناف</th><th>الكمية</th><th>قيمة التكلفة</th><th>القيمة البيعية</th></tr></thead><tbody>' + (pCatRows || '<tr><td colspan="5" style="text-align:center;padding:18px;">لا توجد بيانات.</td></tr>') + '</tbody></table>' };
       }
 
       var pRows = prods.map(function (p) {
         return '<tr><td><b>' + p.name + '</b></td><td>' + (p.category || 'عام') + '</td><td><b>' + p.qty + '</b></td><td>' + Number(p.costPrice || 0).toFixed(2) + '</td><td>' + Number(p.sellPrice || 0).toFixed(2) + '</td><td><b>' + (Number(p.qty || 0) * Number(p.costPrice || 0)).toFixed(2) + '</b></td></tr>';
       }).join('');
-      return { kpis: invKpis, chart: invChart, table: '<table class="kv-table"><thead><tr><th>الصنف</th><th>التصنيف</th><th>الرصيد</th><th>التكلفة</th><th>سعر البيع</th><th>إجمالي التكلفة</th></tr></thead><tbody>' + (pRows || '<tr><td colspan="6" style="text-align:center;padding:18px;">لا توجد أصناف.</td></tr>') + '</tbody></table>' };
+      return { kpis: invKpis, table: '<table class="kv-table"><thead><tr><th>الصنف</th><th>التصنيف</th><th>الرصيد</th><th>التكلفة</th><th>سعر البيع</th><th>إجمالي التكلفة</th></tr></thead><tbody>' + (pRows || '<tr><td colspan="6" style="text-align:center;padding:18px;">لا توجد أصناف.</td></tr>') + '</tbody></table>' };
     }
 
     var purs = (d.purchases || []).filter(function (p) { return inRange(p.date); });
@@ -295,144 +281,157 @@
         { lbl: 'الشيكات', val: (d.checks || []).length, color: '#d97706' },
         { lbl: 'الموظفون', val: (d.employees || []).length, color: '#059669' }
       ],
-      chart: '',
       table: '<table class="kv-table"><thead><tr><th>المرجع / البيان</th><th>التاريخ</th><th>القيمة</th></tr></thead><tbody>' +
         ((d.journal || []).slice(0, 30).map(function (j) {
           var amt = (j.lines || []).reduce(function (s, l) { return s + Number(l.debit || 0); }, 0);
           return '<tr><td><b>#' + j.no + '</b> — ' + j.memo + '</td><td>' + j.date + '</td><td><b>' + amt.toFixed(2) + ' ' + cur + '</b></td></tr>';
-        }).join('') || '<tr><td colspan="3" style="text-align:center;padding:18px;">لا توجد حركات مسجلة في الفترة المحددة.</td></tr>') +
+        }).join('') || '<tr><td colspan="3" style="text-align:center;padding:18px;">لا توجد بيانات في الفترة المحددة.</td></tr>') +
         '</tbody></table>'
     };
   }
 
-  function ensureReportsDrawer() {
-    var drawer = document.getElementById('kvReportsFlyoutDrawer');
-    if (drawer) return drawer;
+  // تثبيت قائمة الأقسام الفرعية مطوية في السايدبار تحت "التقارير" باستخدام MutationObserver
+  function syncReportsSubmenuInSidebar() {
+    var sb = document.querySelector('.sidebar');
+    if (!sb) return;
 
-    drawer = document.createElement('div');
-    drawer.id = 'kvReportsFlyoutDrawer';
-    drawer.style.cssText = 'display:none;position:fixed;top:68px;right:245px;width:330px;max-height:calc(100vh - 85px);overflow-y:auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 20px 50px rgba(10,25,49,0.24);z-index:999999;padding:12px;font-family:Cairo,sans-serif;';
+    var repRow = null;
+    sb.querySelectorAll('div, a, li').forEach(function (el) {
+      if (!repRow && el.children.length <= 2) {
+        var txt = el.textContent.replace(/\s+/g, ' ').trim();
+        if (txt === 'التقارير' || txt === '📊 التقارير' || txt === '📈 التقارير') {
+          repRow = el.parentElement === sb ? el : (el.closest('.sidebar > *') || el);
+        }
+      }
+    });
+    if (!repRow) return;
 
-    drawer.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;">' +
-        '<b style="font-size:.92rem;color:#0a1931;">📈 دليل التقارير الشامل (130)</b>' +
-        '<button type="button" id="closeRepDrawerBtn" style="background:#f1f5f9;border:none;border-radius:6px;padding:3px 9px;cursor:pointer;font-weight:800;">✖</button>' +
-      '</div>' +
-      '<div style="margin-bottom:8px;"><input id="sbRep130Filter" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:Cairo,sans-serif;font-size:.82rem;background:#f8fafc;" placeholder="🔍 ابحث باسم التقرير أو الكود..."></div>' +
-      REPORTS_TREE.map(function (grp) {
-        return '<div class="sb-rgrp" style="margin-bottom:5px;">' +
-          '<div class="sb-rgrp-hdr" style="padding:8px 10px;font-size:.82rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;">' +
-            '<span>' + grp.title + '</span><span class="arr" style="font-size:.65rem;color:#64748b;">◀</span>' +
-          '</div>' +
-          '<div class="sb-rgrp-list" style="display:none;padding:4px 8px 4px 0;">' +
-            grp.items.map(function (it) {
-              return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:6px 8px;font-size:.79rem;color:#334155;cursor:pointer;border-radius:6px;margin-bottom:2px;font-weight:600;">' +
-                '<b style="color:#0284c7;">' + it.code + '</b> • ' + it.name +
-              '</div>';
-            }).join('') +
-          '</div>' +
+    var subList = document.getElementById('kvDaftraReportsSubmenu');
+    if (!subList) {
+      subList = document.createElement('div');
+      subList.id = 'kvDaftraReportsSubmenu';
+      subList.style.cssText = 'width:100%;box-sizing:border-box;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:4px 0;';
+
+      subList.innerHTML = DAF_REPORTS.map(function (sec) {
+        var isSel = (sec.id === currentSectionId && !activeSingleReport);
+        return '<div class="kv-rep-subitem" data-secid="' + sec.id + '" style="padding:8px 28px 8px 12px;font-size:.82rem;font-weight:' + (isSel ? '800' : '600') + ';color:' + (isSel ? '#0284c7' : '#334155') + ';background:' + (isSel ? '#e0f2fe' : 'transparent') + ';cursor:pointer;transition:.15s;">' +
+          sec.menuTitle +
         '</div>';
       }).join('');
 
-    document.body.appendChild(drawer);
-
-    document.getElementById('closeRepDrawerBtn').onclick = function () {
-      drawer.style.display = 'none';
-    };
-
-    drawer.querySelectorAll('.sb-rgrp-hdr').forEach(function (hdr) {
-      hdr.onclick = function (ev) {
-        ev.stopPropagation();
-        var list = hdr.nextElementSibling;
-        var isOpen = list.style.display === 'block';
-        list.style.display = isOpen ? 'none' : 'block';
-        hdr.querySelector('.arr').textContent = isOpen ? '◀' : '▼';
-      };
-    });
-
-    drawer.querySelector('#sbRep130Filter').oninput = function () {
-      var q = this.value.trim().toLowerCase();
-      drawer.querySelectorAll('.sb-rgrp').forEach(function (gBox) {
-        var anyMatch = false;
-        gBox.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
-          var match = !q || leaf.textContent.toLowerCase().indexOf(q) !== -1;
-          leaf.style.display = match ? 'block' : 'none';
-          if (match) anyMatch = true;
-        });
-        gBox.style.display = anyMatch ? 'block' : 'none';
-        if (q && anyMatch) gBox.querySelector('.sb-rgrp-list').style.display = 'block';
+      subList.querySelectorAll('.kv-rep-subitem').forEach(function (item) {
+        item.onclick = function (e) {
+          e.stopPropagation();
+          currentSectionId = item.getAttribute('data-secid');
+          activeSingleReport = null;
+          syncReportsSubmenuInSidebar();
+          if (window.Korvexa) window.Korvexa.navigate('reports');
+        };
       });
-    };
-
-    drawer.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
-      leaf.onmouseover = function () { leaf.style.background = '#e0f2fe'; };
-      leaf.onmouseout = function () { leaf.style.background = 'transparent'; };
-      leaf.onclick = function (ev) {
-        ev.stopPropagation();
-        var code = leaf.getAttribute('data-rcode');
-        REPORTS_TREE.forEach(function (g) {
-          g.items.forEach(function (it) { if (it.code === code) activeReportItem = it; });
-        });
-        drawer.style.display = 'none';
-
-        var app = window.Korvexa;
-        if (!app) return;
-        if (activeReportItem.route) {
-          app.navigate(activeReportItem.route);
-        } else {
-          app.navigate('reports');
-        }
-      };
-    });
-
-    return drawer;
-  }
-
-  function toggleReportsDrawer() {
-    var drawer = ensureReportsDrawer();
-    var sb = document.querySelector('.sidebar');
-    if (sb && window.innerWidth > 768) {
-      drawer.style.right = (sb.offsetWidth + 8) + 'px';
     } else {
-      drawer.style.right = '16px';
+      subList.querySelectorAll('.kv-rep-subitem').forEach(function (item) {
+        var isSel = (item.getAttribute('data-secid') === currentSectionId && !activeSingleReport);
+        item.style.fontWeight = isSel ? '800' : '600';
+        item.style.color = isSel ? '#0284c7' : '#334155';
+        item.style.background = isSel ? '#e0f2fe' : 'transparent';
+      });
     }
-    drawer.style.display = (drawer.style.display === 'none') ? 'block' : 'none';
+
+    subList.style.display = sidebarExpanded ? 'block' : 'none';
+    if (subList.parentNode !== sb || subList.previousSibling !== repRow) {
+      sb.insertBefore(subList, repRow.nextSibling);
+    }
+
+    if (!repRow.getAttribute('data-daf-rep-bound')) {
+      repRow.setAttribute('data-daf-rep-bound', '1');
+      repRow.addEventListener('click', function () {
+        sidebarExpanded = !sidebarExpanded;
+        subList.style.display = sidebarExpanded ? 'block' : 'none';
+      });
+    }
   }
 
-  function initCleanReportsModule() {
+  function initDaftraReportsSystem() {
     var app = window.Korvexa;
-    if (!app || app._reportsProV14Done) return;
-    app._reportsProV14Done = true;
+    if (!app || app._daftraReportsV15Done) return;
+    app._daftraReportsV15Done = true;
 
-    // مستمع موحد للنقر بدون أي تعارض (Bubble phase)
-    document.addEventListener('click', function (e) {
-      var drawer = document.getElementById('kvReportsFlyoutDrawer');
-      var browseBtn = document.getElementById('repBrowseAllBtn');
-
-      // إذا كان النقر على زر "قائمة التقارير (130)"
-      if (browseBtn && (e.target === browseBtn || browseBtn.contains(e.target))) {
-        toggleReportsDrawer();
-        return;
-      }
-
-      // إذا كان النقر على عنصر "التقارير" في السايدبار
-      var sb = document.querySelector('.sidebar');
-      if (sb && sb.contains(e.target)) {
-        var txt = e.target.textContent ? e.target.textContent.replace(/\s+/g, ' ').trim() : '';
-        if (txt === 'التقارير' || txt === '📊 التقارير' || txt === '📈 التقارير') {
-          toggleReportsDrawer();
-          return;
-        }
-      }
-
-      // إغلاق القائمة فقط إذا كان النقر خارج القائمة وخارج الأزرار
-      if (drawer && drawer.style.display === 'block' && !drawer.contains(e.target)) {
-        drawer.style.display = 'none';
-      }
+    // مراقب مستمر للسايدبار يضمن بقاء قائمة التقارير الفرعية ثابتة تحت "التقارير" دائماً
+    var obs = new MutationObserver(function () {
+      syncReportsSubmenuInSidebar();
     });
+    obs.observe(document.body, { childList: true, subtree: true });
 
     app.modules.reports = function (container, appRef) {
       var d = appRef.db;
+      var sec = DAF_REPORTS.find(function (s) { return s.id === currentSectionId; }) || DAF_REPORTS[0];
+
+      // 1. إذا لم يتم فتح تقرير محدد بعد: اعرض بطاقات القسم المصنفة (مطابقة 100% لتصميم دفترة)
+      if (!activeSingleReport) {
+        container.innerHTML =
+          '<div class="page-header">' +
+            '<h2 class="page-title">📊 ' + sec.pageTitle + '</h2>' +
+            '<div style="display:flex;gap:8px;">' +
+              '<input id="dafRepQuickSearch" class="form-control" style="width:240px;" placeholder="🔍 ابحث في تقارير القسم...">' +
+            '</div>' +
+          '</div>' +
+          '<div id="dafRepCardsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">' +
+            sec.groups.map(function (grp) {
+              return '<div class="card daf-rep-card" style="margin:0;padding:18px 20px;">' +
+                '<div style="display:flex;align-items:center;gap:8px;font-weight:900;font-size:.98rem;color:#0f172a;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;">' +
+                  '<span style="font-size:1.1rem;">📑</span><span>' + grp.title + '</span>' +
+                '</div>' +
+                grp.rows.map(function (r) {
+                  var btnsHtml = r.dual
+                    ? '<div style="display:flex;gap:14px;align-items:center;">' +
+                        '<span class="daf-open-rep" data-rcode="' + r.code + '" data-mode="details" style="cursor:pointer;font-size:.82rem;font-weight:700;color:#475569;display:inline-flex;align-items:center;gap:4px;">📄 التفاصيل</span>' +
+                        '<span class="daf-open-rep" data-rcode="' + r.code + '" data-mode="summary" style="cursor:pointer;font-size:.82rem;font-weight:700;color:#475569;display:inline-flex;align-items:center;gap:4px;">📊 الملخص</span>' +
+                      '</div>'
+                    : '<span class="daf-open-rep" data-rcode="' + r.code + '" data-mode="details" style="cursor:pointer;font-size:.82rem;font-weight:700;color:#475569;display:inline-flex;align-items:center;gap:4px;">👁️ عرض</span>';
+
+                  return '<div class="daf-rep-row" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f8fafc;">' +
+                    '<div style="display:flex;align-items:center;gap:12px;">' +
+                      '<div style="width:36px;height:36px;border-radius:9px;background:' + r.color + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.05rem;">' + r.icon + '</div>' +
+                      '<span style="font-weight:700;font-size:.88rem;color:#1e293b;">' + r.name + '</span>' +
+                    '</div>' +
+                    btnsHtml +
+                  '</div>';
+                }).join('') +
+              '</div>';
+            }).join('') +
+          '</div>';
+
+        document.getElementById('dafRepQuickSearch').oninput = function () {
+          var q = this.value.trim().toLowerCase();
+          container.querySelectorAll('.daf-rep-row').forEach(function (row) {
+            row.style.display = (!q || row.textContent.toLowerCase().indexOf(q) !== -1) ? 'flex' : 'none';
+          });
+        };
+
+        container.querySelectorAll('.daf-open-rep').forEach(function (btn) {
+          btn.onmouseover = function () { btn.style.color = '#0284c7'; };
+          btn.onmouseout = function () { btn.style.color = '#475569'; };
+          btn.onclick = function () {
+            var code = btn.getAttribute('data-rcode');
+            var mode = btn.getAttribute('data-mode');
+            var found = null;
+            sec.groups.forEach(function (g) {
+              g.rows.forEach(function (r) { if (r.code === code) found = r; });
+            });
+            if (!found) return;
+            if (found.route) {
+              appRef.navigate(found.route);
+              return;
+            }
+            activeSingleReport = found;
+            activeViewMode = mode;
+            appRef.modules.reports(container, appRef);
+          };
+        });
+        return;
+      }
+
+      // 2. شاشة التقرير التحليلي عند فتح (التفاصيل أو الملخص)
       var allCats = ['ALL'].concat(d.customerCategories || []).concat(d.productCategories || []);
       var uniqueCats = allCats.filter(function (v, idx, self) { return v && self.indexOf(v) === idx; });
       var catOpts = uniqueCats.map(function (c) {
@@ -441,15 +440,15 @@
 
       container.innerHTML =
         '<div class="page-header">' +
-          '<h2 class="page-title">📊 [' + activeReportItem.code + '] ' + activeReportItem.name + '</h2>' +
+          '<h2 class="page-title">📊 ' + activeSingleReport.name + ' (' + (activeViewMode === 'summary' ? 'ملخص' : 'تفصيلي') + ')</h2>' +
           '<div style="display:flex;gap:8px;align-items:center;">' +
-            '<button type="button" id="repBrowseAllBtn" class="btn btn-light">📂 قائمة التقارير (130)</button>' +
+            '<button type="button" id="backToSecReportsBtn" class="btn btn-light">➡️ عودة لـ ' + sec.menuTitle + '</button>' +
             '<button type="button" id="repInstantPrintBtn" class="btn btn-primary">🖨️ طباعة فورية</button>' +
             '<div style="position:relative;">' +
               '<button type="button" id="repUnifiedExportBtn" class="btn btn-info">📤 تصدير التقرير ▼</button>' +
               '<div id="repUnifiedExportMenu" style="display:none;position:absolute;left:0;top:42px;min-width:230px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,0.16);z-index:9999;padding:6px;">' +
-                '<button type="button" class="dots-item" data-fmt="pdf_full">📄 تصدير PDF (كامل بالرسوم)</button>' +
-                '<button type="button" class="dots-item" data-fmt="pdf_no_chart">📑 تصدير PDF (بدون رسوم بيانية)</button>' +
+                '<button type="button" class="dots-item" data-fmt="pdf_full">📄 تصدير PDF (كامل)</button>' +
+                '<button type="button" class="dots-item" data-fmt="pdf_no_chart">📑 تصدير PDF (جداول فقط)</button>' +
                 '<button type="button" class="dots-item" data-fmt="excel">📊 تصدير Excel (.xls)</button>' +
                 '<button type="button" class="dots-item" data-fmt="csv">📋 تصدير CSV</button>' +
               '</div>' +
@@ -461,18 +460,22 @@
           '<div><label style="font-size:.76rem;font-weight:700;">من تاريخ</label><input id="fRepFrom" type="date" class="form-control"></div>' +
           '<div><label style="font-size:.76rem;font-weight:700;">إلى تاريخ</label><input id="fRepTo" type="date" class="form-control"></div>' +
           '<div><label style="font-size:.76rem;font-weight:700;">التصنيف / الفئة</label><select id="fRepCat" class="form-control">' + catOpts + '</select></div>' +
-          '<div><label style="font-size:.76rem;font-weight:700;">التجميع والعرض</label><select id="fRepGroup" class="form-control"><option value="detail">عرض تفصيلي</option><option value="category">تجميع حسب التصنيف</option></select></div>' +
+          '<div><label style="font-size:.76rem;font-weight:700;">نوع العرض</label><select id="fRepGroup" class="form-control"><option value="detail" ' + (activeViewMode === 'details' ? 'selected' : '') + '>عرض تفصيلي</option><option value="category" ' + (activeViewMode === 'summary' ? 'selected' : '') + '>ملخص مجمع حسب التصنيف</option></select></div>' +
           '<button type="button" id="fRepApplyBtn" class="btn btn-primary">🔍 تحديث</button>' +
         '</div>' +
 
         '<div id="repFullExportWrap">' +
           '<div id="repKpisRow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;"></div>' +
-          '<div id="repChartArea"></div>' +
           '<div class="card" id="repTableArea"></div>' +
         '</div>';
 
+      document.getElementById('backToSecReportsBtn').onclick = function () {
+        activeSingleReport = null;
+        appRef.modules.reports(container, appRef);
+      };
+
       function refreshView() {
-        var res = buildAnalyticalReport(d, activeReportItem, {
+        var res = buildReportTableAndKpis(d, activeSingleReport, activeViewMode, {
           from: document.getElementById('fRepFrom').value,
           to: document.getElementById('fRepTo').value,
           cat: document.getElementById('fRepCat').value,
@@ -486,16 +489,12 @@
           '</div>';
         }).join('');
 
-        document.getElementById('repChartArea').innerHTML = res.chart || '';
         document.getElementById('repTableArea').innerHTML = res.table;
       }
 
       document.getElementById('fRepApplyBtn').onclick = refreshView;
-
       document.getElementById('repInstantPrintBtn').onclick = function () {
-        if (window.KorvexaPrint) {
-          window.KorvexaPrint.printHTML(activeReportItem.name, document.getElementById('repFullExportWrap').innerHTML);
-        }
+        if (window.KorvexaPrint) window.KorvexaPrint.printHTML(activeSingleReport.name, document.getElementById('repFullExportWrap').innerHTML);
       };
 
       var expBtn = document.getElementById('repUnifiedExportBtn');
@@ -511,35 +510,28 @@
           var fmt = itemBtn.getAttribute('data-fmt');
           expMenu.style.display = 'none';
           var tbl = document.querySelector('#repTableArea table');
-
           if (fmt === 'pdf_full') {
-            if (window.KorvexaPrint) window.KorvexaPrint.printHTML(activeReportItem.name, document.getElementById('repFullExportWrap').innerHTML);
+            if (window.KorvexaPrint) window.KorvexaPrint.printHTML(activeSingleReport.name, document.getElementById('repFullExportWrap').innerHTML);
           } else if (fmt === 'pdf_no_chart') {
-            var noChartHtml = document.getElementById('repKpisRow').outerHTML + (tbl ? tbl.outerHTML : '');
-            if (window.KorvexaPrint) window.KorvexaPrint.printHTML(activeReportItem.name + ' (بدون رسوم)', noChartHtml);
-          } else if (fmt === 'excel') {
-            if (!tbl) return;
+            if (window.KorvexaPrint) window.KorvexaPrint.printHTML(activeSingleReport.name, tbl ? tbl.outerHTML : '');
+          } else if (fmt === 'excel' && tbl) {
             var blob = new Blob(['\ufeff<html dir="rtl"><head><meta charset="utf-8"></head><body>' + tbl.outerHTML + '</body></html>'], { type: 'application/vnd.ms-excel' });
-            var a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'Korvexa_' + activeReportItem.code + '.xls';
-            a.click();
-          } else if (fmt === 'csv') {
-            if (!tbl) return;
+            var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Korvexa_' + activeSingleReport.code + '.xls'; a.click();
+          } else if (fmt === 'csv' && tbl) {
             var rows = [];
             tbl.querySelectorAll('tr').forEach(function (tr) {
-              var cols = [];
-              tr.querySelectorAll('th,td').forEach(function (td) { cols.push(td.textContent.trim()); });
-              rows.push(cols);
+              var cols = []; tr.querySelectorAll('th,td').forEach(function (td) { cols.push(td.textContent.trim()); }); rows.push(cols);
             });
-            if (window.KorvexaPrint && rows.length > 1) window.KorvexaPrint.exportCSV('Korvexa_' + activeReportItem.code, rows[0], rows.slice(1));
+            if (window.KorvexaPrint && rows.length > 1) window.KorvexaPrint.exportCSV('Korvexa_' + activeSingleReport.code, rows[0], rows.slice(1));
           }
         };
       });
 
       refreshView();
     };
+
+    syncReportsSubmenuInSidebar();
   }
 
-  initCleanReportsModule();
+  initDaftraReportsSystem();
 })();

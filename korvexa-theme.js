@@ -707,14 +707,20 @@
     }
     if (!wideHost || G('kv-modern-dash')) return;
 
-    // إخفاء العناصر القديمة المكررة في لوحة التحكم (شريط صباح الخير والبطاقات القديمة)
-    Array.prototype.slice.call(wideHost.children).forEach(function (child) {
-      var txt = (child.textContent || '');
-      if (txt.indexOf('صباح الخير') !== -1 || txt.indexOf('مبيعات اليوم') !== -1 || txt.indexOf('مبيعات آخر 14 يوم') !== -1) {
-        child.style.display = 'none';
+       // إخفاء جميع أقسام لوحة التحكم القديمة المكررة مهما كان مستواها في الصفحة
+    var oldSelectors = wideHost.querySelectorAll('div, section');
+    oldSelectors.forEach(function (el) {
+      if (el.id === 'kv-modern-dash' || el.contains(G('kv-modern-dash')) || G('kv-modern-dash') && G('kv-modern-dash').contains(el)) return;
+      var txt = (el.textContent || '').trim();
+      if (
+        (txt.indexOf('صباح الخير') === 0) ||
+        (txt.indexOf('مبيعات اليوم') !== -1 && txt.indexOf('ذمم العملاء') !== -1 && txt.length < 600) ||
+        (txt.indexOf('مبيعات آخر 14 يوم') !== -1 && txt.length < 500) ||
+        (txt.indexOf('الأكثر مبيعاً — آخر 30 يوم') !== -1 && txt.length < 500)
+      ) {
+        el.style.display = 'none';
       }
     });
-
     var stats = getStoreStats();
     var userName = (typeof session !== 'undefined' && session && session.name) || 'محمد بدوي';
     var todayStr = new Date().toISOString().slice(0, 10);

@@ -1,4 +1,4 @@
-/* entry-editor.js v8 — مخصص لنظام Korvexa ERP (#doc=jr:sto:...) */
+/* entry-editor.js v9 — Korvexa ERP (زر في تفاصيل المستند + أزرار مباشرة في دفتر اليومية) */
 (function () {
   'use strict';
 
@@ -9,24 +9,27 @@
     return db.journal || db.entries || [];
   }
 
-  // 1. استخراج القيد بدقة من رابط Korvexa مثل: #doc=jr:sto:mxyq2478o7m0y
+  function isAdmin() {
+    if (typeof session !== 'undefined' && session && session.role && session.role !== 'admin') return false;
+    return true;
+  }
+
+  // 1. استخراج القيد من رابط التفاصيل (#doc=jr:sto:...)
   function findEntry() {
     var h = decodeURIComponent(location.hash || '');
     if (h.indexOf('#doc=') === -1) return null;
 
     var raw = h.replace('#doc=', '').split('&')[0];
     var parts = raw.split(':');
-    var id = parts[parts.length - 1]; // mxyq2478o7m0y
-    var kind = parts.length >= 2 ? parts[1] : parts[0]; // sto, ast, vch, inv...
+    var id = parts[parts.length - 1];
+    var kind = parts.length >= 2 ? parts[1] : parts[0];
     var journal = getJournal();
 
-    // البحث المباشر بالـ ID أو المرجع في دفتر اليومية
     var entry = journal.find(function (x) {
       return String(x.id) === id || String(x.ref || '') === id || String(x.no || '') === id;
     });
     if (entry) return entry;
 
-    // إذا كان مستند أصل ثابت (ast)
     if ((kind === 'ast' || raw.indexOf('ast') !== -1) && typeof db !== 'undefined' && db.assets) {
       var ast = (db.assets || []).find(function (x) { return String(x.id) === id || String(x.code) === id; });
       if (ast) {
@@ -46,7 +49,6 @@
       }
     }
 
-    // إذا كان إذن مخزني أو سند (sto / vch)
     if (typeof db !== 'undefined' && (db.vouchers || db.stockVouchers)) {
       var allVouchers = (db.vouchers || []).concat(db.stockVouchers || []);
       var vch = allVouchers.find(function (x) { return String(x.id) === id || String(x.no || '') === id; });
@@ -57,7 +59,6 @@
       }
     }
 
-    // إذا كانت فاتورة (inv)
     if (typeof db !== 'undefined' && db.invoices) {
       var inv = (db.invoices || []).find(function (x) { return String(x.id) === id || String(x.no || '') === id; });
       if (inv) {
@@ -72,12 +73,12 @@
     }) || null;
   }
 
-  // 2. حقن الزر بجانب أزرار تفاصيل المستند الظاهرة (طباعة / PDF / Excel)
-  function injectButton() {
+  // 2. حقن الزر في صفحة تفاصيل المستند (#doc=...)
+  function injectDocButton() {
     var h = location.hash || '';
     var existingBtn = G('eeBtn');
 
-    if (h.indexOf('#doc=') === -1) {
+    if (h.indexOf('#doc=') === -1 || !isAdmin()) {
       if (existingBtn) existingBtn.remove();
       return;
     }
@@ -88,20 +89,16 @@
       return;
     }
 
-    // التحقق من صلاحية المدير في Korvexa
-    if (typeof session !== 'undefined' && session && session.role && session.role !== 'admin') return;
-
     if (existingBtn) {
       existingBtn.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); openMenu(entry); };
       return;
     }
 
-    // البحث عن أزرار شريط تفاصيل المستند الظاهرة فقط (offsetParent !== null)
     var candidates = document.querySelectorAll('button');
     var anchor = null;
     for (var i = 0; i < candidates.length; i++) {
       var b = candidates[i];
-      if (b.offsetParent === null) continue; // تجاهل الأزرار المخفية في الصفحات الأخرى
+      if (b.offsetParent === null) continue;
       var txt = (b.textContent || '').trim();
       if (txt.indexOf('طباعة') !== -1 || txt.indexOf('PDF') !== -1 || txt.indexOf('Excel') !== -1) {
         anchor = b;
@@ -119,7 +116,6 @@
       btn.style.cssText = 'background:#2563eb;color:#fff;border:none;padding:6px 14px;border-radius:8px;cursor:pointer;font-weight:bold;margin-inline-start:6px;display:inline-flex;align-items:center;gap:4px;';
       anchor.parentElement.insertBefore(btn, anchor.nextSibling);
     } else {
-      // زر احتياطي في زاوية الشاشة لضمان الظهور دائماً
       btn.style.cssText = 'position:fixed;bottom:20px;left:20px;background:#2563eb;color:#fff;border:none;padding:10px 18px;border-radius:10px;box-shadow:0 4px 16px rgba(37,99,235,.4);cursor:pointer;font-weight:bold;z-index:9999;';
       document.body.appendChild(btn);
     }
@@ -131,7 +127,107 @@
     };
   }
 
-  // 3. قائمة الإجراءات السريعة
+  // 3. حقن أزرار (تعديل ✏️ / حذف 🗑️) داخل جدول دفتر اليومية مباشرة
+  function injectJournalTableButtons() {
+    if (!isAdmin()) return;
+    var journal = getJournal();
+    if (!journal.length) return;
+
+    var tables = document.querySelectorAll('table');
+    tables.forEach(function (tbl) {
+      if (tbl.offsetParent === null) return; // تجاهل الجداول المخفية
+
+      // التأكد أنه جدول دفتر اليومية (يحتوي على أعمدة التاريخ، المرجع، البيان، مدين، دائن)
+      var headerText = (tbl.querySelector('thead') ? tbl.querySelector('thead').textContent : '') || '';
+      if (headerText.indexOf('مدين') === -1 || headerText.indexOf('دائن') === -1 || headerText.indexOf('المرجع') === -1) return;
+
+      // إضافة عمود "إجراءات" لرأس الجدول إذا لم يكن موجوداً
+      var headRow = tbl.querySelector('thead tr');
+      if (headRow && !headRow.querySelector('.ee-th')) {
+        var th = document.createElement('th');
+        th.className = 'ee-th';
+        th.textContent = 'إجراءات';
+        th.style.cssText = 'text-align:center;white-space:nowrap;';
+        headRow.appendChild(th);
+      }
+
+      var rows = tbl.querySelectorAll('tbody tr');
+      var seenEntryIds = {};
+
+      rows.forEach(function (tr) {
+        if (tr.querySelector('.ee-td')) return;
+
+        // البحث عن القيد المطابق لهذا الصف (عبر الرابط أو المرجع داخل الصف)
+        var matchedEntry = null;
+        var docLink = tr.querySelector('a[href*="#doc="], [onclick*="doc="]');
+        if (docLink) {
+          var href = docLink.getAttribute('href') || docLink.getAttribute('onclick') || '';
+          var m = href.match(/doc=([^'"\s&]+)/);
+          if (m && m[1]) {
+            var p = decodeURIComponent(m[1]).split(':');
+            var eid = p[p.length - 1];
+            matchedEntry = journal.find(function (x) { return String(x.id) === eid || String(x.ref || '') === eid; });
+          }
+        }
+
+        // محاولة المطابقة عبر نص عمود المرجع إذا لم يوجد رابط مباشر
+        if (!matchedEntry) {
+          var cells = tr.querySelectorAll('td');
+          for (var c = 0; c < Math.min(cells.length, 4); c++) {
+            var cellTxt = (cells[c].textContent || '').trim();
+            if (cellTxt && cellTxt.length >= 2) {
+              matchedEntry = journal.find(function (x) {
+                return (x.ref && String(x.ref) === cellTxt) || (x.id && String(x.id) === cellTxt);
+              });
+              if (matchedEntry) break;
+            }
+          }
+        }
+
+        var td = document.createElement('td');
+        td.className = 'ee-td';
+        td.style.cssText = 'text-align:center;white-space:nowrap;vertical-align:middle;';
+
+        // إظهار الأزرار مرة واحدة عند أول سطر من أسطر القيد لتجنب التكرار المزعج
+        if (matchedEntry && !seenEntryIds[matchedEntry.id]) {
+          seenEntryIds[matchedEntry.id] = true;
+
+          var wrap = document.createElement('div');
+          wrap.style.cssText = 'display:inline-flex;gap:4px;align-items:center;justify-content:center;';
+
+          var bEdit = document.createElement('button');
+          bEdit.type = 'button';
+          bEdit.title = 'تعديل القيد';
+          bEdit.innerHTML = '✏️';
+          bEdit.style.cssText = 'background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:6px;padding:3px 7px;cursor:pointer;font-size:.82rem;';
+          bEdit.onclick = function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            openEditor(matchedEntry.id, false, matchedEntry);
+          };
+
+          var bDel = document.createElement('button');
+          bDel.type = 'button';
+          bDel.title = 'حذف القيد';
+          bDel.innerHTML = '🗑️';
+          bDel.style.cssText = 'background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:6px;padding:3px 7px;cursor:pointer;font-size:.82rem;';
+          bDel.onclick = function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            deleteEntry(matchedEntry);
+          };
+
+          wrap.appendChild(bEdit);
+          wrap.appendChild(bDel);
+          td.appendChild(wrap);
+        }
+
+        tr.appendChild(td);
+      });
+    });
+  }
+
+  // 4. قائمة الإجراءات السريعة (لزر التفاصيل)
   function openMenu(en) {
     var old = G('eeMenu'); if (old) old.remove();
 
@@ -159,7 +255,7 @@
     G('mCl').onclick = function () { overlay.remove(); };
   }
 
-  // 4. نافذة التعديل الكاملة
+  // 5. نافذة التعديل الكاملة
   function openEditor(id, addRow, entryObj) {
     var en = entryObj || getJournal().find(function (x) { return String(x.id) === String(id); });
     if (!en) { alert('تعذر العثور على القيد!'); return; }
@@ -289,7 +385,7 @@
     };
   }
 
-  // 5. الحذف مع التأكيد المزدوج
+  // 6. الحذف مع التأكيد المزدوج
   function deleteEntry(en) {
     if (!confirm('⚠️ هل أنت متأكد من حذف هذا القيد/الأصل؟\n\nهذا الإجراء لا يمكن التراجع عنه.')) return;
     if (!confirm('⚠️ تأكيد أخير: سيتم الحذف نهائياً من قاعدة البيانات!')) return;
@@ -298,7 +394,7 @@
       var idx = (db.assets || []).findIndex(function (x) { return String(x.id) === String(en._asset.id); });
       if (idx !== -1) db.assets.splice(idx, 1);
       commitChanges('تم حذف الأصل');
-      if (typeof go === 'function') go('journal');
+      if (location.hash.indexOf('#doc=') !== -1 && typeof go === 'function') go('journal');
       return;
     }
 
@@ -307,13 +403,13 @@
     if (idx2 !== -1) {
       journal.splice(idx2, 1);
       commitChanges('تم حذف القيد');
-      if (typeof go === 'function') go('journal');
+      if (location.hash.indexOf('#doc=') !== -1 && typeof go === 'function') go('journal');
     } else {
       alert('لم يتم العثور على القيد لحذفه.');
     }
   }
 
-  // 6. الحفظ في Korvexa (localStorage + Supabase) وإعادة رسم تفاصيل المستند فوراً
+  // 7. الحفظ وإعادة الرسم الفوري
   function commitChanges(msg) {
     if (typeof save === 'function') {
       save();
@@ -323,20 +419,28 @@
 
     if (typeof renderAll === 'function') renderAll();
 
-    // إعادة تشغيل معالج الـ hash في Korvexa لتحديث بيانات صفحة #doc=... فوراً
-    var currentHash = location.hash;
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    // إزالة خلايا الإجراءات القديمة لإعادة بنائها بالبيانات المحدثة
+    document.querySelectorAll('.ee-th, .ee-td').forEach(function (el) { el.remove(); });
+    injectAll();
+
+    if (location.hash.indexOf('#doc=') !== -1) {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    }
 
     if (typeof toast === 'function') toast('✅ ' + msg);
   }
 
-  // تشغيل الفحص عند تحميل الصفحة وعند أي تغيير في الـ DOM أو الرابط
-  var observer = new MutationObserver(function () { injectButton(); });
+  function injectAll() {
+    injectDocButton();
+    injectJournalTableButtons();
+  }
+
+  var observer = new MutationObserver(function () { injectAll(); });
   observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
 
-  window.addEventListener('hashchange', function () { setTimeout(injectButton, 100); });
-  setInterval(injectButton, 600);
-  setTimeout(injectButton, 200);
+  window.addEventListener('hashchange', function () { setTimeout(injectAll, 100); });
+  setInterval(injectAll, 700);
+  setTimeout(injectAll, 200);
 
-  console.log('[EE] ✅ Korvexa entry-editor v8 loaded');
+  console.log('[EE] ✅ Korvexa entry-editor v9 loaded');
 })();

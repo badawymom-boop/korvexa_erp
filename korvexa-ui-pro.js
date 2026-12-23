@@ -1,0 +1,251 @@
+/* korvexa-ui-pro.js v1.0 — ترقية واجهة لوحة التحكم والهيدر وقائمة الحساب والبحث الفوري والرسوم البيانية */
+(function () {
+  'use strict';
+
+  function upgradeUI() {
+    var app = window.Korvexa;
+    if (!app || app._uiProPatched) return;
+    app._uiProPatched = true;
+
+    // 1. ترقية الشريط العلوي (إضافة زر + السريع + قائمة حسابي المنسدلة الاحترافية)
+    var origEnter = app.enterApp.bind(app);
+    app.enterApp = function (isNewLogin) {
+      origEnter(isNewLogin);
+      enhanceTopbar(app);
+      injectFloatingHelp(app);
+    };
+
+    function enhanceTopbar(app) {
+      var topRight = document.querySelector('.topbar-right');
+      var topLeft = document.querySelector('.topbar-left');
+      if (!topRight || !topLeft || document.getElementById('kvQuickPlusBtn')) return;
+
+      // زر + للإضافة السريعة من أي مكان
+      var plusBtn = document.createElement('button');
+      plusBtn.id = 'kvQuickPlusBtn';
+      plusBtn.type = 'button';
+      plusBtn.className = 'top-pill';
+      plusBtn.style.cssText = 'background:#ffffff;color:#059669;font-size:1.1rem;padding:2px 11px;font-weight:900;';
+      plusBtn.textContent = '+';
+      plusBtn.title = 'إنشاء مستند جديد سريع';
+      topRight.appendChild(plusBtn);
+
+      plusBtn.onclick = function (e) {
+        e.stopPropagation();
+        var old = document.getElementById('kvPlusMenu');
+        if (old) { old.remove(); return; }
+        var m = document.createElement('div');
+        m.id = 'kvPlusMenu';
+        m.className = 'dots-menu';
+        m.style.cssText = 'top:52px;right:180px;min-width:200px;padding:8px;';
+        var items = [
+          { lbl: '🧾 إنشاء فاتورة مبيعات', go: 'new_invoice' },
+          { lbl: '🛒 فتح شاشة الكاشير POS', go: 'pos_screen' },
+          { lbl: '👥 إضافة عميل جديد', go: 'customers' },
+          { lbl: '📦 إذن مخزني (إضافة/صرف)', go: 'vouchers' },
+          { lbl: '📒 إضافة قيد يومية', go: 'new_journal' },
+          { lbl: '📑 تسجيل شيك جديد', go: 'checks_received' }
+        ];
+        m.innerHTML = items.map(function (it) {
+          return '<button type="button" class="dots-item" data-go="' + it.go + '">' + it.lbl + '</button>';
+        }).join('');
+        document.body.appendChild(m);
+        m.querySelectorAll('[data-go]').forEach(function (b) {
+          b.onclick = function () { m.remove(); app.navigate(b.getAttribute('data-go')); };
+        });
+        setTimeout(function () {
+          document.addEventListener('click', function h() { m.remove(); document.removeEventListener('click', h); });
+        }, 10);
+      };
+
+      // قائمة حسابي المنسدلة (مثل Daftra: رقم الدعم + الكود المتغير + رقم الحساب + تجديد الاشتراك)
+      var s = app.db.settings || {};
+      var supId = s.supportId || 'SUP-141089';
+      var accNo = s.accountNumber || ('498' + Math.floor(1000 + Math.random() * 9000));
+      s.accountNumber = accNo;
+
+      var userDropBtn = document.createElement('button');
+      userDropBtn.type = 'button';
+      userDropBtn.className = 'top-pill';
+      userDropBtn.style.cssText = 'background:rgba(15,23,42,0.22);color:#ffffff;border:1px solid rgba(255,255,255,0.3);display:flex;align-items:center;gap:6px;';
+      userDropBtn.innerHTML = '<span>👤 ' + (app.session.fullName || app.session.user) + '</span><span style="font-size:.7rem;">▼</span>';
+      topLeft.appendChild(userDropBtn);
+
+      userDropBtn.onclick = function (e) {
+        e.stopPropagation();
+        var old = document.getElementById('kvAccountDrop');
+        if (old) { old.remove(); return; }
+        var otpEl = document.getElementById('liveOtpVal');
+        var curOtp = otpEl ? otpEl.textContent : '842910';
+
+        var panel = document.createElement('div');
+        panel.id = 'kvAccountDrop';
+        panel.style.cssText = 'position:fixed;top:54px;left:16px;width:270px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 15px 35px rgba(0,0,0,0.18);z-index:99999;padding:12px;direction:rtl;font-size:.84rem;';
+        panel.innerHTML =
+          '<div style="font-weight:800;color:#64748b;font-size:.76rem;margin-bottom:8px;">حسابي وبيانات الدعم</div>' +
+          '<div style="background:#f8fafc;padding:8px 10px;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;"><span>🎧 رقم الدعم:</span><b>' + supId + '</b></div>' +
+          '<div style="background:#fef3c7;padding:8px 10px;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;color:#92400e;"><span>🔑 كود التحقق المتغير:</span><b>' + curOtp + '</b></div>' +
+          '<div style="background:#f8fafc;padding:8px 10px;border-radius:8px;margin-bottom:10px;display:flex;justify-content:space-between;"><span>🆔 رقم الحساب:</span><b>' + accNo + '</b></div>' +
+          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_account_info\')">✉️ بيانات الشركة والبريد</button>' +
+          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_apps\')">🧩 تطبيقات وموديولات الحساب</button>' +
+          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'support_center\')">🎬 مركز الدعم والفيديوهات</button>' +
+          '<a href="admin.html" class="dots-item" style="color:#059669;text-decoration:none;">🔄 تمديد / ترقية الاشتراك</a>' +
+          '<div style="border-top:1px solid #f1f5f9;margin-top:6px;padding-top:6px;">' +
+            '<button type="button" class="dots-item" style="color:#dc2626;" onclick="localStorage.removeItem(\'kv_cloud_session\');location.reload();">🚪 تسجيل الخروج</button>' +
+          '</div>';
+        document.body.appendChild(panel);
+        setTimeout(function () {
+          document.addEventListener('click', function h(ev) {
+            if (!panel.contains(ev.target)) { panel.remove(); document.removeEventListener('click', h); }
+          });
+        }, 10);
+      };
+    }
+
+    // 2. ترقية لوحة التحكم (شريط البحث السريع المزدوج + تبويبات الفواتير/الربح والخسارة/المتأخرات + منحنى المبيعات)
+    app.renderDashboard = function (container) {
+      var d = app.db;
+      var cur = d.settings.currency || 'ج.م';
+      var today = new Date().toISOString().slice(0, 10);
+      var monthAgo = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+
+      var totalSales = d.invoices.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+      var paidSales = d.invoices.reduce(function (s, i) { return s + Number(i.paid || 0); }, 0);
+      var unpaidSales = Math.max(0, totalSales - paidSales);
+      var totalExp = d.expenses.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+      var netProfit = totalSales - totalExp;
+
+      var sum = (paidSales + unpaidSales) || 1;
+      var paidPct = Math.round((paidSales / sum) * 100);
+      var dashPaid = (paidPct * 2.51).toFixed(1);
+
+      container.innerHTML =
+        '<div style="text-align:center;margin-bottom:14px;">' +
+          '<div style="font-size:.8rem;color:#64748b;">' + today + '</div>' +
+          '<h2 style="margin:4px 0 0;font-size:1.55rem;font-weight:900;color:#0f172a;">أهلاً ' + (app.session.fullName || app.session.user) + '، مرحباً بعودتك!</h2>' +
+        '</div>' +
+
+        /* شريط البحث السريع المزدوج (البحث عن الفواتير | البحث عن العملاء) */
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">' +
+          '<div style="display:flex;background:#fff;border:1px solid #cbd5e1;border-radius:9px;overflow:hidden;">' +
+            '<input id="dashSearchInv" style="border:none;flex:1;padding:9px 12px;font-family:Cairo,sans-serif;font-size:.86rem;outline:none;" placeholder="🔍 البحث السريع عن الفواتير برقم الفاتورة أو العميل...">' +
+            '<button type="button" id="btnDashSearchInv" style="background:#f8fafc;border:none;border-right:1px solid #e2e8f0;padding:0 16px;font-family:Cairo,sans-serif;font-weight:700;cursor:pointer;">بحث</button>' +
+          '</div>' +
+          '<div style="display:flex;background:#fff;border:1px solid #cbd5e1;border-radius:9px;overflow:hidden;">' +
+            '<input id="dashSearchCust" style="border:none;flex:1;padding:9px 12px;font-family:Cairo,sans-serif;font-size:.86rem;outline:none;" placeholder="🔍 البحث السريع عن العملاء بالاسم أو الهاتف...">' +
+            '<button type="button" id="btnDashSearchCust" style="background:#f8fafc;border:none;border-right:1px solid #e2e8f0;padding:0 16px;font-family:Cairo,sans-serif;font-weight:700;cursor:pointer;">بحث</button>' +
+          '</div>' +
+        '</div>' +
+
+        /* بطاقات الوصول السريع الـ 6 */
+        '<div class="quick-grid-6">' +
+          '<div class="q-card" data-go="pos_screen"><div class="q-ico">🛒</div><b>بدء البيع</b></div>' +
+          '<div class="q-card" data-go="new_invoice"><div class="q-ico">🧾</div><b>إنشاء فاتورة</b></div>' +
+          '<div class="q-card" data-go="vouchers"><div class="q-ico">📦</div><b>الأذون المخزنية</b></div>' +
+          '<div class="q-card" data-go="invoices"><div class="q-ico">📄</div><b>الفواتير</b></div>' +
+          '<div class="q-card" data-go="customers"><div class="q-ico">👥</div><b>العملاء</b></div>' +
+          '<div class="q-card" data-go="fleet_trips"><div class="q-ico">🚛</div><b>السيارات والحركة</b></div>' +
+        '</div>' +
+
+        /* شريط التبديل الوسطي (الفواتير | الربح والخسارة | أحدث الفواتير المتأخرة) */
+        '<div style="display:flex;justify-content:center;gap:8px;margin:18px 0 14px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-info dash-subtab" data-dtab="recent">📄 أحدث الفواتير</button>' +
+          '<button type="button" class="btn btn-light dash-subtab" data-dtab="pnl">📈 الربح والخسارة</button>' +
+          '<button type="button" class="btn btn-light dash-subtab" data-dtab="overdue">⚠️ فواتير متأخرة / آجلة</button>' +
+        '</div>' +
+
+        /* محتوى التبويب المختار */
+        '<div class="card" id="dashTabContent"></div>' +
+
+        /* قسم الرسوم البيانية المزدوج (منحنى المبيعات + دونات حالة التحصيل) */
+        '<div class="card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">' +
+            '<h3 style="margin:0;font-size:1.1rem;font-weight:800;">📊 الفواتير من <span style="color:var(--info);">' + monthAgo + '</span> إلى <span style="color:var(--info);">' + today + '</span></h3>' +
+            '<button type="button" class="btn btn-info" style="padding:5px 12px;font-size:.8rem;" onclick="Korvexa.navigate(\'reports\')">⚙️ التفاصيل والتقارير</button>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:2.2fr 1fr;gap:20px;align-items:center;">' +
+            '<div>' +
+              '<div style="font-size:.82rem;color:#64748b;margin-bottom:8px;text-align:center;">التقرير اليومي لملخص الفواتير (' + cur + ')</div>' +
+              '<svg viewBox="0 0 500 160" style="width:100%;height:165px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;">' +
+                '<line x1="30" y1="130" x2="480" y2="130" stroke="#cbd5e1" stroke-width="1.5"/>' +
+                '<line x1="30" y1="85" x2="480" y2="85" stroke="#e2e8f0" stroke-dasharray="4"/>' +
+                '<line x1="30" y1="40" x2="480" y2="40" stroke="#e2e8f0" stroke-dasharray="4"/>' +
+                '<polyline fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="3" points="30,130 110,115 190,95 270,110 350,55 430,75 480,45 480,130"/>' +
+                '<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="30,130 110,122 190,108 270,118 350,78 430,90 480,68"/>' +
+              '</svg>' +
+              '<div style="display:flex;justify-content:center;gap:18px;font-size:.78rem;font-weight:700;margin-top:8px;">' +
+                '<span style="color:#10b981;">● إجمالي الفواتير (' + totalSales.toFixed(2) + ')</span>' +
+                '<span style="color:#2563eb;">● المحصّل (' + paidSales.toFixed(2) + ')</span>' +
+                '<span style="color:#ef4444;">● الآجل (' + unpaidSales.toFixed(2) + ')</span>' +
+              '</div>' +
+            '</div>' +
+            '<div style="text-align:center;border-right:1px solid #f1f5f9;padding-right:16px;">' +
+              '<div style="font-size:.82rem;color:#64748b;margin-bottom:8px;">ملخص المدفوعات (' + cur + ')</div>' +
+              '<svg viewBox="0 0 100 100" style="width:135px;height:135px;transform:rotate(-90deg);">' +
+                '<circle cx="50" cy="50" r="38" fill="transparent" stroke="#ef4444" stroke-width="15"></circle>' +
+                '<circle cx="50" cy="50" r="38" fill="transparent" stroke="#10b981" stroke-width="15" stroke-dasharray="' + dashPaid + ' 238.7"></circle>' +
+              '</svg>' +
+              '<div style="margin-top:8px;font-size:.8rem;font-weight:700;"><span style="color:#059669;">● مدفوعة (' + paidPct + '%)</span> &nbsp; <span style="color:#ef4444;">● غير مدفوعة (' + (100 - paidPct) + '%)</span></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      function renderSubTab(mode) {
+        var box = document.getElementById('dashTabContent');
+        if (mode === 'pnl') {
+          box.innerHTML =
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center;">' +
+              '<div style="background:#ecfdf5;padding:14px;border-radius:10px;"><div style="color:#065f46;font-size:.82rem;">إجمالي الإيرادات</div><div style="font-size:1.35rem;font-weight:900;color:#059669;">' + totalSales.toFixed(2) + ' ' + cur + '</div></div>' +
+              '<div style="background:#fef2f2;padding:14px;border-radius:10px;"><div style="color:#991b1b;font-size:.82rem;">إجمالي المصروفات</div><div style="font-size:1.35rem;font-weight:900;color:#dc2626;">' + totalExp.toFixed(2) + ' ' + cur + '</div></div>' +
+              '<div style="background:#eff6ff;padding:14px;border-radius:10px;"><div style="color:#1e40af;font-size:.82rem;">صافي الربح</div><div style="font-size:1.35rem;font-weight:900;color:#2563eb;">' + netProfit.toFixed(2) + ' ' + cur + '</div></div>' +
+            '</div>';
+        } else {
+          var list = (mode === 'overdue')
+            ? d.invoices.filter(function (i) { return (Number(i.total || 0) - Number(i.paid || 0)) > 0; })
+            : d.invoices.slice(0, 6);
+          box.innerHTML = list.length
+            ? '<table class="kv-table"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>' +
+              list.map(function (iv) {
+                var rem = Number(iv.total || 0) - Number(iv.paid || 0);
+                return '<tr><td><b>#' + iv.no + '</b></td><td>' + iv.date + '</td><td>' + iv.customerName + '</td><td><b>' + Number(iv.total).toFixed(2) + '</b></td><td>' + Number(iv.paid).toFixed(2) + '</td>' +
+                  '<td>' + (rem <= 0 ? '<span class="badge badge-green">مسددة</span>' : '<span class="badge badge-red">' + rem.toFixed(2) + '</span>') + '</td></tr>';
+              }).join('') + '</tbody></table>'
+            : '<div style="text-align:center;padding:18px;color:#64748b;">لا توجد فواتير في هذا القسم حالياً.</div>';
+        }
+      }
+
+      container.querySelectorAll('.dash-subtab').forEach(function (btn) {
+        btn.onclick = function () {
+          container.querySelectorAll('.dash-subtab').forEach(function (b) { b.className = 'btn btn-light dash-subtab'; });
+          btn.className = 'btn btn-info dash-subtab';
+          renderSubTab(btn.getAttribute('data-dtab'));
+        };
+      });
+
+      container.querySelectorAll('.q-card').forEach(function (c) {
+        c.onclick = function () { app.navigate(c.getAttribute('data-go')); };
+      });
+
+      document.getElementById('btnDashSearchInv').onclick = function () { app.navigate('invoices'); };
+      document.getElementById('btnDashSearchCust').onclick = function () { app.navigate('customers'); };
+
+      renderSubTab('recent');
+    };
+
+    // 3. زر المساعدة العائم أسفل اليسار ("لديك سؤال؟")
+    function injectFloatingHelp(app) {
+      if (document.getElementById('kvFloatHelpBtn')) return;
+      var btn = document.createElement('button');
+      btn.id = 'kvFloatHelpBtn';
+      btn.type = 'button';
+      btn.style.cssText = 'position:fixed;bottom:18px;left:18px;z-index:9998;background:#0ea5e9;color:#fff;border:none;border-radius:99px;padding:9px 18px;font-family:Cairo,sans-serif;font-weight:800;font-size:.85rem;box-shadow:0 8px 20px rgba(14,165,233,0.35);cursor:pointer;display:flex;align-items:center;gap:6px;';
+      btn.innerHTML = '💬 لديك سؤال؟';
+      btn.onclick = function () { app.navigate('support_center'); };
+      document.body.appendChild(btn);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upgradeUI);
+  else upgradeUI();
+  setTimeout(upgradeUI, 200);
+})();

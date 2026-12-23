@@ -522,4 +522,155 @@
   }
 
   initAllCRMAndHeader();
+    // ترقية لوحة التحكم (Dashboard) الكاملة لتطابق الصورة (المبيعات + المدفوعات + المستحقات + الأنشطة الحديثة)
+  function upgradeFullDashboard() {
+    var app = window.Korvexa;
+    if (!app || app._fullDashV4Done) return;
+    app._fullDashV4Done = true;
+
+    app.renderDashboard = function (container) {
+      var d = app.db;
+      var cur = d.settings.currency || 'ج.م';
+      var today = new Date().toISOString().slice(0, 10);
+      var monthAgo = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+
+      var totalSales = d.invoices.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+      var paidSales = d.invoices.reduce(function (s, i) { return s + Number(i.paid || 0); }, 0);
+      var unpaidSales = Math.max(0, totalSales - paidSales);
+      var totalReceipts = d.receipts.reduce(function (s, r) { return s + Number(r.amount || 0); }, 0) + paidSales;
+      var totalExp = d.expenses.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+
+      var sum = (paidSales + unpaidSales) || 1;
+      var paidPct = Math.round((paidSales / sum) * 100);
+      var dashPaid = (paidPct * 2.51).toFixed(1);
+
+      var overdueCustomers = d.customers.filter(function (c) { return Number(c.balance || 0) > 0; });
+
+      container.innerHTML =
+        '<div style="max-width:1060px;margin:0 auto;">' +
+          '<div style="text-align:center;margin-bottom:14px;">' +
+            '<div style="font-size:.78rem;color:#64748b;">' + today + '</div>' +
+            '<h2 style="margin:4px 0 0;font-size:1.5rem;font-weight:900;color:#0f172a;">أهلاً ' + (app.session.fullName || app.session.user) + '، مرحباً بعودتك!</h2>' +
+          '</div>' +
+
+          /* شريط البحث السريع المزدوج */
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">' +
+            '<div style="display:flex;background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">' +
+              '<input id="fdInvQ" style="border:none;flex:1;padding:8px 12px;font-family:Cairo,sans-serif;font-size:.85rem;outline:none;" placeholder="🔍 البحث عن الفواتير...">' +
+              '<button type="button" onclick="Korvexa.navigate(\'invoices\')" style="background:#f8fafc;border:none;border-right:1px solid #e2e8f0;padding:0 16px;font-family:Cairo,sans-serif;font-weight:700;cursor:pointer;">بحث</button>' +
+            '</div>' +
+            '<div style="display:flex;background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">' +
+              '<input id="fdCustQ" style="border:none;flex:1;padding:8px 12px;font-family:Cairo,sans-serif;font-size:.85rem;outline:none;" placeholder="🔍 البحث عن العملاء...">' +
+              '<button type="button" onclick="Korvexa.navigate(\'customers\')" style="background:#f8fafc;border:none;border-right:1px solid #e2e8f0;padding:0 16px;font-family:Cairo,sans-serif;font-weight:700;cursor:pointer;">بحث</button>' +
+            '</div>' +
+          '</div>' +
+
+          /* بطاقات الوصول السريع الست */
+          '<div class="quick-grid-6" style="margin-bottom:18px;">' +
+            '<div class="q-card" data-go="pos_screen"><div class="q-ico">🛒</div><b>بدء البيع</b></div>' +
+            '<div class="q-card" data-go="new_invoice"><div class="q-ico">🧾</div><b>إنشاء فاتورة</b></div>' +
+            '<div class="q-card" data-go="vouchers"><div class="q-ico">📦</div><b>الأذون المخزنية</b></div>' +
+            '<div class="q-card" data-go="invoices"><div class="q-ico">📄</div><b>الفواتير</b></div>' +
+            '<div class="q-card" data-go="customers"><div class="q-ico">👥</div><b>العملاء</b></div>' +
+            '<div class="q-card" data-go="checks_clearing"><div class="q-ico">⚖️</div><b>مقاصة الشيكات</b></div>' +
+          '</div>' +
+
+          /* 1. قسم المبيعات والفواتير */
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+            '<b style="color:#475569;font-size:.92rem;">المبيعات</b>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button type="button" class="btn btn-info" style="padding:4px 10px;font-size:.78rem;" onclick="Korvexa.navigate(\'invoices\')">📄 الفواتير</button>' +
+              '<button type="button" class="btn btn-light" style="padding:4px 10px;font-size:.78rem;" onclick="Korvexa.navigate(\'reports\')">📈 الربح والخسارة</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+              '<h3 style="margin:0;font-size:1.05rem;">الفواتير من <span style="color:var(--info);">' + monthAgo + '</span> إلى <span style="color:var(--info);">' + today + '</span></h3>' +
+              '<button type="button" class="btn btn-info" style="padding:4px 12px;font-size:.78rem;" onclick="Korvexa.navigate(\'reports\')">⚙️ التفاصيل</button>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:2.2fr 1fr;gap:18px;align-items:center;">' +
+              '<div>' +
+                '<svg viewBox="0 0 500 140" style="width:100%;height:145px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;">' +
+                  '<polyline fill="rgba(16,185,129,0.14)" stroke="#10b981" stroke-width="2.8" points="20,120 90,115 160,85 230,115 300,45 370,110 440,65 485,95 485,125 20,125"/>' +
+                '</svg>' +
+                '<div style="display:flex;justify-content:center;gap:16px;font-size:.78rem;font-weight:700;margin-top:6px;">' +
+                  '<span style="color:#10b981;">● الإجمالي (' + totalSales.toFixed(2) + ')</span>' +
+                  '<span style="color:#2563eb;">● المحصّل (' + paidSales.toFixed(2) + ')</span>' +
+                  '<span style="color:#ef4444;">● الآجل (' + unpaidSales.toFixed(2) + ')</span>' +
+                '</div>' +
+              '</div>' +
+              '<div style="text-align:center;">' +
+                '<svg viewBox="0 0 100 100" style="width:125px;height:125px;transform:rotate(-90deg);">' +
+                  '<circle cx="50" cy="50" r="38" fill="transparent" stroke="#ef4444" stroke-width="15"></circle>' +
+                  '<circle cx="50" cy="50" r="38" fill="transparent" stroke="#10b981" stroke-width="15" stroke-dasharray="' + dashPaid + ' 238.7"></circle>' +
+                '</svg>' +
+                '<div style="margin-top:6px;font-size:.78rem;font-weight:700;"><span style="color:#059669;">● مدفوعة (' + paidPct + '%)</span> &nbsp; <span style="color:#ef4444;">● غير مدفوعة (' + (100 - paidPct) + '%)</span></div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          /* 2. قسم المدفوعات والمقبوضات */
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;">' +
+            '<b style="color:#475569;font-size:.92rem;">المدفوعات</b>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button type="button" class="btn btn-light" style="padding:4px 10px;font-size:.78rem;" onclick="Korvexa.navigate(\'receipts\')">💰 سندات القبض</button>' +
+              '<button type="button" class="btn btn-light" style="padding:4px 10px;font-size:.78rem;" onclick="Korvexa.navigate(\'expenses\')">💸 المصروفات</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+              '<h3 style="margin:0;font-size:1.05rem;">المدفوعات والمقبوضات من <span style="color:#059669;">' + monthAgo + '</span> إلى <span style="color:#059669;">' + today + '</span></h3>' +
+              '<button type="button" class="btn btn-primary" style="padding:4px 12px;font-size:.78rem;" onclick="Korvexa.navigate(\'treasury\')">⚙️ التفاصيل</button>' +
+            '</div>' +
+            '<svg viewBox="0 0 500 120" style="width:100%;height:125px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;">' +
+              '<polyline fill="rgba(14,165,233,0.14)" stroke="#0ea5e9" stroke-width="2.6" points="20,105 95,90 170,60 245,95 320,35 395,80 480,50 480,110 20,110"/>' +
+            '</svg>' +
+            '<div style="display:flex;justify-content:center;gap:20px;font-size:.8rem;font-weight:700;margin-top:6px;">' +
+              '<span style="color:#0ea5e9;">● إجمالي المقبوضات: ' + totalReceipts.toFixed(2) + ' ' + cur + '</span>' +
+              '<span style="color:#f59e0b;">● إجمالي المصروفات: ' + totalExp.toFixed(2) + ' ' + cur + '</span>' +
+            '</div>' +
+          '</div>' +
+
+          /* 3. قسم المستحقات ومطالبات الديون */
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;">' +
+            '<b style="color:#475569;font-size:.92rem;">المستحقات ومطالبات الديون</b>' +
+            '<button type="button" class="btn btn-light" style="padding:3px 10px;font-size:.76rem;" onclick="Korvexa.navigate(\'customers\')">عرض الجميع</button>' +
+          '</div>' +
+          '<div class="card">' +
+            (overdueCustomers.length ? overdueCustomers.slice(0, 5).map(function (c) {
+              return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;">' +
+                '<div><b>' + c.name + '</b><div style="font-size:.76rem;color:#64748b;">' + (c.phone || 'بدون هاتف') + ' — ' + (c.category || 'عام') + '</div></div>' +
+                '<div style="display:flex;align-items:center;gap:12px;">' +
+                  '<div style="text-align:left;"><b>' + Number(c.balance).toFixed(2) + ' ' + cur + '</b><br><span class="badge badge-red">مستحق التحصيل</span></div>' +
+                  '<button type="button" class="btn btn-light" style="padding:4px 9px;" onclick="Korvexa.navigate(\'receipts\')">تحصيل</button>' +
+                '</div>' +
+              '</div>';
+            }).join('') : '<div style="text-align:center;padding:16px;color:#64748b;">لا توجد مديونيات متأخرة على العملاء حالياً.</div>') +
+          '</div>' +
+
+          /* 4. قسم الأنشطة الحديثة (Activity Log) */
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;">' +
+            '<b style="color:#475569;font-size:.92rem;">الأنشطة الحديثة في النظام</b>' +
+            '<button type="button" class="btn btn-light" style="padding:3px 10px;font-size:.76rem;" onclick="Korvexa.navigate(\'journal\')">عرض القيود</button>' +
+          '</div>' +
+          '<div class="card">' +
+            (d.journal.length ? d.journal.slice(0, 6).map(function (j) {
+              return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:.84rem;">' +
+                '<div><span class="badge badge-blue">#' + j.no + '</span> <b>' + j.memo + '</b></div>' +
+                '<div style="color:#64748b;font-size:.78rem;">' + j.date + ' — بواسطة ' + (app.session.fullName || app.session.user) + '</div>' +
+              '</div>';
+            }).join('') : '<div style="text-align:center;padding:16px;color:#64748b;">لا توجد أنشطة حديثة مسجلة بعد.</div>') +
+          '</div>' +
+        '</div>';
+
+      container.querySelectorAll('.q-card').forEach(function (c) {
+        c.onclick = function () { app.navigate(c.getAttribute('data-go')); };
+      });
+    };
+
+    if (app.db && (!localStorage.getItem('kv_last_route') || localStorage.getItem('kv_last_route') === 'dashboard')) {
+      app.renderDashboard(document.getElementById('mainContent'));
+    }
+  }
+  setTimeout(upgradeFullDashboard, 250);
 })();

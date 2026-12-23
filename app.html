@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Korvexa Cloud ERP — منصة إدارة الأعمال السحابية</title>
+  <title>Korvexa Cloud ERP — نظام إدارة موارد المؤسسات المتكامل</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="preconnect" href="https://googleapis.com" />
-  <link rel="preconnect" href="https://gstatic.com" crossorigin />
   <link href="https://googleapis.com" rel="stylesheet" />
   <style>
     :root {
@@ -15,340 +13,155 @@
       --primary-soft: #ecfdf5;
       --topbar-bg: #10b981;
       --topbar-text: #ffffff;
-      --bg: #f3f5f8;
+      --bg: #f1f5f9;
       --surface: #ffffff;
       --border: #e2e8f0;
       --text: #1e293b;
       --muted: #64748b;
-      --danger: #ef4444;
       --info: #2563eb;
+      --danger: #dc2626;
       --warning: #f59e0b;
     }
 
     * { box-sizing: border-box; }
-    body, html {
-      margin: 0; padding: 0;
-      font-family: 'Cairo', sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      height: 100%;
-    }
+    body, html { margin: 0; padding: 0; font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--text); height: 100%; }
 
-    /* شاشة تسجيل الدخول SaaS */
-    #loginScreen {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      padding: 20px;
-    }
-    .login-card {
-      background: #fff;
-      width: 100%;
-      max-width: 420px;
-      border-radius: 16px;
-      padding: 32px;
-      box-shadow: 0 25px 50px rgba(0,0,0,0.35);
-      text-align: center;
-    }
-    .login-logo {
-      font-size: 1.8rem;
-      font-weight: 800;
-      color: var(--primary);
-      margin-bottom: 4px;
-    }
-    .login-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 22px; }
+    /* شاشة الدخول SaaS */
+    #loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0f172a, #1e293b); padding: 20px; }
+    .login-card { background: #fff; width: 100%; max-width: 420px; border-radius: 16px; padding: 32px; box-shadow: 0 25px 50px rgba(0,0,0,0.35); text-align: center; }
+    .login-logo { font-size: 1.8rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
     .form-group { text-align: right; margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; }
-    .form-control {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-family: 'Cairo', sans-serif;
-      font-size: 0.9rem;
-    }
-    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(16,185,129,0.15); }
+    .form-group label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
+    .form-control { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Cairo', sans-serif; font-size: 0.88rem; }
+    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(16,185,129,0.14); }
 
-    .btn {
-      font-family: 'Cairo', sans-serif;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 16px;
-      font-weight: 700;
-      font-size: 0.88rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: all 0.15s;
-    }
+    .btn { font-family: 'Cairo', sans-serif; border: none; border-radius: 8px; padding: 8px 15px; font-weight: 700; font-size: 0.86rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-dark); }
     .btn-info { background: var(--info); color: #fff; }
     .btn-danger { background: #fee2e2; color: #dc2626; }
-    .btn-light { background: #f1f5f9; color: #334155; border: 1px solid var(--border); }
+    .btn-light { background: #f8fafc; color: #334155; border: 1px solid var(--border); }
     .btn-block { width: 100%; padding: 11px; font-size: 0.95rem; }
 
-    /* الهيكل الرئيسي للتطبيق بعد الدخول */
+    /* واجهة التطبيق */
     #appShell { display: none; min-height: 100vh; flex-direction: column; }
 
-    /* الشريط العلوي */
-    .topbar {
-      height: 56px;
-      background: var(--topbar-bg);
-      color: var(--topbar-text);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 18px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    }
-    .topbar-right, .topbar-left { display: flex; align-items: center; gap: 10px; }
-    .brand-title { font-size: 1.2rem; font-weight: 800; letter-spacing: 0.3px; }
-    .top-pill {
-      background: rgba(255,255,255,0.92);
-      color: #1e293b;
-      border: none;
-      border-radius: 8px;
-      padding: 5px 12px;
-      font-family: 'Cairo', sans-serif;
-      font-size: 0.82rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .topbar { height: 54px; background: var(--topbar-bg); color: var(--topbar-text); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .topbar-right, .topbar-left { display: flex; align-items: center; gap: 8px; }
+    .top-pill { background: rgba(255,255,255,0.95); color: #1e293b; border: none; border-radius: 7px; padding: 5px 11px; font-family: 'Cairo', sans-serif; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 
-    /* الحاوية الوسطى: سايدبار + منطقة العمل */
-    .workspace { display: flex; flex: 1; min-height: calc(100vh - 56px); }
+    .workspace { display: flex; flex: 1; min-height: calc(100vh - 54px); }
 
-    /* السايدبار القابل للطي */
-    .sidebar {
-      width: 255px;
-      min-width: 255px;
-      background: var(--surface);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: width 0.22s ease, min-width 0.22s ease;
-      overflow-y: auto;
-      max-height: calc(100vh - 56px);
-      position: sticky;
-      top: 56px;
-    }
-    body.sb-collapsed .sidebar { width: 66px; min-width: 66px; }
-    body.sb-collapsed .sb-txt,
-    body.sb-collapsed .sb-arrow,
-    body.sb-collapsed .sb-sub,
-    body.sb-collapsed .sb-user-meta { display: none !important; }
+    /* السايدبار الكامل للـ 16 موديول */
+    .sidebar { width: 250px; min-width: 250px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; transition: width 0.2s ease, min-width 0.2s ease; overflow-y: auto; max-height: calc(100vh - 54px); position: sticky; top: 54px; }
+    body.sb-collapsed .sidebar { width: 62px; min-width: 62px; }
+    body.sb-collapsed .sb-txt, body.sb-collapsed .sb-arrow, body.sb-collapsed .sb-sub, body.sb-collapsed .sb-user-meta { display: none !important; }
 
-    .sb-menu { padding: 10px 8px; display: flex; flex-direction: column; gap: 4px; }
-    .sb-group { border-radius: 8px; }
-    .sb-btn {
-      width: 100%;
-      background: transparent;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-family: 'Cairo', sans-serif;
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: #334155;
-      cursor: pointer;
-      transition: 0.15s;
-    }
+    .sb-menu { padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; }
+    .sb-btn { width: 100%; background: transparent; border: none; border-radius: 7px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; font-family: 'Cairo', sans-serif; font-size: 0.85rem; font-weight: 700; color: #334155; cursor: pointer; transition: 0.12s; }
     .sb-btn:hover { background: #f8fafc; color: var(--primary-dark); }
     .sb-btn.active { background: var(--primary-soft); color: var(--primary-dark); border-right: 3px solid var(--primary); }
-    .sb-btn-left { display: flex; align-items: center; gap: 10px; }
-    .sb-ico { font-size: 1.1rem; width: 22px; text-align: center; }
-    .sb-arrow { font-size: 0.7rem; color: #94a3b8; transition: transform 0.2s; }
+    .sb-btn-left { display: flex; align-items: center; gap: 9px; }
+    .sb-ico { font-size: 1rem; width: 20px; text-align: center; }
+    .sb-arrow { font-size: 0.68rem; color: #94a3b8; transition: transform 0.18s; }
     .sb-btn.open .sb-arrow { transform: rotate(180deg); }
 
-    .sb-sub {
-      display: none;
-      flex-direction: column;
-      background: #f8fafc;
-      border-radius: 8px;
-      margin: 2px 6px 6px;
-      padding: 4px;
-      gap: 2px;
-    }
+    .sb-sub { display: none; flex-direction: column; background: #f8fafc; border-radius: 7px; margin: 2px 4px 5px; padding: 3px; gap: 1px; }
     .sb-sub.open { display: flex; }
-    .sb-sub-btn {
-      width: 100%;
-      text-align: right;
-      background: transparent;
-      border: none;
-      border-radius: 6px;
-      padding: 7px 12px;
-      font-family: 'Cairo', sans-serif;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: #475569;
-      cursor: pointer;
-    }
+    .sb-sub-btn { width: 100%; text-align: right; background: transparent; border: none; border-radius: 5px; padding: 6px 12px; font-family: 'Cairo', sans-serif; font-size: 0.8rem; font-weight: 600; color: #475569; cursor: pointer; }
     .sb-sub-btn:hover { background: #fff; color: var(--primary-dark); }
     .sb-sub-btn.active-sub { background: #fff; color: var(--primary-dark); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
 
-    .sb-footer {
-      padding: 12px;
-      border-top: 1px solid var(--border);
-      background: #f8fafc;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .sb-footer { padding: 10px 12px; border-top: 1px solid var(--border); background: #f8fafc; display: flex; align-items: center; justify-content: space-between; }
 
-    /* منطقة المحتوى الرئيسية */
-    .main-area {
-      flex: 1;
-      padding: 20px 24px 40px;
-      overflow-x: hidden;
-    }
+    /* منطقة العمل */
+    .main-area { flex: 1; padding: 18px 22px 40px; overflow-x: hidden; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; box-shadow: 0 1px 2px rgba(15,23,42,0.03); margin-bottom: 16px; }
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .page-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: #0f172a; }
 
-    /* البطاقات والجداول القياسية */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-      box-shadow: 0 1px 3px rgba(15,23,42,0.03);
-      margin-bottom: 18px;
-    }
-    .page-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .page-title { margin: 0; font-size: 1.3rem; font-weight: 800; color: #0f172a; }
+    /* شبكة بطاقات الإعدادات الفرعية (نفس تصميم الصورة المرفقة) */
+    .settings-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .set-tile { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 24px 18px; text-align: center; cursor: pointer; transition: 0.18s; }
+    .set-tile:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: 0 6px 18px rgba(0,0,0,0.06); }
+    .set-tile-ico { font-size: 2rem; color: #475569; margin-bottom: 10px; }
+    .set-tile-title { font-size: 0.98rem; font-weight: 800; color: #1e293b; margin-bottom: 6px; }
+    .set-tile-desc { font-size: 0.78rem; color: #64748b; line-height: 1.5; }
 
-    .quick-grid-6 {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .q-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px 10px;
-      text-align: center;
-      cursor: pointer;
-      transition: 0.18s;
-    }
-    .q-card:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: 0 6px 16px rgba(0,0,0,0.06); }
-    .q-ico {
-      width: 44px; height: 44px; margin: 0 auto 8px; border-radius: 10px;
-      background: var(--primary-soft); color: var(--primary-dark);
-      display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
-    }
+    .quick-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 18px; }
+    .q-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 16px 8px; text-align: center; cursor: pointer; transition: 0.15s; }
+    .q-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .q-ico { width: 42px; height: 42px; margin: 0 auto 8px; border-radius: 10px; background: var(--primary-soft); color: var(--primary-dark); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
 
-    table.kv-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    table.kv-table th {
-      background: #f8fafc;
-      color: #475569;
-      font-weight: 700;
-      padding: 11px 12px;
-      text-align: right;
-      border-bottom: 1px solid var(--border);
-    }
-    table.kv-table td {
-      padding: 11px 12px;
-      border-bottom: 1px solid #f1f5f9;
-      color: #1e293b;
-    }
+    table.kv-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    table.kv-table th { background: #f8fafc; color: #475569; font-weight: 700; padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); }
+    table.kv-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
     table.kv-table tr:hover td { background: #f8fafc; }
 
-    .badge { padding: 3px 9px; border-radius: 99px; font-size: 0.76rem; font-weight: 700; display: inline-block; }
+    .badge { padding: 2px 9px; border-radius: 99px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
     .badge-green { background: #dcfce7; color: #15803d; }
     .badge-red { background: #fee2e2; color: #dc2626; }
     .badge-blue { background: #dbeafe; color: #1d4ed8; }
     .badge-amber { background: #fef3c7; color: #b45309; }
 
-    #toastBox {
-      position: fixed; bottom: 20px; left: 20px; z-index: 99999;
-      background: #0f172a; color: #fff; padding: 10px 18px;
-      border-radius: 10px; font-weight: 700; font-size: 0.88rem;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.25); display: none;
-    }
+    /* قائمة الثلاث نقاط */
+    .dots-btn { background: #e2e8f0; color: #1e293b; border: none; border-radius: 6px; padding: 3px 10px; font-weight: 800; cursor: pointer; }
+    .dots-menu { position: fixed; z-index: 99999; background: #fff; border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 10px 25px rgba(0,0,0,0.18); padding: 5px; min-width: 170px; direction: rtl; }
+    .dots-item { width: 100%; text-align: right; background: none; border: none; padding: 7px 10px; border-radius: 6px; font-family: 'Cairo', sans-serif; font-size: 0.84rem; font-weight: 600; cursor: pointer; display: block; }
+    .dots-item:hover { background: #f8fafc; }
+
+    #toastBox { position: fixed; bottom: 18px; left: 18px; z-index: 99999; background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 9px; font-weight: 700; font-size: 0.85rem; box-shadow: 0 10px 25px rgba(0,0,0,0.25); display: none; }
 
     @media (max-width: 900px) {
       .quick-grid-6 { grid-template-columns: repeat(3, 1fr); }
-      .sidebar { position: fixed; right: 0; z-index: 90; height: calc(100vh - 56px); }
-      body.sb-collapsed .sidebar { width: 0; min-width: 0; border: none; }
+      .settings-grid-3 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
-  <!-- شاشة تسجيل الدخول وإدارة الشركات SaaS -->
   <div id="loginScreen">
     <div class="login-card">
       <div class="login-logo">Korvexa Cloud ERP</div>
-      <div class="login-sub">منصة إدارة الأعمال السحابية المتكاملة</div>
-
-      <div class="form-group">
-        <label>اسم الشركة / المتجر (Tenant)</label>
-        <input type="text" id="loginTenant" class="form-control" value="مصنع النورى" placeholder="اسم الشركة" />
-      </div>
-      <div class="form-group">
-        <label>اسم المستخدم</label>
-        <input type="text" id="loginUser" class="form-control" value="admin" />
-      </div>
-      <div class="form-group">
-        <label>كلمة المرور</label>
-        <input type="password" id="loginPass" class="form-control" value="admin123" />
-      </div>
-      <button type="button" id="btnDoLogin" class="btn btn-primary btn-block">🔐 تسجيل الدخول للنظام</button>
-      <div style="margin-top:12px;font-size:.78rem;color:#64748b;">البيانات الافتراضية: admin / admin123</div>
+      <div style="font-size:.84rem;color:#64748b;margin-bottom:20px;">منصة إدارة الأعمال السحابية المتكاملة</div>
+      <div class="form-group"><label>اسم الشركة / المنشأة (Tenant)</label><input id="loginTenant" class="form-control" value="مصنع النورى" /></div>
+      <div class="form-group"><label>اسم المستخدم</label><input id="loginUser" class="form-control" value="admin" /></div>
+      <div class="form-group"><label>كلمة المرور</label><input id="loginPass" type="password" class="form-control" value="admin123" /></div>
+      <button type="button" id="btnDoLogin" class="btn btn-primary btn-block">🔐 تسجيل الدخول</button>
     </div>
   </div>
 
-  <!-- واجهة النظام السحابي الكاملة -->
   <div id="appShell">
     <header class="topbar">
       <div class="topbar-right">
         <button type="button" id="btnToggleSb" class="top-pill">☰ القائمة</button>
-        <span class="brand-title" id="hdrTenantName">Korvexa ERP</span>
+        <span style="font-weight:800;font-size:1.1rem;" id="hdrTenantName">Korvexa ERP</span>
       </div>
       <div class="topbar-left">
-        <select id="themeSelector" class="top-pill" title="تغيير ألوان الواجهة">
+        <button type="button" class="top-pill" onclick="Korvexa.navigate('pos_screen')">🛒 نقطة البيع POS</button>
+        <select id="themeSelector" class="top-pill">
           <option value="emerald">🎨 أخضر زمردي</option>
           <option value="blue">🎨 أزرق ملكي</option>
           <option value="purple">🎨 بنفسجي حديث</option>
           <option value="navy">🎨 كحلي رسمي</option>
           <option value="clean">🎨 أبيض مشرق</option>
         </select>
-        <button type="button" id="btnQuickSync" class="top-pill" title="مزامنة سحابية">☁️ مزامنة</button>
+        <button type="button" id="btnQuickSync" class="top-pill">☁️ مزامنة</button>
         <button type="button" id="btnLogout" class="top-pill" style="background:#fee2e2;color:#dc2626;">🚪 خروج</button>
       </div>
     </header>
 
     <div class="workspace">
-      <aside class="sidebar" id="mainSidebar">
+      <aside class="sidebar">
         <div class="sb-menu" id="sidebarMenu"></div>
         <div class="sb-footer">
           <div class="sb-user-meta">
-            <div style="font-weight:800;font-size:.85rem;" id="sbUserName">المدير العام</div>
-            <div style="font-size:.75rem;color:#64748b;">Korvexa Cloud v5.0</div>
+            <div style="font-weight:800;font-size:.82rem;" id="sbUserName">المدير</div>
+            <div style="font-size:.72rem;color:#64748b;">Korvexa Cloud v5.0</div>
           </div>
-          <span class="badge badge-green">متصل</span>
+          <span class="badge badge-green">سحابي</span>
         </div>
       </aside>
-
       <main class="main-area" id="mainContent"></main>
     </div>
   </div>
@@ -356,7 +169,6 @@
   <div id="toastBox"></div>
 
   <script>
-    /* نواة النظام السحابي وإدارة الحالة والتنقل (Korvexa Core Engine v5.0) */
     window.Korvexa = {
       session: null,
       db: null,
@@ -385,13 +197,13 @@
         var box = document.getElementById('toastBox');
         box.textContent = msg;
         box.style.display = 'block';
-        clearTimeout(this._toastTimer);
-        this._toastTimer = setTimeout(function () { box.style.display = 'none'; }, 3000);
+        clearTimeout(this._t);
+        this._t = setTimeout(function () { box.style.display = 'none'; }, 3000);
       },
 
       getStorageKey: function () {
         var tenant = (this.session && this.session.tenant) || 'default';
-        return 'korvexa_saas_db_' + tenant.trim();
+        return 'korvexa_v5_db_' + tenant.trim();
       },
 
       defaultDB: function () {
@@ -400,8 +212,15 @@
             companyName: (this.session && this.session.tenant) || 'شركتي',
             currency: 'ج.م',
             taxRate: 14,
-            phone: '',
-            address: '',
+            invPrefix: 'INV-',
+            vchPrefix: '30',
+            moPrefix: 'MO-',
+            jrPrefix: 'JR-',
+            barcodeType: 'CODE128',
+            invoiceTemplate: 'standard',
+            categories: ['عام', 'خامات', 'منتج تام'],
+            brands: ['بدون علامة'],
+            units: ['قطعة', 'كجم', 'متر', 'كرتونة'],
             supabaseUrl: '',
             supabaseKey: ''
           },
@@ -420,29 +239,24 @@
             { code: '5102', name: 'مصروفات عمومية وإدارية', type: 'مصروفات' },
             { code: '5103', name: 'الرواتب والأجور', type: 'مصروفات' }
           ],
-          costCenters: [
-            { code: 'CC-01', name: 'المركز الرئيسي' },
-            { code: 'CC-02', name: 'قسم الإنتاج والتصنيع' }
-          ],
+          costCenters: [{ code: 'CC-01', name: 'المركز الرئيسي' }, { code: 'CC-02', name: 'خط الإنتاج' }],
           warehouses: [{ id: 'wh_main', name: 'المخزن الرئيسي', location: 'المقر الرئيسي' }],
           treasuries: [{ id: 'tr_main', name: 'الخزينة الرئيسية', type: 'cash', balance: 0 }],
-          products: [],
-          customers: [],
+          products: [], priceLists: [], stocktakes: [],
+          customers: [], customerAppointments: [],
           suppliers: [],
-          invoices: [],
-          salesOrders: [],
-          quotes: [],
-          returns: [],
-          purchases: [],
-          purchaseOrders: [],
+          invoices: [], salesOrders: [], quotes: [], creditNotes: [], returns: [], recurringInvoices: [], posSessions: [],
+          salesTargets: [],
+          purchases: [], purchaseOrders: [], purchaseReturns: [], debitNotes: [],
           vouchers: [],
-          boms: [],
-          mfgOrders: [],
-          checks: [],
-          expenses: [],
-          installments: [],
-          employees: [],
-          vehicles: [],
+          boms: [], mfgOrders: [], productionPlans: [], workstations: [{ code: 'WS-01', name: 'خط التجميع الرئيسي', hourlyCost: 50 }], indirectCosts: [],
+          checks: [], expenses: [], receipts: [], installments: [],
+          assets: [],
+          employees: [], roles: [{ name: 'مدير عام', perms: 'كامل الصلاحيات' }, { name: 'كاشير', perms: 'نقاط البيع والفواتير' }],
+          shifts: [{ name: 'الوردية الصباحية', from: '09:00', to: '17:00' }],
+          departments: ['الإدارة العامة', 'المبيعات', 'المخازن والإنتاج', 'الحسابات'],
+          jobTitles: ['مدير تنفيذي', 'محاسب', 'أمين مخزن', 'فني إنتاج', 'مندوب مبيعات'],
+          contracts: [], payrollRuns: [], loans: [],
           journal: [],
           updatedAt: new Date().toISOString()
         };
@@ -475,84 +289,144 @@
           return;
         }
         try {
-          var docId = this.getStorageKey();
           var res = await fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1/korvexa_documents', {
             method: 'POST',
-            headers: {
-              'apikey': cfg.supabaseKey,
-              'Authorization': 'Bearer ' + cfg.supabaseKey,
-              'Content-Type': 'application/json',
-              'Prefer': 'resolution=merge-duplicates'
-            },
-            body: JSON.stringify({ id: docId, data: this.db, updated_at: new Date().toISOString() })
+            headers: { 'apikey': cfg.supabaseKey, 'Authorization': 'Bearer ' + cfg.supabaseKey, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+            body: JSON.stringify({ id: this.getStorageKey(), data: this.db, updated_at: new Date().toISOString() })
           });
-          if (!silent) this.toast(res.ok ? '☁️ تمت المزامنة السحابية بنجاح' : '⚠️ تعذر الاتصال بالسحابة');
+          if (!silent) this.toast(res.ok ? '☁️ تمت المزامنة السحابية' : '⚠️ تعذر الاتصال بالسحابة');
         } catch (e) {
           if (!silent) this.toast('⚠️ خطأ في الاتصال بالسحابة');
         }
       },
 
-      /* هيكل القائمة الجانبية القابلة للطي */
+      /* شجرة الموديولات الكاملة للـ 16 قسم كما في الصورة المرجعية */
       navTree: [
         { id: 'dashboard', title: 'لوحة التحكم', icon: '🏠' },
         {
           id: 'grp_sales', title: 'المبيعات', icon: '🧾', children: [
-            { id: 'new_invoice', title: 'إنشاء فاتورة جديدة' },
+            { id: 'sales_orders', title: 'إدارة أوامر البيع' },
+            { id: 'new_sales_order', title: 'إنشاء أمر بيع' },
             { id: 'invoices', title: 'إدارة الفواتير' },
-            { id: 'sales_orders', title: 'أوامر البيع' },
-            { id: 'quotes', title: 'عروض الأسعار' },
-            { id: 'returns', title: 'مرتجعات المبيعات' }
+            { id: 'new_invoice', title: 'إنشاء فاتورة' },
+            { id: 'quotes', title: 'إدارة عروض الأسعار' },
+            { id: 'new_quote', title: 'إنشاء عرض سعر' },
+            { id: 'credit_notes', title: 'إشعارات دائنة' },
+            { id: 'returns', title: 'الفواتير المرتجعة' },
+            { id: 'recurring_invoices', title: 'الفواتير الدورية' },
+            { id: 'customer_payments', title: 'مدفوعات العملاء' },
+            { id: 'settings_sales', title: 'إعدادات المبيعات' }
+          ]
+        },
+        {
+          id: 'grp_pos', title: 'نقاط البيع', icon: '🛒', children: [
+            { id: 'pos_screen', title: 'شاشة الكاشير (POS)' },
+            { id: 'pos_sessions', title: 'الجلسات والورديات' },
+            { id: 'settings_pos', title: 'إعدادات نقاط البيع' }
           ]
         },
         {
           id: 'grp_inv', title: 'المخزون', icon: '📦', children: [
-            { id: 'products', title: 'المنتجات والأصناف' },
-            { id: 'vouchers', title: 'الأذون المخزنية' },
-            { id: 'warehouses', title: 'المستودعات والتحويلات' }
+            { id: 'products', title: 'المنتجات والخدمات' },
+            { id: 'vouchers', title: 'إدارة الأذون المخزنية' },
+            { id: 'damages', title: 'التلفيات المخزنية' },
+            { id: 'price_lists', title: 'قوائم الأسعار' },
+            { id: 'warehouses', title: 'المستودعات' },
+            { id: 'stocktakes', title: 'إدارة الجرد' },
+            { id: 'settings_inventory', title: 'إعدادات المخزون والمنتجات' }
           ]
         },
         {
           id: 'grp_mfg', title: 'التصنيع', icon: '🏭', children: [
-            { id: 'boms', title: 'قوائم مواد الإنتاج (BOM)' },
-            { id: 'mfg_orders', title: 'أوامر التصنيع' }
+            { id: 'boms', title: 'قائمة مواد الإنتاج (BOM)' },
+            { id: 'production_plans', title: 'خطط الإنتاج' },
+            { id: 'mfg_orders', title: 'أوامر التصنيع' },
+            { id: 'indirect_costs', title: 'التكاليف غير المباشرة' },
+            { id: 'workstations', title: 'محطات العمل' },
+            { id: 'settings_mfg', title: 'إعدادات التصنيع' }
+          ]
+        },
+        {
+          id: 'grp_targets', title: 'المبيعات المستهدفة والعمولات', icon: '🎯', children: [
+            { id: 'sales_targets', title: 'الأهداف والعمولات' },
+            { id: 'settings_targets', title: 'إعدادات العمولات' }
+          ]
+        },
+        {
+          id: 'grp_cust', title: 'العملاء', icon: '👥', children: [
+            { id: 'customers', title: 'إدارة العملاء' },
+            { id: 'installments', title: 'الأقساط وجدولة الدفعات' },
+            { id: 'appointments', title: 'مواعيد العملاء' },
+            { id: 'settings_customers', title: 'إعدادات العملاء' }
+          ]
+        },
+        {
+          id: 'grp_supp', title: 'الموردين', icon: '🤝', children: [
+            { id: 'suppliers', title: 'إدارة الموردين' },
+            { id: 'settings_suppliers', title: 'إعدادات الموردين' }
           ]
         },
         {
           id: 'grp_purch', title: 'المشتريات', icon: '🚚', children: [
-            { id: 'new_purchase', title: 'فاتورة شراء جديدة' },
-            { id: 'purchases', title: 'سجل المشتريات' },
-            { id: 'suppliers', title: 'الموردون والذمم' }
+            { id: 'purchase_orders', title: 'أوامر الشراء' },
+            { id: 'purchases', title: 'فواتير الشراء' },
+            { id: 'new_purchase', title: 'إنشاء فاتورة شراء' },
+            { id: 'purchase_returns', title: 'مرتجعات المشتريات' },
+            { id: 'debit_notes', title: 'إشعارات مدينة' },
+            { id: 'supplier_payments', title: 'مدفوعات الموردين' },
+            { id: 'settings_purchases', title: 'إعدادات المشتريات' }
           ]
         },
         {
-          id: 'grp_cust', title: 'العملاء والأقساط', icon: '👥', children: [
-            { id: 'customers', title: 'إدارة العملاء' },
-            { id: 'installments', title: 'الأقساط وجدولة الدفعات' }
-          ]
-        },
-        {
-          id: 'grp_fin', title: 'المالية والشيكات', icon: '🏦', children: [
-            { id: 'treasury', title: 'الخزائن والبنوك' },
-            { id: 'checks', title: 'حافظة الشيكات' },
-            { id: 'expenses', title: 'المصروفات' }
+          id: 'grp_fin', title: 'المالية', icon: '💰', children: [
+            { id: 'expenses', title: 'المصروفات' },
+            { id: 'receipts', title: 'سندات القبض' },
+            { id: 'treasury', title: 'خزائن وحسابات بنكية' },
+            { id: 'settings_finance', title: 'إعدادات المالية' }
           ]
         },
         {
           id: 'grp_acc', title: 'الحسابات العامة', icon: '📒', children: [
             { id: 'journal', title: 'القيود اليومية' },
+            { id: 'new_journal', title: 'أضف قيد يومية' },
             { id: 'accounts', title: 'دليل الحسابات' },
             { id: 'cost_centers', title: 'مراكز التكلفة' },
-            { id: 'trial_balance', title: 'ميزان المراجعة والقوائم' }
+            { id: 'assets', title: 'الأصول الثابتة' },
+            { id: 'trial_balance', title: 'ميزان المراجعة والقوائم' },
+            { id: 'settings_accounting', title: 'إعدادات الحسابات العامة' }
           ]
         },
         {
-          id: 'grp_hr', title: 'الموظفون والأسطول', icon: '👔', children: [
-            { id: 'employees', title: 'الموظفون والرواتب' },
-            { id: 'vehicles', title: 'السيارات والنقل' }
+          id: 'grp_chk', title: 'دورة الشيكات', icon: '📑', children: [
+            { id: 'checks_paid', title: 'الشيكات المدفوعة' },
+            { id: 'checks_received', title: 'الشيكات المستلمة' },
+            { id: 'settings_checks', title: 'إعدادات دورة الشيكات' }
           ]
         },
-        { id: 'reports', title: 'التقارير الشاملة', icon: '📊' },
-        { id: 'settings', title: 'الإعدادات والسحابة', icon: '⚙️' }
+        {
+          id: 'grp_hr', title: 'الموظفين', icon: '👔', children: [
+            { id: 'employees', title: 'إدارة الموظفين' },
+            { id: 'roles', title: 'إدارة أدوار الموظفين' },
+            { id: 'shifts', title: 'إدارة الورديات' },
+            { id: 'settings_hr', title: 'إعدادات الموظفين' }
+          ]
+        },
+        {
+          id: 'grp_org', title: 'الهيكل التنظيمي', icon: '🏢', children: [
+            { id: 'departments', title: 'إدارة الأقسام' },
+            { id: 'job_titles', title: 'إدارة المسميات الوظيفية' }
+          ]
+        },
+        {
+          id: 'grp_pay', title: 'المرتبات', icon: '💵', children: [
+            { id: 'contracts', title: 'العقود' },
+            { id: 'payroll', title: 'مسير الرواتب' },
+            { id: 'loans', title: 'السلف' },
+            { id: 'settings_payroll', title: 'إعدادات المرتبات' }
+          ]
+        },
+        { id: 'reports', title: 'التقارير', icon: '📊' },
+        { id: 'settings', title: 'الإعدادات العامة', icon: '⚙️' }
       ],
 
       buildSidebar: function () {
@@ -562,8 +436,6 @@
 
         this.navTree.forEach(function (node) {
           var grp = document.createElement('div');
-          grp.className = 'sb-group';
-
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'sb-btn';
@@ -571,7 +443,6 @@
           btn.innerHTML =
             '<span class="sb-btn-left"><span class="sb-ico">' + node.icon + '</span><span class="sb-txt">' + node.title + '</span></span>' +
             (node.children ? '<span class="sb-arrow">▼</span>' : '');
-
           grp.appendChild(btn);
 
           if (!node.children) {
@@ -579,7 +450,6 @@
           } else {
             var subBox = document.createElement('div');
             subBox.className = 'sb-sub';
-
             node.children.forEach(function (ch) {
               var sBtn = document.createElement('button');
               sBtn.type = 'button';
@@ -594,24 +464,17 @@
               var wasOpen = subBox.classList.contains('open');
               menu.querySelectorAll('.sb-sub').forEach(function (s) { s.classList.remove('open'); });
               menu.querySelectorAll('.sb-btn').forEach(function (b) { b.classList.remove('open'); });
-              if (!wasOpen) {
-                subBox.classList.add('open');
-                btn.classList.add('open');
-              }
+              if (!wasOpen) { subBox.classList.add('open'); btn.classList.add('open'); }
             };
-
             grp.appendChild(subBox);
           }
-
           menu.appendChild(grp);
         });
       },
 
       navigate: function (routeId) {
         localStorage.setItem('kv_last_route', routeId);
-        document.querySelectorAll('.sb-btn, .sb-sub-btn').forEach(function (b) {
-          b.classList.remove('active', 'active-sub');
-        });
+        document.querySelectorAll('.sb-btn, .sb-sub-btn').forEach(function (b) { b.classList.remove('active', 'active-sub'); });
 
         var activeEl = document.querySelector('[data-nav-id="' + routeId + '"]');
         if (activeEl) {
@@ -620,8 +483,7 @@
             var parentSub = activeEl.closest('.sb-sub');
             if (parentSub) {
               parentSub.classList.add('open');
-              var pBtn = parentSub.previousElementSibling;
-              if (pBtn) pBtn.classList.add('active', 'open');
+              if (parentSub.previousElementSibling) parentSub.previousElementSibling.classList.add('active', 'open');
             }
           } else {
             activeEl.classList.add('active');
@@ -629,22 +491,116 @@
         }
 
         var container = document.getElementById('mainContent');
-        if (routeId === 'dashboard') {
-          this.renderDashboard(container);
-        } else if (routeId === 'settings') {
-          this.renderSettings(container);
-        } else if (typeof this.modules[routeId] === 'function') {
-          this.modules[routeId](container, this);
-        } else {
-          container.innerHTML =
-            '<div class="card" style="text-align:center;padding:40px;">' +
-              '<h3>⏳ جارٍ تحميل شاشة (' + routeId + ')...</h3>' +
-              '<p style="color:#64748b;">تأكد من ربط ملفات الموديولات (korvexa-core.js و korvexa-modules.js) في app.html.</p>' +
-            '</div>';
-        }
+        if (routeId === 'dashboard') this.renderDashboard(container);
+        else if (routeId === 'settings') this.renderGeneralSettings(container);
+        else if (routeId.indexOf('settings_') === 0) this.renderModuleSettingsHub(container, routeId);
+        else if (typeof this.modules[routeId] === 'function') this.modules[routeId](container, this);
+        else container.innerHTML = '<div class="card" style="text-align:center;padding:40px;"><h3>جارٍ تحميل (' + routeId + ')...</h3></div>';
       },
 
-      /* لوحة التحكم الحديثة بالرسوم البيانية */
+      /* شاشات الإعدادات الفرعية بالبطاقات داخل كل موديول (مطابقة للصورة المرفقة) */
+      renderModuleSettingsHub: function (container, routeId) {
+        var self = this;
+        var s = this.db.settings;
+        var hubs = {
+          settings_inventory: {
+            title: 'إعدادات المخزون والمنتجات',
+            tiles: [
+              { ico: '⚙️', title: 'إعدادات المنتجات', desc: 'التحكم في شروط المنتجات وأذون الشحن والصرف وأدوات المخازن.', action: 'inv_general' },
+              { ico: '🏷️', title: 'التصنيفات', desc: 'إنشاء تصنيفات متعددة للمنتجات لتنظيم المتجر وتسهيل الفلترة.', action: 'inv_cats' },
+              { ico: '🔖', title: 'العلامات التجارية', desc: 'إنشاء علامات تجارية من المنتجات لتنظيم العناصر وربطها بالتقارير.', action: 'inv_brands' },
+              { ico: '⚖️', title: 'قوالب الوحدات', desc: 'إنشاء الوحدات الأساسية وتحديد التحويل لتمكين بيع وشراء المنتجات بوحدات مختلفة.', action: 'inv_units' },
+              { ico: '📊', title: 'إعدادات الباركود', desc: 'حدد تفضيلات تصميم الباركود لدمج دقيق وضبط التحكم حسب الدور.', action: 'inv_barcode' },
+              { ico: '🖨️', title: 'قوالب الطباعة', desc: 'تصميم وتخصيص نماذج عرض وطباعة مستندات المخازن والأذون.', action: 'inv_templates' }
+            ]
+          },
+          settings_sales: {
+            title: 'إعدادات المبيعات والفواتير',
+            tiles: [
+              { ico: '🧾', title: 'ترقيم الفواتير والضرائب', desc: 'ضبط بادئة الفواتير ونسبة ضريبة القيمة المضافة الافتراضية.', action: 'sales_general' },
+              { ico: '🖨️', title: 'تصميم قوالب الفاتورة', desc: 'الاختيار بين القالب القياسي A4 أو الإيصال الحراري 80mm.', action: 'sales_tpl' }
+            ]
+          },
+          settings_pos: { title: 'إعدادات نقاط البيع', tiles: [{ ico: '🛒', title: 'إعدادات شاشة الكاشير', desc: 'ضبط خيارات البيع السريع والطباعة الفورية.', action: 'sales_general' }] },
+          settings_mfg: { title: 'إعدادات التصنيع', tiles: [{ ico: '🏭', title: 'حسابات التصنيع والترقيم', desc: 'تحديد حساب خامات تحت التشغيل وبادئة أوامر التصنيع.', action: 'mfg_general' }] },
+          settings_purchases: { title: 'إعدادات المشتريات', tiles: [{ ico: '🚚', title: 'خيارات فواتير الشراء', desc: 'تحديث متوسط التكلفة المرجح تلقائياً عند الشراء.', action: 'sales_general' }] },
+          settings_finance: { title: 'إعدادات المالية', tiles: [{ ico: '💰', title: 'العملة والخزائن', desc: 'ضبط العملة الافتراضية وحسابات الصرف والقبض.', action: 'sales_general' }] },
+          settings_accounting: { title: 'إعدادات الحسابات العامة', tiles: [{ ico: '📒', title: 'القيود الآلية والترقيم', desc: 'ضبط بادئة القيود اليومية والربط المحاسبي.', action: 'acc_general' }] },
+          settings_checks: { title: 'إعدادات دورة الشيكات', tiles: [{ ico: '📑', title: 'تنبيهات الاستحقاق', desc: 'ضبط تنبيهات الشيكات المستلمة والمدفوعة.', action: 'sales_general' }] },
+          settings_hr: { title: 'إعدادات الموظفين', tiles: [{ ico: '👔', title: 'سياسات الحضور والورديات', desc: 'تنظيم ساعات العمل والورديات.', action: 'sales_general' }] },
+          settings_payroll: { title: 'إعدادات المرتبات', tiles: [{ ico: '💵', title: 'بنود الاستحقاق والخصم', desc: 'ضبط أيام العمل الشهرية لحساب اليومية.', action: 'sales_general' }] }
+        };
+
+        var hub = hubs[routeId] || { title: 'إعدادات القسم', tiles: [] };
+        container.innerHTML =
+          '<div class="page-header"><h2 class="page-title">⚙️ ' + hub.title + '</h2></div>' +
+          '<div class="settings-grid-3">' +
+            hub.tiles.map(function (t) {
+              return '<div class="set-tile" data-act="' + t.action + '">' +
+                '<div class="set-tile-ico">' + t.ico + '</div>' +
+                '<div class="set-tile-title">' + t.title + '</div>' +
+                '<div class="set-tile-desc">' + t.desc + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+          '<div id="subSettingFormArea" style="margin-top:18px;"></div>';
+
+        container.querySelectorAll('.set-tile').forEach(function (tile) {
+          tile.onclick = function () {
+            var act = tile.getAttribute('data-act');
+            var area = document.getElementById('subSettingFormArea');
+            if (act === 'inv_cats' || act === 'inv_brands' || act === 'inv_units') {
+              var mapKey = act === 'inv_cats' ? 'categories' : (act === 'inv_brands' ? 'brands' : 'units');
+              var label = act === 'inv_cats' ? 'التصنيفات' : (act === 'inv_brands' ? 'العلامات التجارية' : 'الوحدات');
+              area.innerHTML =
+                '<div class="card">' +
+                  '<h4>إدارة ' + label + '</h4>' +
+                  '<div style="display:flex;gap:8px;margin-bottom:12px;">' +
+                    '<input id="newListItemInp" class="form-control" placeholder="أدخل اسم جديد...">' +
+                    '<button type="button" id="btnAddListItem" class="btn btn-primary">+ إضافة</button>' +
+                  '</div>' +
+                  '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                    (s[mapKey] || []).map(function (x) { return '<span class="badge badge-blue" style="padding:6px 12px;font-size:.85rem;">' + x + '</span>'; }).join('') +
+                  '</div>' +
+                '</div>';
+              document.getElementById('btnAddListItem').onclick = function () {
+                var val = document.getElementById('newListItemInp').value.trim();
+                if (!val) return;
+                s[mapKey] = s[mapKey] || [];
+                s[mapKey].push(val);
+                self.saveDB();
+                tile.click();
+              };
+            } else {
+              area.innerHTML =
+                '<div class="card">' +
+                  '<h4>ضبط الخيارات العامة</h4>' +
+                  '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">' +
+                    '<div class="form-group"><label>بادئة الفواتير</label><input id="cfgInvP" class="form-control" value="' + (s.invPrefix || 'INV-') + '"></div>' +
+                    '<div class="form-group"><label>بادئة الأذون المخزنية</label><input id="cfgVchP" class="form-control" value="' + (s.vchPrefix || '30') + '"></div>' +
+                    '<div class="form-group"><label>بادئة أوامر التصنيع</label><input id="cfgMoP" class="form-control" value="' + (s.moPrefix || 'MO-') + '"></div>' +
+                    '<div class="form-group"><label>نسبة الضريبة %</label><input id="cfgTax" type="number" class="form-control" value="' + (s.taxRate || 14) + '"></div>' +
+                    '<div class="form-group"><label>نوع الباركود</label><select id="cfgBc" class="form-control"><option value="CODE128">CODE128</option><option value="EAN13">EAN13</option><option value="QR">QR Code</option></select></div>' +
+                    '<div class="form-group"><label>قالب الفاتورة</label><select id="cfgTpl" class="form-control"><option value="standard">التصميم القياسي A4</option><option value="thermal">إيصال حراري 80mm</option></select></div>' +
+                  '</div>' +
+                  '<button type="button" id="btnSaveSubCfg" class="btn btn-primary">💾 حفظ الإعدادات</button>' +
+                '</div>';
+              document.getElementById('cfgBc').value = s.barcodeType || 'CODE128';
+              document.getElementById('cfgTpl').value = s.invoiceTemplate || 'standard';
+              document.getElementById('btnSaveSubCfg').onclick = function () {
+                s.invPrefix = document.getElementById('cfgInvP').value;
+                s.vchPrefix = document.getElementById('cfgVchP').value;
+                s.moPrefix = document.getElementById('cfgMoP').value;
+                s.taxRate = Number(document.getElementById('cfgTax').value || 0);
+                s.barcodeType = document.getElementById('cfgBc').value;
+                s.invoiceTemplate = document.getElementById('cfgTpl').value;
+                self.saveDB();
+              };
+            }
+          };
+        });
+      },
+
       renderDashboard: function (container) {
         var self = this;
         var d = this.db;
@@ -657,30 +613,26 @@
         var dashPaid = (paidPct * 2.51).toFixed(1);
 
         container.innerHTML =
-          '<div style="text-align:center;margin-bottom:18px;">' +
+          '<div style="text-align:center;margin-bottom:16px;">' +
             '<div style="font-size:.82rem;color:#64748b;">' + new Date().toISOString().slice(0, 10) + '</div>' +
-            '<h2 style="margin:4px 0 0;font-size:1.5rem;font-weight:800;">أهلاً ' + this.session.user + ' في ' + d.settings.companyName + '</h2>' +
+            '<h2 style="margin:4px 0 0;font-size:1.45rem;font-weight:800;">أهلاً ' + this.session.user + '، مرحباً بعودتك في ' + d.settings.companyName + '</h2>' +
           '</div>' +
-
           '<div class="quick-grid-6">' +
+            '<div class="q-card" data-go="pos_screen"><div class="q-ico">🛒</div><b>بدء البيع</b></div>' +
             '<div class="q-card" data-go="new_invoice"><div class="q-ico">🧾</div><b>إنشاء فاتورة</b></div>' +
-            '<div class="q-card" data-go="invoices"><div class="q-ico">📑</div><b>إدارة الفواتير</b></div>' +
             '<div class="q-card" data-go="vouchers"><div class="q-ico">📦</div><b>الأذون المخزنية</b></div>' +
             '<div class="q-card" data-go="mfg_orders"><div class="q-ico">🏭</div><b>أوامر التصنيع</b></div>' +
             '<div class="q-card" data-go="customers"><div class="q-ico">👥</div><b>العملاء</b></div>' +
             '<div class="q-card" data-go="journal"><div class="q-ico">📒</div><b>القيود اليومية</b></div>' +
           '</div>' +
-
-          '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;">' +
+          '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px;">' +
             '<div class="card"><div style="color:#64748b;font-size:.82rem;">إجمالي المبيعات</div><div style="font-size:1.3rem;font-weight:800;color:var(--primary-dark);">' + totalSales.toFixed(2) + ' ' + cur + '</div></div>' +
             '<div class="card"><div style="color:#64748b;font-size:.82rem;">المحصّل فعلياً</div><div style="font-size:1.3rem;font-weight:800;color:#2563eb;">' + paidSales.toFixed(2) + ' ' + cur + '</div></div>' +
             '<div class="card"><div style="color:#64748b;font-size:.82rem;">ذمم العملاء (الآجل)</div><div style="font-size:1.3rem;font-weight:800;color:#dc2626;">' + unpaidSales.toFixed(2) + ' ' + cur + '</div></div>' +
-            '<div class="card"><div style="color:#64748b;font-size:.82rem;">عدد القيود المحاسبية</div><div style="font-size:1.3rem;font-weight:800;color:#0f172a;">' + d.journal.length + ' قيد</div></div>' +
+            '<div class="card"><div style="color:#64748b;font-size:.82rem;">عدد القيود المحاسبية</div><div style="font-size:1.3rem;font-weight:800;">' + d.journal.length + ' قيد</div></div>' +
           '</div>' +
-
           '<div class="card" style="display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:center;">' +
-            '<div>' +
-              '<h4 style="margin:0 0 10px;">🕒 أحدث الفواتير المسجلة</h4>' +
+            '<div><h4 style="margin:0 0 10px;">🕒 أحدث الفواتير</h4>' +
               (d.invoices.length
                 ? '<table class="kv-table"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody>' +
                   d.invoices.slice(0, 5).map(function (iv) {
@@ -688,18 +640,15 @@
                     return '<tr><td><b>#' + iv.no + '</b></td><td>' + iv.date + '</td><td>' + iv.customerName + '</td><td><b>' + Number(iv.total).toFixed(2) + '</b></td><td>' +
                       (rem <= 0 ? '<span class="badge badge-green">مدفوعة</span>' : '<span class="badge badge-red">متبقي ' + rem.toFixed(2) + '</span>') + '</td></tr>';
                   }).join('') + '</tbody></table>'
-                : '<div style="text-align:center;padding:24px;color:#64748b;">لا توجد فواتير مسجلة بعد. ابدأ بإنشاء أول فاتورة!</div>') +
+                : '<div style="text-align:center;padding:20px;color:#64748b;">لا توجد فواتير مسجلة بعد.</div>') +
             '</div>' +
             '<div style="text-align:center;border-right:1px solid #f1f5f9;padding-right:16px;">' +
-              '<h4 style="margin:0 0 12px;">🍩 نسبة التحصيل</h4>' +
-              '<svg viewBox="0 0 100 100" style="width:140px;height:140px;transform:rotate(-90deg);">' +
+              '<h4 style="margin:0 0 10px;">🍩 حالة التحصيل</h4>' +
+              '<svg viewBox="0 0 100 100" style="width:135px;height:135px;transform:rotate(-90deg);">' +
                 '<circle cx="50" cy="50" r="40" fill="transparent" stroke="#ef4444" stroke-width="14"></circle>' +
                 '<circle cx="50" cy="50" r="40" fill="transparent" stroke="var(--primary)" stroke-width="14" stroke-dasharray="' + dashPaid + ' 251.2"></circle>' +
               '</svg>' +
-              '<div style="margin-top:8px;font-size:.82rem;font-weight:700;">' +
-                '<span style="color:var(--primary-dark);">● محصّل (' + paidPct + '%)</span> &nbsp; ' +
-                '<span style="color:#ef4444;">● آجل (' + (100 - paidPct) + '%)</span>' +
-              '</div>' +
+              '<div style="margin-top:8px;font-size:.82rem;font-weight:700;"><span style="color:var(--primary-dark);">● مدفوعة (' + paidPct + '%)</span> &nbsp; <span style="color:#ef4444;">● آجلة (' + (100 - paidPct) + '%)</span></div>' +
             '</div>' +
           '</div>';
 
@@ -708,50 +657,39 @@
         });
       },
 
-      /* شاشة الإعدادات والمزامنة السحابية */
-      renderSettings: function (container) {
+      renderGeneralSettings: function (container) {
         var self = this;
         var s = this.db.settings;
         container.innerHTML =
-          '<div class="page-header"><h2 class="page-title">⚙️ إعدادات الشركة والمزامنة السحابية</h2></div>' +
+          '<div class="page-header"><h2 class="page-title">⚙️ الإعدادات العامة والربط السحابي</h2></div>' +
           '<div class="card">' +
-            '<h4 style="margin:0 0 14px;">بيانات المنشأة والضرائب</h4>' +
             '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">' +
               '<div class="form-group"><label>اسم الشركة</label><input id="setComp" class="form-control" value="' + (s.companyName || '') + '"></div>' +
               '<div class="form-group"><label>العملة</label><input id="setCur" class="form-control" value="' + (s.currency || 'ج.م') + '"></div>' +
               '<div class="form-group"><label>نسبة الضريبة %</label><input id="setTax" type="number" class="form-control" value="' + (s.taxRate || 14) + '"></div>' +
-              '<div class="form-group"><label>رقم الهاتف</label><input id="setPhone" class="form-control" value="' + (s.phone || '') + '"></div>' +
-              '<div class="form-group" style="grid-column:span 2;"><label>العنوان</label><input id="setAddr" class="form-control" value="' + (s.address || '') + '"></div>' +
             '</div>' +
-            '<h4 style="margin:16px 0 10px;border-top:1px solid #f1f5f9;padding-top:14px;">☁️ إعدادات الربط السحابي (Supabase)</h4>' +
+            '<h4 style="margin:14px 0 10px;border-top:1px solid #f1f5f9;padding-top:12px;">☁️ المزامنة السحابية (Supabase)</h4>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">' +
-              '<div class="form-group"><label>Project URL</label><input id="setSbUrl" class="form-control" value="' + (s.supabaseUrl || '') + '" placeholder="https://supabase.co"></div>' +
-              '<div class="form-group"><label>Anon Public Key</label><input id="setSbKey" class="form-control" value="' + (s.supabaseKey || '') + '" placeholder="eyJhbGciOi..."></div>' +
+              '<div class="form-group"><label>Project URL</label><input id="setSbUrl" class="form-control" value="' + (s.supabaseUrl || '') + '"></div>' +
+              '<div class="form-group"><label>Anon Key</label><input id="setSbKey" class="form-control" value="' + (s.supabaseKey || '') + '"></div>' +
             '</div>' +
-            '<div style="display:flex;gap:10px;margin-top:10px;">' +
+            '<div style="display:flex;gap:10px;">' +
               '<button type="button" id="btnSaveSet" class="btn btn-primary">💾 حفظ الإعدادات</button>' +
-              '<button type="button" id="btnExportJson" class="btn btn-light">⬇ تصدير نسخة احتياطية (JSON)</button>' +
+              '<button type="button" id="btnExportJson" class="btn btn-light">⬇ تصدير نسخة JSON</button>' +
             '</div>' +
           '</div>';
-
         document.getElementById('btnSaveSet').onclick = function () {
           s.companyName = document.getElementById('setComp').value.trim() || s.companyName;
           s.currency = document.getElementById('setCur').value.trim() || 'ج.م';
           s.taxRate = Number(document.getElementById('setTax').value || 0);
-          s.phone = document.getElementById('setPhone').value.trim();
-          s.address = document.getElementById('setAddr').value.trim();
           s.supabaseUrl = document.getElementById('setSbUrl').value.trim();
           s.supabaseKey = document.getElementById('setSbKey').value.trim();
           document.getElementById('hdrTenantName').textContent = s.companyName;
           self.saveDB();
         };
-
         document.getElementById('btnExportJson').onclick = function () {
           var blob = new Blob([JSON.stringify(self.db, null, 2)], { type: 'application/json' });
-          var a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = 'korvexa-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-          a.click();
+          var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'korvexa-backup.json'; a.click();
         };
       },
 
@@ -760,42 +698,21 @@
         var savedTheme = localStorage.getItem('kv_cloud_theme') || 'emerald';
         this.applyTheme(savedTheme);
         document.getElementById('themeSelector').value = savedTheme;
-
-        document.getElementById('themeSelector').onchange = function () {
-          self.applyTheme(this.value);
-        };
-
-        document.getElementById('btnToggleSb').onclick = function () {
-          document.body.classList.toggle('sb-collapsed');
-        };
-
-        document.getElementById('btnQuickSync').onclick = function () {
-          self.syncCloud(false);
-        };
-
+        document.getElementById('themeSelector').onchange = function () { self.applyTheme(this.value); };
+        document.getElementById('btnToggleSb').onclick = function () { document.body.classList.toggle('sb-collapsed'); };
+        document.getElementById('btnQuickSync').onclick = function () { self.syncCloud(false); };
         document.getElementById('btnDoLogin').onclick = function () {
           var tenant = document.getElementById('loginTenant').value.trim() || 'شركتي';
           var user = document.getElementById('loginUser').value.trim();
           var pass = document.getElementById('loginPass').value.trim();
-          if (!user || !pass) { alert('يرجى إدخال اسم المستخدم وكلمة المرور'); return; }
-
+          if (!user || !pass) return;
           self.session = { tenant: tenant, user: user };
           localStorage.setItem('kv_cloud_session', JSON.stringify(self.session));
           self.enterApp();
         };
-
-        document.getElementById('btnLogout').onclick = function () {
-          localStorage.removeItem('kv_cloud_session');
-          location.reload();
-        };
-
+        document.getElementById('btnLogout').onclick = function () { localStorage.removeItem('kv_cloud_session'); location.reload(); };
         var savedSess = localStorage.getItem('kv_cloud_session');
-        if (savedSess) {
-          try {
-            this.session = JSON.parse(savedSess);
-            this.enterApp();
-          } catch (e) {}
-        }
+        if (savedSess) { try { this.session = JSON.parse(savedSess); this.enterApp(); } catch (e) {} }
       },
 
       enterApp: function () {
@@ -805,17 +722,13 @@
         document.getElementById('hdrTenantName').textContent = this.db.settings.companyName;
         document.getElementById('sbUserName').textContent = this.session.user;
         this.buildSidebar();
-        var last = localStorage.getItem('kv_last_route') || 'dashboard';
-        this.navigate(last);
+        this.navigate(localStorage.getItem('kv_last_route') || 'dashboard');
       }
     };
 
-    window.addEventListener('DOMContentLoaded', function () {
-      window.Korvexa.boot();
-    });
+    window.addEventListener('DOMContentLoaded', function () { window.Korvexa.boot(); });
   </script>
 
-  <!-- ملفا الموديولات الكاملة -->
   <script src="korvexa-core.js?v=1"></script>
   <script src="korvexa-modules.js?v=1"></script>
 </body>

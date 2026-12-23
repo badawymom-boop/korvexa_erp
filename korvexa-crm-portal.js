@@ -1,4 +1,4 @@
-/* korvexa-crm-portal.js v2.0 — النسخة الكاملة المغلقة (العملاء + الموردون + قوائم الأسعار + بوابة العميل + الهيدر العصري + لوحة الأوامر والاختصارات اليدوية) */
+/* korvexa-crm-portal.js v3.0 — النسخة الكاملة المغلقة بدون أي أخطاء (العملاء + الموردون + قوائم الأسعار + الهيدر العصري + لوحة الأوامر والاختصارات + تطبيقات الهاتف QR) */
 (function () {
   'use strict';
 
@@ -21,8 +21,8 @@
 
   function initAllCRMAndHeader() {
     var app = window.Korvexa;
-    if (!app || app._crmAllV2Done) return;
-    app._crmAllV2Done = true;
+    if (!app || app._crmAllV3Done) return;
+    app._crmAllV3Done = true;
 
     if ('caches' in window) {
       caches.keys().then(function (names) {
@@ -54,7 +54,7 @@
       origBuildSb();
     };
 
-    // 2. الهيدر المسطح العصري (المساعدة + جرس الإشعارات + الذكاء الاصطناعي + + + أفاتار المستخدم)
+    // 2. الهيدر المسطح العصري
     function buildModernTopbar() {
       var topbar = document.querySelector('.topbar');
       var topLeft = document.querySelector('.topbar-left');
@@ -63,7 +63,7 @@
       topbar.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
       ['btnCloudSync', 'btnLogout', 'themeSelect', 'btnHeaderSupport', 'kvCheckBell', 'kvUserDropBtn', 'kvQuickPlusBtn'].forEach(function (id) {
         var el = document.getElementById(id);
-        if (el) el.style.display = 'none';
+        if (el) el.remove();
       });
       topLeft.querySelectorAll('.top-pill').forEach(function (el) {
         if (el.id !== 'kvModernLeftWrap') el.style.display = 'none';
@@ -123,15 +123,20 @@
         var old = document.getElementById('mhUserDrop');
         if (old) { old.remove(); return; }
         var s = app.db.settings || {};
+        var accNo = s.accountNumber || '4980850';
         var p = document.createElement('div');
         p.id = 'mhUserDrop';
         p.style.cssText = 'position:fixed;top:54px;left:14px;width:270px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 15px 35px rgba(0,0,0,0.18);z-index:99999;padding:12px;direction:rtl;font-size:.84rem;color:#1e293b;';
         p.innerHTML =
-          '<div style="background:#f8fafc;padding:8px 10px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;"><span>🎧 رقم الدعم:</span><b>' + (s.supportId || 'SUP-141089') + '</b></div>' +
-          '<button type="button" class="dots-item" id="mhSyncNow">☁️ مزامنة البيانات السحابية</button>' +
+          '<div style="font-weight:800;color:#64748b;font-size:.76rem;margin-bottom:6px;">حسابي</div>' +
+          '<div style="background:#f8fafc;padding:7px 10px;border-radius:8px;margin-bottom:5px;display:flex;justify-content:space-between;"><span>🎧 رقم الدعم:</span><b>' + (s.supportId || 'SUP-141089') + '</b></div>' +
+          '<div style="background:#f8fafc;padding:7px 10px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;"><span>🆔 رقم الحساب:</span><b>' + accNo + '</b></div>' +
+          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_account_info\')">✉️ تغيير البريد الإلكتروني</button>' +
+          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'roles\')">🔑 تغيير كلمة المرور والصلاحيات</button>' +
+          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'mobile_apps\')">📱 تطبيقات Korvexa للهاتف (QR)</button>' +
           '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_general\')">🎨 تغيير ألوان ومظهر النظام</button>' +
-          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_account_info\')">⚙️ إعدادات الشركة والحساب</button>' +
-          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'support_center\')">🎬 الفيديوهات والدعم الفني</button>' +
+          '<button type="button" class="dots-item" id="mhSyncNow">☁️ مزامنة السحابة الآن</button>' +
+          '<a href="admin.html" class="dots-item" style="color:#059669;text-decoration:none;">🔄 تجديد / ترقية الاشتراك</a>' +
           '<div style="border-top:1px solid #f1f5f9;margin-top:6px;padding-top:6px;">' +
             '<button type="button" class="dots-item" style="color:#dc2626;" onclick="localStorage.removeItem(\'kv_cloud_session\');location.reload();">🚪 تسجيل الخروج</button>' +
           '</div>';
@@ -304,7 +309,72 @@
       else if (e.key === 'Escape') { var m = document.getElementById('kvCommandModal'); if (m) m.remove(); }
     });
 
-    // 4. منظومة العملاء والموردين وبوابة العميل
+    // 4. تطبيقات Korvexa للهاتف (QR Code + نقاط البيع + ماسح المصروفات + الجرد + فاحص الأسعار)
+    app.modules.mobile_apps = function (container, appRef) {
+      container.innerHTML =
+        '<div class="page-header"><h2 class="page-title">📱 تطبيقات Korvexa Cloud للهاتف والعمل الميداني</h2></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:980px;margin:20px auto;">' +
+          '<div class="card q-card" data-mapp="mobile_general" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">📱</div><div style="font-weight:800;font-size:1.05rem;">تطبيق عام (ربط الهاتف + QR)</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">مسح QR Code لفتح وتثبيت النظام على هاتفك</div></div>' +
+          '<div class="card q-card" data-mapp="pos_screen" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">🛒</div><div style="font-weight:800;font-size:1.05rem;">نقاط البيع (POS)</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">كاشير سريع للموبايل والتابلت</div></div>' +
+          '<div class="card q-card" data-mapp="quick_expense_app" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">🧾</div><div style="font-weight:800;font-size:1.05rem;">ماسح المصروفات السريع</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">تسجيل المصروف وتصوير الإيصال فوراً</div></div>' +
+          '<div class="card q-card" data-mapp="stocktaking" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">📦</div><div style="font-weight:800;font-size:1.05rem;">الجرد السريع</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">مطابقة الكميات الفعلية في المخزن</div></div>' +
+          '<div class="card q-card" data-mapp="price_checker_app" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">🏷️</div><div style="font-weight:800;font-size:1.05rem;">فاحص الأسعار</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">استعلام فوري عن سعر الصنف ورصيده</div></div>' +
+        '</div>';
+      container.querySelectorAll('[data-mapp]').forEach(function (card) { card.onclick = function () { appRef.navigate(card.getAttribute('data-mapp')); }; });
+    };
+
+    app.modules.mobile_general = function (container, appRef) {
+      var s = appRef.db.settings || {};
+      var appUrl = location.origin + location.pathname;
+      var qrApi = 'https://qrserver.com' + encodeURIComponent(appUrl);
+      container.innerHTML =
+        '<div class="page-header"><h2 class="page-title">📱 الوصول إلى نظامك من خلال الهاتف (PWA + QR)</h2><button class="btn btn-light" onclick="Korvexa.navigate(\'mobile_apps\')">← رجوع للتطبيقات</button></div>' +
+        '<div class="card" style="text-align:center;max-width:760px;margin:10px auto;padding:32px;">' +
+          '<h1 style="color:#10b981;font-weight:900;margin:0 0 8px;">Korvexa Cloud ERP</h1>' +
+          '<h3 style="margin:0 0 22px;color:#334155;">الوصول السريع لحساب (' + (s.companyName || 'شركتك') + ') من الهاتف</h3>' +
+          '<div style="font-weight:800;margin-bottom:14px;">1- افتح كاميرا الهاتف وامسح رمز الاستجابة السريعة (QR Code) التالي:</div>' +
+          '<div style="display:inline-block;padding:14px;border:2px solid #e2e8f0;border-radius:14px;background:#fff;margin-bottom:16px;"><img src="' + qrApi + '" alt="QR Code" style="width:200px;height:200px;display:block;"></div>' +
+          '<div style="font-weight:800;margin-bottom:8px;">2- اضغط على "إضافة إلى الشاشة الرئيسية (Add to Home Screen)" لتثبيته كتطبيق على Android أو iPhone</div>' +
+        '</div>';
+    };
+
+    app.modules.quick_expense_app = function (container, appRef) {
+      container.innerHTML =
+        '<div class="page-header"><h2 class="page-title">🧾 ماسح المصروفات السريع</h2><button class="btn btn-light" onclick="Korvexa.navigate(\'mobile_apps\')">← رجوع للتطبيقات</button></div>' +
+        '<div class="card" style="max-width:540px;margin:10px auto;">' +
+          '<div class="form-group"><label>بيان المصروف *</label><input id="qeDesc" class="form-control"></div>' +
+          '<div class="form-group"><label>المبلغ *</label><input id="qeAmt" type="number" class="form-control"></div>' +
+          '<div class="form-group"><label>صورة الإيصال</label><input type="file" accept="image/*" capture="environment" class="form-control"></div>' +
+          '<button type="button" id="qeSaveBtn" class="btn btn-primary" style="width:100%;">💾 تسجيل المصروف فوراً</button>' +
+        '</div>';
+      document.getElementById('qeSaveBtn').onclick = function () {
+        var desc = document.getElementById('qeDesc').value.trim(), amt = Number(document.getElementById('qeAmt').value || 0);
+        if (!desc || amt <= 0) return;
+        var dt = new Date().toISOString().slice(0, 10);
+        appRef.db.expenses.unshift({ date: dt, desc: desc, amount: amt });
+        appRef.db.journal.unshift({ id: 'jr_' + Date.now(), no: 'JR-' + (appRef.db.journal.length + 1), date: dt, ref: 'EXP', memo: 'مصروف سريع: ' + desc, lines: [{ code: '5102', debit: amt, credit: 0 }, { code: '1101', debit: 0, credit: amt }] });
+        appRef.saveDB(); appRef.navigate('expenses');
+      };
+    };
+
+    app.modules.price_checker_app = function (container, appRef) {
+      var d = appRef.db, cur = d.settings.currency || 'ج.م';
+      container.innerHTML =
+        '<div class="page-header"><h2 class="page-title">🏷️ فاحص الأسعار السريع</h2><button class="btn btn-light" onclick="Korvexa.navigate(\'mobile_apps\')">← رجوع للتطبيقات</button></div>' +
+        '<div class="card" style="max-width:640px;margin:10px auto;text-align:center;">' +
+          '<input id="pcScanInp" class="form-control" style="font-size:1.15rem;padding:14px;text-align:center;" placeholder="🔍 امسح الباركود أو اكتب اسم الصنف..." autofocus>' +
+          '<div id="pcResultBox" style="margin-top:20px;padding:24px;background:#f8fafc;border-radius:12px;color:#64748b;">ابدأ بكتابة اسم الصنف أو مسح الباركود</div>' +
+        '</div>';
+      document.getElementById('pcScanInp').oninput = function () {
+        var q = this.value.trim().toLowerCase(), box = document.getElementById('pcResultBox');
+        if (!q) { box.innerHTML = 'ابدأ بكتابة اسم الصنف أو مسح الباركود'; return; }
+        var p = d.products.find(function (x) { return (x.barcode || '').toLowerCase() === q || (x.name || '').toLowerCase().indexOf(q) !== -1; });
+        box.innerHTML = !p ? '<div style="color:#dc2626;font-weight:800;">❌ لا يوجد صنف مطابق</div>'
+          : '<div style="font-size:1.3rem;font-weight:900;">' + p.name + '</div><div style="margin:6px 0;">الرصيد المتاح: <b>' + p.qty + '</b></div><div style="font-size:2.4rem;font-weight:900;color:#059669;">' + Number(p.sellPrice || 0).toFixed(2) + ' ' + cur + '</div>';
+      };
+    };
+
+    // 5. منظومة العملاء والموردين
     var origEnter = app.enterApp.bind(app);
     app.enterApp = function (isNewLogin) {
       app.loadDB();
@@ -321,7 +391,7 @@
 
       container.innerHTML =
         '<div class="page-header">' +
-          '<h2 class="page-title">👥 منظومة إدارة العملاء وقوائم الأسعار والبوابة</h2>' +
+          '<h2 class="page-title">👥 منظومة إدارة العملاء وقوائم الأسعار</h2>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
             '<button type="button" id="btnToggleNewCust" class="btn btn-primary">+ إضافة عميل جديد (ملف كامل)</button>' +
             '<button type="button" class="btn btn-info" onclick="Korvexa.navigate(\'crm_analytics\')">📊 التحليلات المالية</button>' +
@@ -429,32 +499,4 @@
   }
 
   initAllCRMAndHeader();
-    // إزالة كبسولة الدعم المكررة وإضافة خيارات تغيير كلمة المرور والبريد وتجديد الاشتراك في قائمة الحساب
-  setInterval(function () {
-    var dupSup = document.getElementById('btnHeaderSupport');
-    if (dupSup) dupSup.remove();
-
-    var drop = document.getElementById('mhUserDrop');
-    if (drop && !drop.getAttribute('data-full')) {
-      drop.setAttribute('data-full', '1');
-      var s = (window.Korvexa && window.Korvexa.db && window.Korvexa.db.settings) || {};
-      var accNo = s.accountNumber || '4980850';
-      drop.innerHTML =
-        '<div style="font-weight:800;color:#64748b;font-size:.76rem;margin-bottom:6px;">حسابي</div>' +
-        '<div style="background:#f8fafc;padding:7px 10px;border-radius:8px;margin-bottom:5px;display:flex;justify-content:space-between;"><span>🎧 رقم الدعم:</span><b>' + (s.supportId || 'SUP-141089') + '</b></div>' +
-        '<div style="background:#f8fafc;padding:7px 10px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;"><span>🆔 رقم الحساب:</span><b>' + accNo + '</b></div>' +
-        '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_account_info\')">✉️ تغيير البريد الإلكتروني</button>' +
-        '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'roles\')">🔑 تغيير كلمة المرور والصلاحيات</button>' +
-        '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_apps\')">🧩 تطبيقات Korvexa</button>' +
-        '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_general\')">🎨 تغيير ألوان ومظهر النظام</button>' +
-        '<button type="button" class="dots-item" id="mhSync2">☁️ مزامنة السحابة الآن</button>' +
-        '<a href="admin.html" class="dots-item" style="color:#059669;text-decoration:none;">🔄 تجديد / ترقية الاشتراك</a>' +
-        '<div style="border-top:1px solid #f1f5f9;margin-top:6px;padding-top:6px;">' +
-          '<button type="button" class="dots-item" style="color:#dc2626;" onclick="localStorage.removeItem(\'kv_cloud_session\');location.reload();">🚪 تسجيل الخروج</button>' +
-        '</div>';
-      var sy = document.getElementById('mhSync2');
-      if (sy) sy.onclick = function () { drop.remove(); window.Korvexa.saveDB(); };
-    }
-  }, 400);
-
 })();

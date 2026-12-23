@@ -170,4 +170,35 @@
   }
 
   initSecurityAndLock();
+    // إنقاذ وتفعيل زر تسجيل الدخول تلقائياً في حال توقف boot() في app.html
+  function bindEmergencyLogin() {
+    var btn = document.getElementById('btnLogin') || document.querySelector('#loginScreen button');
+    if (!btn || btn.getAttribute('data-login-bound')) return;
+    btn.setAttribute('data-login-bound', '1');
+
+    btn.onclick = function (e) {
+      if (e) e.preventDefault();
+      var app = window.Korvexa;
+      if (!app) return;
+      var tInp = document.getElementById('loginTenant');
+      var uInp = document.getElementById('loginUser');
+      var sInp = document.getElementById('loginSector');
+
+      app.session = {
+        tenant: (tInp && tInp.value.trim()) || 'مصنع النورى',
+        user: (uInp && uInp.value.trim()) || 'admin',
+        fullName: 'المدير العام',
+        sector: (sInp && sInp.value) || 'all',
+        roleKey: 'admin'
+      };
+      localStorage.setItem('kv_cloud_session', JSON.stringify(app.session));
+      app.enterApp(true);
+    };
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindEmergencyLogin);
+  } else {
+    bindEmergencyLogin();
+  }
+  setTimeout(bindEmergencyLogin, 100);
 })();

@@ -1,10 +1,10 @@
-/* korvexa-reports-pro.js v9.0 — النسخة الكاملة المغلقة (مربوطة مباشرة بـ .sidebar لفتح شجرة الـ 130 تقريراً تحت التقارير) */
+/* korvexa-reports-pro.js v10.0 — شجرة الـ 130 تقريراً بعرض السايدبار الكامل أسفل التقارير + شاشة تحليل موحدة */
 (function () {
   'use strict';
 
   var REPORTS_TREE = [
     {
-      id: 'rep_sales', title: '📊 تقارير المبيعات والعملاء (22)',
+      id: 'rep_sales', title: 'تقارير المبيعات والعملاء (22)',
       items: [
         { code: 'S01', name: 'المبيعات التفصيلي حسب العميل', type: 'sales_cust' },
         { code: 'S02', name: 'المبيعات حسب تصنيف العملاء', type: 'sales_cust_cat' },
@@ -31,7 +31,7 @@
       ]
     },
     {
-      id: 'rep_inv', title: '📦 تقارير المخزون والتصنيع (22)',
+      id: 'rep_inv', title: 'تقارير المخزون والتصنيع (22)',
       items: [
         { code: 'I01', name: 'أرصدة المخزون الحالية والكميات', type: 'inv_bal' },
         { code: 'I02', name: 'تقييم المخزون بسعر التكلفة', type: 'inv_val' },
@@ -58,7 +58,7 @@
       ]
     },
     {
-      id: 'rep_pur', title: '🚚 تقارير المشتريات والموردين (16)',
+      id: 'rep_pur', title: 'تقارير المشتريات والموردين (16)',
       items: [
         { code: 'P01', name: 'فواتير المشتريات التفصيلي', type: 'pur_list' },
         { code: 'P02', name: 'المشتريات حسب المورد', type: 'pur_supp' },
@@ -79,7 +79,7 @@
       ]
     },
     {
-      id: 'rep_acc', title: '📒 تقارير الحسابات العامة والضرائب (20)',
+      id: 'rep_acc', title: 'تقارير الحسابات والضرائب (20)',
       items: [
         { code: 'A01', name: 'قائمة الدخل (الأرباح والخسائر)', route: 'financial_statements' },
         { code: 'A02', name: 'الميزانية العمومية (المركز المالي)', route: 'financial_statements' },
@@ -104,7 +104,7 @@
       ]
     },
     {
-      id: 'rep_fin', title: '📑 تقارير الخزينة والشيكات والأقساط (18)',
+      id: 'rep_fin', title: 'تقارير الخزينة والشيكات (18)',
       items: [
         { code: 'F01', name: 'تقرير مقاصة الشيكات الشامل', route: 'checks_clearing' },
         { code: 'F02', name: 'الشيكات المستلمة تحت التحصيل', route: 'checks_received' },
@@ -127,7 +127,7 @@
       ]
     },
     {
-      id: 'rep_hr', title: '👔 تقارير الموارد البشرية والرواتب (16)',
+      id: 'rep_hr', title: 'تقارير الموارد البشرية (16)',
       items: [
         { code: 'H01', name: 'كشف بيانات الموظفين الشامل', route: 'employees' },
         { code: 'H02', name: 'مسير الرواتب الشهري والبدلات', route: 'payroll' },
@@ -148,7 +148,7 @@
       ]
     },
     {
-      id: 'rep_sectors', title: '🚚 تقارير الأسطول والقطاعات والرقابة (16)',
+      id: 'rep_sectors', title: 'تقارير الأسطول والقطاعات (16)',
       items: [
         { code: 'X01', name: 'ربحية السيارات والرحلات', route: 'fleet_trips' },
         { code: 'X02', name: 'مصروفات الوقود والصيانة للأسطول', route: 'fleet_maint' },
@@ -311,19 +311,19 @@
 
     tree = document.createElement('div');
     tree.id = 'kvReports130Accordion';
-    tree.style.cssText = 'display:none;background:#f8fafc;padding:6px 8px;border-right:3px solid #0284c7;margin:2px 8px 8px;border-radius:6px;';
+    tree.style.cssText = 'display:none;width:100%;box-sizing:border-box;background:#f1f5f9;padding:8px 10px;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;';
 
     tree.innerHTML =
-      '<div style="padding-bottom:6px;"><input id="sbRep130Filter" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-family:Cairo,sans-serif;font-size:.76rem;" placeholder="🔍 ابحث في الـ 130 تقرير..."></div>' +
+      '<div style="margin-bottom:6px;"><input id="sbRep130Filter" style="width:100%;box-sizing:border-box;padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-family:Cairo,sans-serif;font-size:.78rem;background:#fff;" placeholder="🔍 ابحث في الـ 130 تقرير..."></div>' +
       REPORTS_TREE.map(function (grp) {
-        return '<div class="sb-rgrp" style="margin-bottom:4px;">' +
-          '<div class="sb-rgrp-hdr" style="padding:6px 8px;font-size:.78rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:6px;background:#fff;border:1px solid #e2e8f0;">' +
-            '<span>' + grp.title + '</span><span class="arr" style="font-size:.65rem;">◀</span>' +
+        return '<div class="sb-rgrp" style="margin-bottom:5px;width:100%;">' +
+          '<div class="sb-rgrp-hdr" style="width:100%;box-sizing:border-box;padding:7px 10px;font-size:.8rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:7px;background:#fff;border:1px solid #cbd5e1;white-space:nowrap;">' +
+            '<span>' + grp.title + '</span><span class="arr" style="font-size:.65rem;color:#64748b;">◀</span>' +
           '</div>' +
-          '<div class="sb-rgrp-list" style="display:none;padding:4px 6px 2px 0;">' +
+          '<div class="sb-rgrp-list" style="display:none;padding:4px 8px 2px 0;width:100%;box-sizing:border-box;">' +
             grp.items.map(function (it) {
-              return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:5px 8px;font-size:.74rem;color:#334155;cursor:pointer;border-radius:5px;margin-bottom:2px;font-weight:600;">' +
-                '<span style="color:#64748b;">' + it.code + '</span> • ' + it.name +
+              return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:6px 8px;font-size:.76rem;color:#1e293b;cursor:pointer;border-radius:6px;margin-bottom:2px;font-weight:600;line-height:1.4;">' +
+                '<b style="color:#0284c7;">' + it.code + '</b> • ' + it.name +
               '</div>';
             }).join('') +
           '</div>' +
@@ -377,15 +377,15 @@
     return tree;
   }
 
-  function findSidebarReportsElement() {
+  function findSidebarReportsRow() {
     var sb = document.querySelector('.sidebar');
     if (!sb) return null;
     var found = null;
-    sb.querySelectorAll('*').forEach(function (el) {
+    sb.querySelectorAll('div, a, li').forEach(function (el) {
       if (!found && el.children.length <= 2) {
         var txt = el.textContent.replace(/\s+/g, ' ').trim();
         if (txt === 'التقارير' || txt === '📊 التقارير' || txt === '📈 التقارير') {
-          found = el;
+          found = el.parentElement && el.parentElement.classList.contains('sidebar') ? el : (el.closest('.nav-item, .menu-item, .nav-group') || el);
         }
       }
     });
@@ -393,24 +393,24 @@
   }
 
   function mountReportsTree() {
-    var repEl = findSidebarReportsElement();
-    if (!repEl) return;
+    var repRow = findSidebarReportsRow();
+    if (!repRow || !repRow.parentNode) return;
     var tree = buildReportsTreeDom();
-    if (tree.parentNode !== repEl.parentNode) {
-      repEl.parentNode.insertBefore(tree, repEl.nextSibling);
+    if (tree.parentNode !== repRow.parentNode || tree.previousSibling !== repRow) {
+      repRow.parentNode.insertBefore(tree, repRow.nextSibling);
     }
   }
 
   function initCleanReportsModule() {
     var app = window.Korvexa;
-    if (!app || app._reportsProV9Done) return;
-    app._reportsProV9Done = true;
+    if (!app || app._reportsProV10Done) return;
+    app._reportsProV10Done = true;
 
     document.addEventListener('click', function (e) {
       var sb = document.querySelector('.sidebar');
       if (!sb || !sb.contains(e.target)) return;
-      var repEl = findSidebarReportsElement();
-      if (repEl && (e.target === repEl || repEl.contains(e.target))) {
+      var repRow = findSidebarReportsRow();
+      if (repRow && (e.target === repRow || repRow.contains(e.target))) {
         mountReportsTree();
         var tree = document.getElementById('kvReports130Accordion');
         if (tree) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'korvexa-v5.0-daftra-ui';
+const CACHE_NAME = 'korvexa-v6.0-unified';
 const ASSETS = [
   './',
   './index.html',
@@ -7,10 +7,7 @@ const ASSETS = [
   './manifest.json',
   './saas-features.js',
   './entry-editor.js',
-  './korvexa-theme.js',
-  './korvexa-sales.js',
-  './korvexa-manufacturing.js',
-  './korvexa-inventory.js'
+  './korvexa-theme.js'
 ];
 
 self.addEventListener('install', event => {

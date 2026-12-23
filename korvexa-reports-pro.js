@@ -1,4 +1,4 @@
-/* korvexa-reports-pro.js v6.0 — 130 تقريراً مطوية في السايدبار تحت موديول التقارير الأصلي + شاشة تحليل نظيفة */
+/* korvexa-reports-pro.js v7.0 — النسخة الكاملة المغلقة (130 تقريراً مطوية في السايدبار تحت التقارير + شاشة تحليل موحدة) */
 (function () {
   'use strict';
 
@@ -309,18 +309,9 @@
     var sb = document.getElementById('appSidebar');
     if (!sb) return;
 
-    // البحث عن عنصر "التقارير" الأصلي في السايدبار بدون حذفه
-    var repLink = null;
-    sb.querySelectorAll('.nav-item, .nav-group-title, a, div').forEach(function (el) {
-      if (!repLink && el.children.length <= 2) {
-        var txt = el.textContent.trim();
-        if (txt === 'التقارير' || txt === '📊 التقارير' || txt === '📈 التقارير') {
-          repLink = el;
-        }
-      }
-    });
-
+    var repLink = sb.querySelector('[data-route="reports"]');
     if (!repLink) return;
+
     var tree = document.getElementById('kvReports130Accordion');
     if (!tree) {
       tree = document.createElement('div');
@@ -403,8 +394,8 @@
 
   function initCleanReportsModule() {
     var app = window.Korvexa;
-    if (!app || app._reportsProV6Done) return;
-    app._reportsProV6Done = true;
+    if (!app || app._reportsProV7Done) return;
+    app._reportsProV7Done = true;
 
     var origBuildSb = app.buildSidebar.bind(app);
     app.buildSidebar = function () {

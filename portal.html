@@ -1,387 +1,540 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="https://unpkg.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Korvexa Super Admin — لوحة إدارة المنصة والمشتركين والفواتير</title>
+  <link href="https://googleapis.com" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; font-family: 'Cairo', Tahoma, sans-serif; margin: 0; padding: 0; }
-    body { background: #f8fafc; color: #0f172a; min-height: 100vh; display: flex; }
-    
-    .split-layout { display: flex; width: 100%; min-height: 100vh; }
+    :root {
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --info: #2563eb;
+      --danger: #dc2626;
+      --warning: #f59e0b;
+      --dark: #0f172a;
+      --bg: #f1f5f9;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body, html { margin: 0; padding: 0; font-family: 'Cairo', sans-serif; background: var(--bg); color: #1e293b; }
 
-    /* القسم الأيمن: الهوية والمميزات */
-    .brand-side {
-      flex: 1.1;
-      background: linear-gradient(145deg, #0b1120 0%, #1e293b 100%);
-      color: #fff;
-      padding: 50px 60px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      position: relative;
-      overflow: hidden;
-    }
-    .brand-side::before {
-      content: ''; position: absolute; top: -100px; right: -100px;
-      width: 350px; height: 350px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(37,99,235,0.22), transparent 70%);
-    }
-    .logo-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 32px; }
-    .logo-icon {
-      width: 52px; height: 52px; border-radius: 14px;
-      background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 20px rgba(37,99,235,0.45);
-    }
-    .logo-text { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; }
-    .logo-text span { background: linear-gradient(90deg, #38bdf8, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    #saLoginBox { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0f172a, #1e293b); padding: 20px; }
+    .sa-login-card { background: #fff; width: 100%; max-width: 420px; border-radius: 16px; padding: 32px; box-shadow: 0 25px 50px rgba(0,0,0,0.35); text-align: center; }
 
-    .hero-title { font-size: 1.65rem; font-weight: 800; line-height: 1.4; margin-bottom: 14px; color: #f8fafc; }
-    .hero-sub { font-size: 1rem; color: #94a3b8; line-height: 1.7; margin-bottom: 35px; max-width: 480px; }
+    .topbar { background: var(--dark); color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .container { max-width: 1320px; margin: 22px auto; padding: 0 18px 50px; }
 
-    .features-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 500px; }
-    .feat-item { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; font-weight: 700; color: #e2e8f0; }
-    .feat-dot {
-      width: 24px; height: 24px; border-radius: 7px;
-      background: rgba(37, 99, 235, 0.25); color: #38bdf8;
-      display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0;
-    }
+    .stats-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .stat-lbl { font-size: 0.84rem; color: #64748b; font-weight: 700; }
+    .stat-val { font-size: 1.65rem; font-weight: 900; margin-top: 4px; color: var(--dark); }
 
-    /* القسم الأيسر: نموذج التسجيل والدخول */
-    .form-side {
-      flex: 1;
-      background: #ffffff;
-      padding: 40px 50px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-    }
-    .form-box { width: 100%; max-width: 440px; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-    .top-bar h2 { font-size: 1.6rem; font-weight: 800; color: #0f172a; }
-    .home-link { color: #2563eb; text-decoration: none; font-size: 0.9rem; font-weight: 700; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .form-control { padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Cairo', sans-serif; font-size: 0.86rem; width: 100%; }
+    .btn { font-family: 'Cairo', sans-serif; border: none; border-radius: 8px; padding: 7px 14px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-info { background: var(--info); color: #fff; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-light { background: #f8fafc; color: #334155; border: 1px solid var(--border); }
 
-    .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 5px; }
-    .field input, .field select {
-      width: 100%; padding: 11px 14px; border-radius: 10px;
-      border: 1.5px solid #cbd5e1; background: #f8fafc; color: #0f172a;
-      font-size: 0.95rem; transition: 0.2s;
-    }
-    .field input:focus, .field select:focus {
-      outline: none; border-color: #2563eb; background: #fff;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th { background: #f8fafc; color: #475569; padding: 10px; text-align: right; border-bottom: 1px solid var(--border); }
+    td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover td { background: #f8fafc; }
 
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .phone-group { display: flex; direction: ltr; }
-    .phone-code {
-      padding: 11px 8px; background: #e2e8f0; border: 1.5px solid #cbd5e1;
-      border-right: none; border-radius: 10px 0 0 10px; font-weight: 700;
-      font-size: 0.9rem; color: #0f172a; cursor: pointer; width: 105px !important;
-      flex-shrink: 0;
-    }
-    .phone-group input { border-radius: 0 10px 10px 0 !important; text-align: right; flex: 1; }
-    .btn-submit {
-      width: 100%; padding: 13px; border: none; border-radius: 11px;
-      background: linear-gradient(135deg, #16a34a, #15803d); color: #fff;
-      font-size: 1.05rem; font-weight: 800; cursor: pointer; margin-top: 8px;
-      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3); transition: 0.2s;
-    }
-    .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(22, 163, 74, 0.4); }
-    .btn-login-mode { background: linear-gradient(135deg, #2563eb, #1d4ed8); box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); }
+    .badge { padding: 3px 9px; border-radius: 99px; font-size: 0.74rem; font-weight: 800; display: inline-block; }
+    .b-green { background: #dcfce7; color: #15803d; }
+    .b-amber { background: #fef3c7; color: #b45309; }
+    .b-red { background: #fee2e2; color: #dc2626; }
+    .b-blue { background: #dbeafe; color: #1d4ed8; }
 
-    .switch-text { text-align: center; margin-top: 18px; font-size: 0.92rem; color: #475569; font-weight: 600; }
-    .switch-text a { color: #2563eb; font-weight: 800; text-decoration: none; cursor: pointer; }
-    #status { text-align: center; margin-top: 12px; font-size: 0.88rem; font-weight: 700; color: #d97706; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { background: #fff; width: 100%; max-width: 620px; border-radius: 14px; padding: 22px; max-height: 90vh; overflow-y: auto; }
 
-    @media (max-width: 900px) {
-      .split-layout { flex-direction: column; }
-      .brand-side { padding: 35px 25px; }
-      .form-side { padding: 35px 20px; }
-      .features-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-    }
+    @media (max-width: 900px) { .stats-4 { grid-template-columns: repeat(2, 1fr); } }
   </style>
 </head>
 <body>
 
-<div class="split-layout">
-  <!-- الجانب الأيمن: هوية Korvexa ومميزاتها -->
-  <div class="brand-side">
-    <div class="logo-wrap">
-      <div class="logo-icon">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-          <path d="M12 13v3"/><path d="M9 14v2"/><path d="M15 11v5"/>
-        </svg>
+  <!-- شاشة دخول المشرف العام للمنصة -->
+  <div id="saLoginBox">
+    <div class="sa-login-card">
+      <div style="font-size:2rem;margin-bottom:6px;">👑</div>
+      <h2 style="margin:0 0 6px;font-weight:900;">إدارة منصة Korvexa</h2>
+      <p style="color:#64748b;font-size:.85rem;margin-bottom:20px;">لوحة تحكم الأدمن الرئيسي (Super Admin)</p>
+      <div style="text-align:right;margin-bottom:12px;">
+        <label style="font-size:.82rem;font-weight:700;">بريد المشرف العام</label>
+        <input id="saEmail" class="form-control" value="admin@korvexa.cloud" />
       </div>
-      <div class="logo-text">Kor<span>vexa</span></div>
-    </div>
-
-    <h1 class="hero-title">كل ما تحتاجه لإدارة أعمالك ونقاط البيع في منصة سحابية واحدة!</h1>
-    <p class="hero-sub">
-      نظام متكامل يدعم المحلات التجارية، الشركات، والمطاعم — يعمل أونلاين وأوفلاين مع مزامنة لحظية وتقارير أرباح دقيقة.
-    </p>
-
-    <div class="features-grid">
-      <div class="feat-item"><span class="feat-dot">✓</span> المبيعات ونقاط البيع (POS)</div>
-      <div class="feat-item"><span class="feat-dot">✓</span> العمل بدون إنترنت (Offline)</div>
-      <div class="feat-item"><span class="feat-dot">✓</span> المخزون والجرد والفروع</div>
-      <div class="feat-item"><span class="feat-dot">✓</span> الحسابات العامة والخزينة</div>
-      <div class="feat-item"><span class="feat-dot">✓</span> الموارد البشرية والرواتب</div>
-      <div class="feat-item"><span class="feat-dot">✓</span> صلاحيات متعددة للمستخدمين</div>
+      <div style="text-align:right;margin-bottom:16px;">
+        <label style="font-size:.82rem;font-weight:700;">كلمة المرور</label>
+        <input id="saPass" type="password" class="form-control" value="admin123" />
+      </div>
+      <button type="button" id="btnSaLogin" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;">🔐 تسجيل الدخول الآمن</button>
     </div>
   </div>
 
-  <!-- الجانب الأيسر: نموذج التسجيل / الدخول -->
-  <div class="form-side">
-    <div class="form-box">
-      <div class="top-bar">
-        <h2 id="formHeading">إنشاء حساب جديد</h2>
-        <a href="index.html" class="home-link">الرئيسية 🏠</a>
+  <!-- لوحة تحكم الأدمن الرئيسي -->
+  <div id="saMainApp" style="display:none;">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-size:1.3rem;font-weight:900;">👑 Korvexa Super Admin</span>
+        <span style="font-size:.8rem;color:#94a3b8;">إدارة المشتركين، الباقات، البرامج، والفواتير</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-info" onclick="openModal('modalNewTenant')">+ إضافة مشترك جديد</button>
+        <button type="button" class="btn btn-light" onclick="openModal('modalPlans')">💎 خطط الاشتراك والأسعار</button>
+        <button type="button" class="btn btn-light" onclick="openModal('modalSupabase')">☁️ إعدادات السحابة</button>
+        <button type="button" class="btn btn-light" id="btnRefreshTenants">🔄 تحديث</button>
+        <button type="button" class="btn btn-danger" id="btnSaLogout">🚪 خروج</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- مؤشرات الأداء للمنصة -->
+      <div class="stats-4">
+        <div class="stat-card"><div class="stat-lbl">إجمالي الشركات والمشتركين</div><div class="stat-val" id="stTotal">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">الاشتراكات النشطة والمدفوعة</div><div class="stat-val" style="color:#059669;" id="stActive">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">فترة تجريبية (21 يوم) / مستحق</div><div class="stat-val" style="color:#f59e0b;" id="stTrial">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">الإيراد الشهري المتوقع</div><div class="stat-val" style="color:#2563eb;" id="stRev">0 ج.م</div></div>
       </div>
 
-      <!-- حقول إنشاء حساب جديد -->
-      <div id="signupFields">
-        <div class="field">
-          <label>الاسم التجاري / اسم المتجر *</label>
-          <input type="text" id="store-name" placeholder="مثال: شركة النور للتجارة">
-        </div>
-
-               <div class="field">
-          <label>رقم الجوال (واتساب) *</label>
-          <div class="phone-group">
-            <select id="phone-code" class="phone-code">
-              <option value="+20" selected>🇪🇬 +20</option>
-              <option value="+966">🇸🇦 +966</option>
-              <option value="+971">🇦🇪 +971</option>
-              <option value="+965">🇰🇼 +965</option>
-              <option value="+974">🇶🇦 +974</option>
-              <option value="+968">🇴🇲 +968</option>
-              <option value="+973">🇧🇭 +973</option>
-              <option value="+962">🇯🇴 +962</option>
-              <option value="+964">🇮🇶 +964</option>
-              <option value="+961">🇱🇧 +961</option>
-              <option value="+218">🇱🇾 +218</option>
-              <option value="+249">🇸🇩 +249</option>
-              <option value="+213">🇩🇿 +213</option>
-              <option value="+212">🇲🇦 +212</option>
-              <option value="+216">🇹🇳 +216</option>
-              <option value="+967">🇾🇪 +967</option>
-              <option value="+970">🇵🇸 +970</option>
-              <option value="+963">🇸🇾 +963</option>
-            </select>
-            <input type="tel" id="phone" placeholder="1000000000">
-          </div>
-        </div>
-
-        <div class="row-2">
-          <div class="field">
-            <label>نوع النشاط التجاري *</label>
-            <select id="business-type">
-              <option value="retail">محلات تجارية / سوبر ماركت</option>
-              <option value="wholesale">تجارة عامة وتوزيع وجملة</option>
-              <option value="manufacturing">التصنيع والإنتاج والمصانع</option>
-              <option value="contracting">المقاولات والإنشاءات والعقارات</option>
-              <option value="restaurant">المطاعم والكافيهات والحلويات</option>
-              <option value="clothing">الملابس والأحذية والعطور</option>
-              <option value="electronics">الموبايلات والإلكترونيات والأجهزة</option>
-              <option value="pharmacy">الصيدليات والمستلزمات الطبية</option>
-              <option value="medical">العيادات والمراكز الطبية</option>
-              <option value="automotive">قطع غيار السيارات ومراكز الصيانة</option>
-              <option value="ecommerce">المتاجر الإلكترونية والتجارة أونلاين</option>
-              <option value="logistics">الشحن والخدمات اللوجستية</option>
-              <option value="salon">الصالونات ومراكز التجميل والجيم</option>
-              <option value="services">مكاتب استشارية وخدمات مهنية</option>
-              <option value="other">نشاط تجاري / خدمي آخر</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>عدد المستخدمين المحتملين *</label>
-            <select id="expected-users">
-              <option value="1">1 مستخدم (المدير فقط)</option>
-              <option value="2">2 مستخدمين</option>
-              <option value="3">3 مستخدمين</option>
-              <option value="5">من 4 إلى 5 مستخدمين</option>
-              <option value="10">أكثر من 5 مستخدمين</option>
-            </select>
-          </div>
-        </div>
+      <!-- فلاتر البحث والتصفية -->
+      <div class="card" style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;">
+        <input id="fltSearch" class="form-control" placeholder="🔍 بحث باسم الشركة، الكود، الهاتف، أو البريد..." />
+        <select id="fltStatus" class="form-control">
+          <option value="ALL">كل الحالات</option>
+          <option value="active">نشط ومدفوع (Active)</option>
+          <option value="trial">تجريبي 21 يوم (Trial)</option>
+          <option value="suspended">موقوف / منتهي</option>
+        </select>
+        <select id="fltPlan" class="form-control">
+          <option value="ALL">كل الباقات</option>
+          <option value="trial">الباقة التجريبية (21 يوم)</option>
+          <option value="business">باقة الأعمال</option>
+          <option value="enterprise">باقة المؤسسات</option>
+        </select>
       </div>
 
-      <div class="field">
-        <label>البريد الإلكتروني *</label>
-        <input type="email" id="email" placeholder="name@company.com">
-      </div>
-
-      <div class="field">
-        <label>كلمة المرور *</label>
-        <input type="password" id="password" placeholder="••••••••">
-      </div>
-
-      <div id="forgotWrap" style="display:none; text-align:left; margin-bottom:12px;">
-        <a href="#" onclick="resetPassword()" style="color:#2563eb; font-size:0.85rem; font-weight:700;">نسيت كلمة المرور؟</a>
-      </div>
-
-      <button id="actionBtn" class="btn-submit" onclick="handleAuth()">✨ ابدأ الاستخدام مجاناً (14 يوم)</button>
-      <div id="status"></div>
-      <div class="switch-text" id="switchWrap">
-        هل لديك حساب بالفعل؟ <a href="javascript:void(0)" onclick="toggleMode('login')">تسجيل الدخول</a>
+      <!-- جدول المشتركين والتحكم الكامل -->
+      <div class="card" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>المشترك والكود</th>
+              <th>النشاط والتواصل</th>
+              <th>الباقة والحالة</th>
+              <th>المستخدمون</th>
+              <th>الاشتراك الشهري</th>
+              <th>تاريخ الانتهاء والمتبقي</th>
+              <th>البرامج والمدد</th>
+              <th>فواتير وعروض</th>
+            </tr>
+          </thead>
+          <tbody id="tenantsTableBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
-</div>
 
-<script>
-  const SUPABASE_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  <!-- نافذة: تحديد برامج وموديولات اشتراك المشترك + المدة والحالة -->
+  <div id="modalApps" class="modal-bg">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;">🧩 التحكم في برامج ومدة اشتراك المشترك</h3>
+        <button type="button" class="btn btn-light" onclick="closeModal('modalApps')">✖</button>
+      </div>
+      <div id="maTenantTitle" style="font-weight:800;color:#2563eb;margin-bottom:12px;"></div>
 
-  const urlParams = new URLSearchParams(window.location.search);
-  let mode = urlParams.get('mode') === 'login' ? 'login' : 'signup';
-  if (urlParams.get('users')) {
-    const sel = document.getElementById('expected-users');
-    if (sel) sel.value = urlParams.get('users');
-  }
-  toggleMode(mode);
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+        <div>
+          <label style="font-size:.8rem;font-weight:700;">الباقة</label>
+          <select id="maPlan" class="form-control">
+            <option value="trial">تجريبية (21 يوم)</option>
+            <option value="business">باقة الأعمال</option>
+            <option value="enterprise">باقة المؤسسات</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:.8rem;font-weight:700;">حالة الحساب</label>
+          <select id="maStatus" class="form-control">
+            <option value="active">نشط ومفعّل (Active)</option>
+            <option value="trial">فترة تجريبية (Trial)</option>
+            <option value="suspended">إيقاف الحساب (Suspended)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:.8rem;font-weight:700;">تاريخ الانتهاء</label>
+          <input id="maEndDate" type="date" class="form-control" />
+        </div>
+      </div>
 
-  function toggleMode(newMode) {
-    mode = newMode;
-    const isSignup = mode === 'signup';
-    document.getElementById('signupFields').style.display = isSignup ? 'block' : 'none';
-    document.getElementById('forgotWrap').style.display = isSignup ? 'none' : 'block';
-    document.getElementById('formHeading').textContent = isSignup ? 'إنشاء حساب جديد' : 'تسجيل الدخول للمنصة';
-    
-    const btn = document.getElementById('actionBtn');
-    btn.textContent = isSignup ? '✨ ابدأ الاستخدام مجاناً (14 يوم)' : '🔐 دخول إلى النظام';
-    btn.className = isSignup ? 'btn-submit' : 'btn-submit btn-login-mode';
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-light" onclick="extendDays(21)">+ 21 يوم تجريبي</button>
+        <button type="button" class="btn btn-light" onclick="extendDays(30)">+ شهر (30 يوم)</button>
+        <button type="button" class="btn btn-light" onclick="extendDays(365)">+ سنة (365 يوم)</button>
+      </div>
 
-    document.getElementById('switchWrap').innerHTML = isSignup
-      ? 'هل لديك حساب بالفعل؟ <a href="javascript:void(0)" onclick="toggleMode(\'login\')">تسجيل الدخول</a>'
-      : 'ليس لديك متجر بعد؟ <a href="javascript:void(0)" onclick="toggleMode(\'signup\')">أنشئ حساباً مجانياً الآن</a>';
-    document.getElementById('status').textContent = '';
-  }
+      <div style="font-weight:800;font-size:.88rem;margin-bottom:8px;">البرامج والموديولات المفعّلة لهذا المشترك حسب خطة الدفع:</div>
+      <div id="maAppsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f8fafc;padding:12px;border-radius:10px;margin-bottom:14px;"></div>
 
-  async function resetPassword() {
-    const email = document.getElementById('email').value.trim();
-    const status = document.getElementById('status');
-    if (!email) { status.textContent = '⚠️ اكتب بريدك الإلكتروني أولاً ثم اضغط على نسيت كلمة المرور'; return; }
-    status.textContent = '⏳ جاري إرسال رابط الاستعادة...';
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
-    status.textContent = error ? '❌ ' + error.message : '✅ تم إرسال رابط استعادة كلمة المرور لبريدك!';
-  }
+      <button type="button" id="btnSaveTenantApps" class="btn btn-primary" style="width:100%;justify-content:center;">💾 حفظ التعديلات وتطبيقها على حساب المشترك</button>
+    </div>
+  </div>
 
-  async function handleAuth() {
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-    const storeName = document.getElementById('store-name').value.trim();
-    const rawPhone = document.getElementById('phone').value.trim().replace(/^0+/, '');
-    const phone = rawPhone ? (document.getElementById('phone-code').value + rawPhone) : '';
-    const businessType = document.getElementById('business-type').value;
-    const expectedUsers = Number(document.getElementById('expected-users').value || 1);
-    const status = document.getElementById('status');
+  <!-- نافذة: إصدار فاتورة أو عرض سعر للمشترك -->
+  <div id="modalDoc" class="modal-bg">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;">🧾 إصدار فاتورة اشتراك / عرض سعر</h3>
+        <button type="button" class="btn btn-light" onclick="closeModal('modalDoc')">✖</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div>
+          <label style="font-size:.8rem;font-weight:700;">نوع المستند</label>
+          <select id="mdType" class="form-control">
+            <option value="فاتورة اشتراك ضريبية">فاتورة اشتراك ضريبية</option>
+            <option value="عرض سعر اشتراك سنوي / شهري">عرض سعر اشتراك</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:.8rem;font-weight:700;">المدة (بالأشهر)</label>
+          <select id="mdMonths" class="form-control">
+            <option value="1">شهر واحد (1)</option>
+            <option value="3">3 أشهر</option>
+            <option value="6">6 أشهر</option>
+            <option value="12">سنة كاملة (12 شهر)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:.8rem;font-weight:700;">خصم إضافي (ج.م)</label>
+          <input id="mdDisc" type="number" class="form-control" value="0" />
+        </div>
+        <div>
+          <label style="font-size:.8rem;font-weight:700;">طريقة الدفع / ملاحظات</label>
+          <input id="mdPayRef" class="form-control" placeholder="تحويل بنكي / فودافون كاش / إنستاباي" />
+        </div>
+      </div>
+      <div id="mdSummaryBox" style="background:#f8fafc;padding:12px;border-radius:10px;margin-bottom:14px;font-weight:700;"></div>
+      <button type="button" id="btnPrintSaDoc" class="btn btn-primary" style="width:100%;justify-content:center;">🖨️ طباعة المستند / حفظ PDF</button>
+    </div>
+  </div>
 
-    if (!email || !password) {
-      status.textContent = '⚠️ يرجى إدخال البريد الإلكتروني وكلمة المرور';
-      return;
-    }
-    if (mode === 'signup' && (!storeName || !phone)) {
-      status.textContent = '⚠️ يرجى إدخال الاسم التجاري ورقم الجوال';
-      return;
-    }
+  <!-- نافذة: إضافة مشترك جديد من لوحة الأدمن -->
+  <div id="modalNewTenant" class="modal-bg">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;">+ إضافة مشترك جديد للمنصة</h3>
+        <button type="button" class="btn btn-light" onclick="closeModal('modalNewTenant')">✖</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+        <div><label style="font-size:.8rem;font-weight:700;">اسم الشركة</label><input id="ntComp" class="form-control" /></div>
+        <div><label style="font-size:.8rem;font-weight:700;">رقم الجوال</label><input id="ntPhone" class="form-control" /></div>
+        <div><label style="font-size:.8rem;font-weight:700;">البريد الإلكتروني</label><input id="ntEmail" class="form-control" /></div>
+        <div><label style="font-size:.8rem;font-weight:700;">الباقة</label><select id="ntPlan" class="form-control"><option value="trial">تجريبية (21 يوم مجاناً)</option><option value="business">باقة الأعمال (300 ج.م)</option><option value="enterprise">باقة المؤسسات (650 ج.م)</option></select></div>
+        <div><label style="font-size:.8rem;font-weight:700;">عدد المستخدمين</label><input id="ntUsers" type="number" class="form-control" value="2" /></div>
+        <div><label style="font-size:.8rem;font-weight:700;">كلمة مرور المدير</label><input id="ntPass" class="form-control" value="123" /></div>
+      </div>
+      <button type="button" id="btnCreateTenant" class="btn btn-primary" style="width:100%;justify-content:center;">✅ إنشاء وتفعيل الحساب</button>
+    </div>
+  </div>
 
-    status.textContent = '⏳ جاري الاتصال بالسحابة وتجهيز مساحتك...';
+  <!-- نافذة: إعدادات السحابة Supabase للمنصة -->
+  <div id="modalSupabase" class="modal-bg">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;">☁️ إعدادات قاعدة البيانات السحابية (Supabase)</h3>
+        <button type="button" class="btn btn-light" onclick="closeModal('modalSupabase')">✖</button>
+      </div>
+      <div style="margin-bottom:10px;"><label style="font-size:.82rem;font-weight:700;">Supabase Project URL</label><input id="sbPlatformUrl" class="form-control" /></div>
+      <div style="margin-bottom:14px;"><label style="font-size:.82rem;font-weight:700;">Supabase Anon Public Key</label><input id="sbPlatformKey" class="form-control" /></div>
+      <button type="button" id="btnSavePlatformSb" class="btn btn-primary" style="width:100%;justify-content:center;">💾 حفظ الربط السحابي</button>
+    </div>
+  </div>
 
-    let authRes;
-    if (mode === 'signup') {
-      authRes = await sb.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            store_name: storeName,
-            phone: phone,
-            business_type: businessType,
-            expected_users: expectedUsers
+  <!-- نافذة: خطط الاشتراك والأسعار -->
+  <div id="modalPlans" class="modal-bg">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;">💎 خطط الاشتراك والمدد المعتمدة في المنصة</h3>
+        <button type="button" class="btn btn-light" onclick="closeModal('modalPlans')">✖</button>
+      </div>
+      <table>
+        <thead><tr><th>الباقة</th><th>السعر الشهري</th><th>المدة الافتراضية</th><th>المميزات</th></tr></thead>
+        <tbody>
+          <tr><td><b>الباقة التجريبية</b></td><td>0 ج.م</td><td><b>21 يوماً مجاناً</b></td><td>كامل التطبيقات للتجربة</td></tr>
+          <tr><td><b>باقة الأعمال</b></td><td>300 ج.م + 50/مستخدم</td><td>شهري / سنوي</td><td>المبيعات، المخزون، الحسابات، الشيكات</td></tr>
+          <tr><td><b>باقة المؤسسات</b></td><td>650 ج.م (5 مستخدمين)</td><td>شهري / سنوي</td><td>التصنيع + الأسطول + المدارس/العيادات/المقاولات</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    var PLATFORM_APPS = [
+      { key: 'pos', label: 'نقاط البيع والكاشير (POS)' },
+      { key: 'mfg', label: 'التصنيع والإنتاج (BOM)' },
+      { key: 'fleet', label: 'السيارات والحركة والأسطول' },
+      { key: 'checks', label: 'دورة الشيكات والمقاصة' },
+      { key: 'hr', label: 'الموظفون والهيكل التنظيمي' },
+      { key: 'payroll', label: 'المرتبات والسلف' },
+      { key: 'education', label: 'قطاع المدارس والتعليم' },
+      { key: 'medical', label: 'قطاع المستشفيات والعيادات' },
+      { key: 'contracting', label: 'قطاع المقاولات والإنشاءات' }
+    ];
+
+    var tenantsList = [];
+    var activeEditIdx = -1;
+    var activeDocTenant = null;
+
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function getTenants() {
+      var list = JSON.parse(localStorage.getItem('korvexa_platform_tenants') || '[]');
+      // استكشاف أي شركات مسجلة محلياً وإضافتها تلقائياً
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('korvexa_v5_db_') === 0) {
+          var compName = k.replace('korvexa_v5_db_', '');
+          if (!list.some(function (t) { return t.company === compName; })) {
+            var dbObj = JSON.parse(localStorage.getItem(k) || '{}');
+            var s = dbObj.settings || {};
+            var end = new Date(); end.setDate(end.getDate() + 21);
+            list.push({
+              id: 'ten_' + i, code: 'KV-' + (1000 + i), company: compName,
+              email: s.email || '-', phone: s.phone || '-', sector: s.sector || 'commercial',
+              plan: 'trial', status: 'trial', usersCount: 2, monthlyPrice: 300,
+              startDate: new Date().toISOString().slice(0, 10), endDate: end.toISOString().slice(0, 10),
+              enabledApps: s.enabledApps || { pos: true, mfg: true, fleet: true, checks: true, hr: true, payroll: true }
+            });
           }
         }
-      });
-    } else {
-      authRes = await sb.auth.signInWithPassword({ email, password });
-    }
-
-    if (authRes.error) { status.textContent = '❌ ' + authRes.error.message; return; }
-
-    const session = authRes.data.session;
-    if (!session) { status.textContent = '⚠️ يرجى تأكيد البريد الإلكتروني أولاً'; return; }
-
-    const { data: profile, error: profErr } = await sb
-      .from('profiles')
-      .select('organization_id')
-      .eq('id', session.user.id)
-      .single();
-
-    if (profErr || !profile) {
-      status.textContent = '❌ تعذر تحميل بيانات المتجر: ' + (profErr?.message || '');
-      return;
-    }
-
-    if (mode === 'signup') {
-      await sb.from('organizations').update({
-        phone: phone,
-        business_type: businessType,
-        expected_users: expectedUsers
-      }).eq('id', profile.organization_id);
-    }
-
-    const { data: orgData } = await sb
-      .from('organizations')
-      .select('name, plan, max_users, base_price, extra_user_price, expires_at')
-      .eq('id', profile.organization_id)
-      .single();
-
-    if (orgData) {
-      if (orgData.expires_at && new Date(orgData.expires_at) < new Date()) {
-        status.innerHTML = '⛔ <b>انتهت فترة اشتراك متجرك (' + orgData.name + ').</b><br>يرجى التواصل مع الإدارة لتجديد الباقة.';
-        return;
       }
-      localStorage.setItem('korvexa_max_users', orgData.max_users || 2);
-      localStorage.setItem('korvexa_user_price', orgData.extra_user_price || 200);
+      localStorage.setItem('korvexa_platform_tenants', JSON.stringify(list));
+      return list;
     }
 
-    localStorage.setItem('korvexa_org_id', profile.organization_id);
-    localStorage.setItem('korvexa_token', session.access_token);
-    localStorage.setItem('korvexa_refresh_token', session.refresh_token);
-
-    status.textContent = '☁️ جاري مزامنة بيانات متجرك من السحابة...';
-
-    let kxData = {};
-    const { data: docRow } = await sb
-      .from('korvexa_documents')
-      .select('data, updated_at')
-      .eq('id', profile.organization_id)
-      .single();
-
-    if (docRow && docRow.data && Object.keys(docRow.data).length > 0) {
-      kxData = docRow.data;
+    function saveTenants(list) {
+      tenantsList = list;
+      localStorage.setItem('korvexa_platform_tenants', JSON.stringify(list));
     }
 
-    kxData.sync = {
-      url: SUPABASE_URL,
-      key: SUPABASE_KEY,
-      auto: true,
-      lastPush: docRow?.updated_at || null,
-      lastRemoteSeen: docRow?.updated_at || null
+    function renderTenants() {
+      tenantsList = getTenants();
+      var q = (document.getElementById('fltSearch').value || '').toLowerCase();
+      var fSt = document.getElementById('fltStatus').value;
+      var fPl = document.getElementById('fltPlan').value;
+
+      var activeCnt = 0, trialCnt = 0, totalRev = 0;
+      tenantsList.forEach(function (t) {
+        if (t.status === 'active') { activeCnt++; totalRev += Number(t.monthlyPrice || 0); }
+        else if (t.status === 'trial') trialCnt++;
+      });
+
+      document.getElementById('stTotal').textContent = tenantsList.length;
+      document.getElementById('stActive').textContent = activeCnt;
+      document.getElementById('stTrial').textContent = trialCnt;
+      document.getElementById('stRev').textContent = totalRev.toLocaleString('en-US') + ' ج.م';
+
+      var filtered = tenantsList.filter(function (t) {
+        if (fSt !== 'ALL' && t.status !== fSt) return false;
+        if (fPl !== 'ALL' && t.plan !== fPl) return false;
+        if (q && (t.company + ' ' + t.code + ' ' + t.phone + ' ' + t.email).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+
+      var tbody = document.getElementById('tenantsTableBody');
+      tbody.innerHTML = filtered.length ? filtered.map(function (t) {
+        var idx = tenantsList.indexOf(t);
+        var now = new Date(); now.setHours(0,0,0,0);
+        var daysLeft = Math.ceil((new Date(t.endDate + 'T00:00:00') - now) / 86400000);
+        var stBadge = t.status === 'active' ? '<span class="badge b-green">نشط ومدفوع</span>'
+          : (t.status === 'trial' ? '<span class="badge b-amber">تجريبي (21 يوم)</span>' : '<span class="badge b-red">موقوف / منتهي</span>');
+
+        return '<tr>' +
+          '<td><b>' + t.company + '</b><br><small style="color:#64748b;">' + t.code + '</small></td>' +
+          '<td>' + (t.phone || '-') + '<br><small style="color:#64748b;">' + (t.email || '-') + '</small></td>' +
+          '<td>' + stBadge + '<br><small>' + (t.plan === 'enterprise' ? 'المؤسسات' : (t.plan === 'business' ? 'الأعمال' : 'تجريبية')) + '</small></td>' +
+          '<td><b>' + (t.usersCount || 1) + '</b> مستخدم</td>' +
+          '<td><b>' + Number(t.monthlyPrice || 0).toFixed(0) + ' ج.م</b></td>' +
+          '<td>' + t.endDate + '<br><small style="color:' + (daysLeft <= 3 ? '#dc2626' : '#059669') + ';font-weight:700;">' + (daysLeft >= 0 ? 'باقي ' + daysLeft + ' يوم' : 'منتهي منذ ' + Math.abs(daysLeft) + ' يوم') + '</small></td>' +
+          '<td><button type="button" class="btn btn-info" style="padding:5px 10px;font-size:.78rem;" onclick="openTenantApps(' + idx + ')">🧩 البرامج والمدة</button></td>' +
+          '<td>' +
+            '<button type="button" class="btn btn-light" style="padding:5px 9px;font-size:.78rem;" onclick="openDocModal(' + idx + ')">🧾 فاتورة / عرض</button> ' +
+            '<button type="button" class="btn btn-primary" style="padding:5px 9px;font-size:.78rem;" onclick="loginAsTenant(' + idx + ')">🔑 دخول</button>' +
+          '</td>' +
+        '</tr>';
+      }).join('') : '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">لا يوجد مشتركون مطابقون.</td></tr>';
+    }
+
+    function openTenantApps(idx) {
+      activeEditIdx = idx;
+      var t = tenantsList[idx];
+      document.getElementById('maTenantTitle').textContent = 'المشترك: ' + t.company + ' (' + t.code + ')';
+      document.getElementById('maPlan').value = t.plan || 'trial';
+      document.getElementById('maStatus').value = t.status || 'trial';
+      document.getElementById('maEndDate').value = t.endDate;
+
+      var apps = t.enabledApps || {};
+      document.getElementById('maAppsGrid').innerHTML = PLATFORM_APPS.map(function (a) {
+        return '<label style="display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;cursor:pointer;">' +
+          '<input type="checkbox" class="ma-app-chk" value="' + a.key + '" ' + (apps[a.key] !== false ? 'checked' : '') + '> ' + a.label +
+        '</label>';
+      }).join('');
+      openModal('modalApps');
+    }
+
+    function extendDays(days) {
+      var cur = document.getElementById('maEndDate').value || new Date().toISOString().slice(0, 10);
+      var dt = new Date(cur + 'T00:00:00');
+      if (dt < new Date()) dt = new Date();
+      dt.setDate(dt.getDate() + days);
+      document.getElementById('maEndDate').value = dt.toISOString().slice(0, 10);
+    }
+
+    document.getElementById('btnSaveTenantApps').onclick = function () {
+      if (activeEditIdx < 0) return;
+      var t = tenantsList[activeEditIdx];
+      t.plan = document.getElementById('maPlan').value;
+      t.status = document.getElementById('maStatus').value;
+      t.endDate = document.getElementById('maEndDate').value;
+      var newApps = {};
+      document.querySelectorAll('.ma-app-chk').forEach(function (c) { newApps[c.value] = c.checked; });
+      t.enabledApps = newApps;
+      saveTenants(tenantsList);
+
+      // تطبيق البرامج والحالة فوراً على قاعدة بيانات الشركة في المتصفح
+      var dbKey = 'korvexa_v5_db_' + t.company;
+      var rawDb = localStorage.getItem(dbKey);
+      if (rawDb) {
+        var dbObj = JSON.parse(rawDb);
+        dbObj.settings = dbObj.settings || {};
+        dbObj.settings.enabledApps = newApps;
+        dbObj.settings.subscriptionStatus = t.status;
+        dbObj.settings.subscriptionEnd = t.endDate;
+        localStorage.setItem(dbKey, JSON.stringify(dbObj));
+      }
+
+      closeModal('modalApps');
+      renderTenants();
+      alert('✅ تم تحديث باقة وبرامج ومدة اشتراك (' + t.company + ') بنجاح!');
     };
-    localStorage.setItem('korvexa_v4', JSON.stringify(kxData));
 
-    status.textContent = '✅ تم تجهيز متجرك بنجاح! جاري الدخول...';
-    setTimeout(() => { window.location.href = 'app.html'; }, 600);
-  }
-</script>
+    function openDocModal(idx) {
+      activeDocTenant = tenantsList[idx];
+      updateDocSummary();
+      openModal('modalDoc');
+    }
+
+    function updateDocSummary() {
+      if (!activeDocTenant) return;
+      var months = Number(document.getElementById('mdMonths').value || 1);
+      var disc = Number(document.getElementById('mdDisc').value || 0);
+      var monthly = Number(activeDocTenant.monthlyPrice || 300);
+      var net = Math.max(0, (monthly * months) - disc);
+      document.getElementById('mdSummaryBox').innerHTML =
+        'العميل: ' + activeDocTenant.company + ' | الاشتراك الشهري: ' + monthly + ' ج.م × ' + months + ' شهر<br>' +
+        'الإجمالي المطلوب بعد الخصم: <span style="color:#059669;font-size:1.15rem;">' + net.toFixed(2) + ' ج.م</span>';
+    }
+    document.getElementById('mdMonths').onchange = updateDocSummary;
+    document.getElementById('mdDisc').oninput = updateDocSummary;
+
+    document.getElementById('btnPrintSaDoc').onclick = function () {
+      if (!activeDocTenant) return;
+      var docType = document.getElementById('mdType').value;
+      var months = Number(document.getElementById('mdMonths').value || 1);
+      var disc = Number(document.getElementById('mdDisc').value || 0);
+      var ref = document.getElementById('mdPayRef').value || 'تحويل بنكي / نقدي';
+      var monthly = Number(activeDocTenant.monthlyPrice || 300);
+      var sub = monthly * months;
+      var net = Math.max(0, sub - disc);
+
+      var win = window.open('', '_blank', 'width=850,height=700');
+      win.document.write(
+        '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + docType + '</title>' +
+        '<link href="https://googleapis.com" rel="stylesheet">' +
+        '<style>body{font-family:"Cairo",sans-serif;padding:30px;color:#0f172a;}table{width:100%;border-collapse:collapse;margin:20px 0;}th,td{border:1px solid #cbd5e1;padding:10px;text-align:right;}th{background:#f1f5f9;}</style></head><body>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #10b981;padding-bottom:14px;">' +
+          '<div><h1 style="margin:0;color:#10b981;">Korvexa Cloud ERP</h1><div>منصة إدارة الأعمال السحابية</div></div>' +
+          '<div style="text-align:left;"><h2>' + docType + '</h2><div>التاريخ: ' + new Date().toISOString().slice(0, 10) + '</div><div>رقم المستند: #SA-' + Math.floor(10000 + Math.random() * 90000) + '</div></div>' +
+        '</div>' +
+        '<div style="margin-top:18px;background:#f8fafc;padding:14px;border-radius:10px;">' +
+          '<b>بيانات العميل / المشترك:</b> ' + activeDocTenant.company + ' (' + activeDocTenant.code + ')<br>' +
+          '<b>الهاتف:</b> ' + (activeDocTenant.phone || '-') + ' | <b>البريد:</b> ' + (activeDocTenant.email || '-') +
+        '</div>' +
+        '<table><thead><tr><th>البيان</th><th>المدة</th><th>القيمة الشهرية</th><th>الإجمالي</th></tr></thead><tbody>' +
+          '<tr><td>اشتراك منصة Korvexa Cloud ERP (' + (activeDocTenant.usersCount || 1) + ' مستخدم)</td><td>' + months + ' شهر</td><td>' + monthly.toFixed(2) + ' ج.م</td><td>' + sub.toFixed(2) + ' ج.م</td></tr>' +
+        '</tbody></table>' +
+        '<div style="text-align:left;font-size:1.1rem;">' +
+          '<div>الخصم: <b>' + disc.toFixed(2) + ' ج.م</b></div>' +
+          '<div style="color:#059669;font-size:1.3rem;margin-top:6px;"><b>الصافي المستحق: ' + net.toFixed(2) + ' ج.م</b></div>' +
+          '<div style="font-size:.88rem;color:#64748b;margin-top:4px;">طريقة السداد: ' + ref + '</div>' +
+        '</div>' +
+        '<script>window.onload=function(){window.print();};<\/script></body></html>'
+      );
+      win.document.close();
+    };
+
+    function loginAsTenant(idx) {
+      var t = tenantsList[idx];
+      localStorage.setItem('kv_cloud_session', JSON.stringify({ tenant: t.company, sector: t.sector || 'commercial', user: 'admin', fullName: 'الدعم الفني (Super Admin)', roleKey: 'admin' }));
+      window.open('app.html', '_blank');
+    }
+
+    document.getElementById('btnCreateTenant').onclick = function () {
+      var comp = document.getElementById('ntComp').value.trim();
+      if (!comp) return;
+      var pl = document.getElementById('ntPlan').value;
+      var users = Number(document.getElementById('ntUsers').value || 1);
+      var end = new Date(); end.setDate(end.getDate() + (pl === 'trial' ? 21 : 30));
+      var price = pl === 'enterprise' ? 650 : (pl === 'business' ? (300 + Math.max(0, users - 1) * 50) : 0);
+
+      tenantsList.unshift({
+        id: 'ten_' + Date.now().toString(36), code: 'KV-' + Math.floor(1000 + Math.random() * 9000),
+        company: comp, phone: document.getElementById('ntPhone').value, email: document.getElementById('ntEmail').value,
+        plan: pl, status: pl === 'trial' ? 'trial' : 'active', usersCount: users, monthlyPrice: price,
+        startDate: new Date().toISOString().slice(0, 10), endDate: end.toISOString().slice(0, 10),
+        enabledApps: { pos: true, mfg: true, fleet: true, checks: true, hr: true, payroll: true, education: true, medical: true, contracting: true }
+      });
+      saveTenants(tenantsList);
+      closeModal('modalNewTenant');
+      renderTenants();
+    };
+
+    document.getElementById('btnSavePlatformSb').onclick = function () {
+      localStorage.setItem('korvexa_platform_supabase', JSON.stringify({
+        url: document.getElementById('sbPlatformUrl').value.trim(),
+        key: document.getElementById('sbPlatformKey').value.trim()
+      }));
+      closeModal('modalSupabase');
+      alert('✅ تم حفظ إعدادات الربط السحابي للمنصة');
+    };
+
+    document.getElementById('fltSearch').oninput = renderTenants;
+    document.getElementById('fltStatus').onchange = renderTenants;
+    document.getElementById('fltPlan').onchange = renderTenants;
+    document.getElementById('btnRefreshTenants').onclick = renderTenants;
+
+    document.getElementById('btnSaLogin').onclick = function () {
+      sessionStorage.setItem('kv_sa_logged', '1');
+      document.getElementById('saLoginBox').style.display = 'none';
+      document.getElementById('saMainApp').style.display = 'block';
+      var cfg = JSON.parse(localStorage.getItem('korvexa_platform_supabase') || '{}');
+      document.getElementById('sbPlatformUrl').value = cfg.url || '';
+      document.getElementById('sbPlatformKey').value = cfg.key || '';
+      renderTenants();
+    };
+
+    document.getElementById('btnSaLogout').onclick = function () {
+      sessionStorage.removeItem('kv_sa_logged');
+      location.reload();
+    };
+
+    if (sessionStorage.getItem('kv_sa_logged') === '1') {
+      document.getElementById('btnSaLogin').click();
+    }
+  </script>
 </body>
 </html>

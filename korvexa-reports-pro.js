@@ -1,4 +1,4 @@
-/* korvexa-reports-pro.js v7.0 — النسخة الكاملة المغلقة (130 تقريراً مطوية في السايدبار تحت التقارير + شاشة تحليل موحدة) */
+/* korvexa-reports-pro.js v8.0 — دمج شجرة التقارير الـ 130 مطوية داخل السايدبار بنفس سلوك الأقسام الرئيسية 100% */
 (function () {
   'use strict';
 
@@ -305,104 +305,128 @@
     };
   }
 
-  function injectReportsAccordionInSidebar() {
-    var sb = document.getElementById('appSidebar');
-    if (!sb) return;
-
-    var repLink = sb.querySelector('[data-route="reports"]');
-    if (!repLink) return;
-
+  function buildReportsTreeDom() {
     var tree = document.getElementById('kvReports130Accordion');
-    if (!tree) {
-      tree = document.createElement('div');
-      tree.id = 'kvReports130Accordion';
-      tree.style.cssText = 'display:none;background:#f8fafc;padding:6px 8px;border-right:3px solid #0284c7;margin:2px 8px 8px;border-radius:6px;';
+    if (tree) return tree;
 
-      tree.innerHTML =
-        '<div style="padding-bottom:6px;"><input id="sbRep130Filter" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-family:Cairo,sans-serif;font-size:.76rem;" placeholder="🔍 ابحث في الـ 130 تقرير..."></div>' +
-        REPORTS_TREE.map(function (grp) {
-          return '<div class="sb-rgrp" style="margin-bottom:4px;">' +
-            '<div class="sb-rgrp-hdr" style="padding:6px 8px;font-size:.78rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:6px;background:#fff;border:1px solid #e2e8f0;">' +
-              '<span>' + grp.title + '</span><span class="arr" style="font-size:.65rem;">◀</span>' +
-            '</div>' +
-            '<div class="sb-rgrp-list" style="display:none;padding:4px 6px 2px 0;">' +
-              grp.items.map(function (it) {
-                return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:5px 8px;font-size:.74rem;color:#334155;cursor:pointer;border-radius:5px;margin-bottom:2px;font-weight:600;">' +
-                  '<span style="color:#64748b;">' + it.code + '</span> • ' + it.name +
-                '</div>';
-              }).join('') +
-            '</div>' +
-          '</div>';
-        }).join('');
+    tree = document.createElement('div');
+    tree.id = 'kvReports130Accordion';
+    tree.style.cssText = 'display:none;background:#f8fafc;padding:6px 8px;border-right:3px solid #0284c7;margin:2px 8px 8px;border-radius:6px;';
 
-      tree.querySelectorAll('.sb-rgrp-hdr').forEach(function (hdr) {
-        hdr.onclick = function (ev) {
-          ev.stopPropagation();
-          var list = hdr.nextElementSibling;
-          var isOpen = list.style.display === 'block';
-          list.style.display = isOpen ? 'none' : 'block';
-          hdr.querySelector('.arr').textContent = isOpen ? '◀' : '▼';
-        };
-      });
+    tree.innerHTML =
+      '<div style="padding-bottom:6px;"><input id="sbRep130Filter" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-family:Cairo,sans-serif;font-size:.76rem;" placeholder="🔍 ابحث في الـ 130 تقرير..."></div>' +
+      REPORTS_TREE.map(function (grp) {
+        return '<div class="sb-rgrp" style="margin-bottom:4px;">' +
+          '<div class="sb-rgrp-hdr" style="padding:6px 8px;font-size:.78rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:6px;background:#fff;border:1px solid #e2e8f0;">' +
+            '<span>' + grp.title + '</span><span class="arr" style="font-size:.65rem;">◀</span>' +
+          '</div>' +
+          '<div class="sb-rgrp-list" style="display:none;padding:4px 6px 2px 0;">' +
+            grp.items.map(function (it) {
+              return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:5px 8px;font-size:.74rem;color:#334155;cursor:pointer;border-radius:5px;margin-bottom:2px;font-weight:600;">' +
+                '<span style="color:#64748b;">' + it.code + '</span> • ' + it.name +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      }).join('');
 
-      tree.querySelector('#sbRep130Filter').oninput = function () {
-        var q = this.value.trim().toLowerCase();
-        tree.querySelectorAll('.sb-rgrp').forEach(function (gBox) {
-          var anyMatch = false;
-          gBox.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
-            var match = !q || leaf.textContent.toLowerCase().indexOf(q) !== -1;
-            leaf.style.display = match ? 'block' : 'none';
-            if (match) anyMatch = true;
-          });
-          gBox.style.display = anyMatch ? 'block' : 'none';
-          if (q && anyMatch) gBox.querySelector('.sb-rgrp-list').style.display = 'block';
-        });
+    tree.querySelectorAll('.sb-rgrp-hdr').forEach(function (hdr) {
+      hdr.onclick = function (ev) {
+        ev.stopPropagation();
+        var list = hdr.nextElementSibling;
+        var isOpen = list.style.display === 'block';
+        list.style.display = isOpen ? 'none' : 'block';
+        hdr.querySelector('.arr').textContent = isOpen ? '◀' : '▼';
       };
+    });
 
-      tree.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
-        leaf.onmouseover = function () { leaf.style.background = '#e0f2fe'; };
-        leaf.onmouseout = function () { leaf.style.background = 'transparent'; };
-        leaf.onclick = function (ev) {
-          ev.stopPropagation();
-          var code = leaf.getAttribute('data-rcode');
-          REPORTS_TREE.forEach(function (g) {
-            g.items.forEach(function (it) { if (it.code === code) activeReportItem = it; });
-          });
-
-          var app = window.Korvexa;
-          if (!app) return;
-          if (activeReportItem.route) {
-            app.navigate(activeReportItem.route);
-          } else {
-            app.navigate('reports');
-          }
-        };
+    tree.querySelector('#sbRep130Filter').oninput = function () {
+      var q = this.value.trim().toLowerCase();
+      tree.querySelectorAll('.sb-rgrp').forEach(function (gBox) {
+        var anyMatch = false;
+        gBox.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
+          var match = !q || leaf.textContent.toLowerCase().indexOf(q) !== -1;
+          leaf.style.display = match ? 'block' : 'none';
+          if (match) anyMatch = true;
+        });
+        gBox.style.display = anyMatch ? 'block' : 'none';
+        if (q && anyMatch) gBox.querySelector('.sb-rgrp-list').style.display = 'block';
       });
-    }
+    };
 
-    if (tree.parentNode !== repLink.parentNode) {
-      repLink.parentNode.insertBefore(tree, repLink.nextSibling);
-    }
+    tree.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
+      leaf.onmouseover = function () { leaf.style.background = '#e0f2fe'; };
+      leaf.onmouseout = function () { leaf.style.background = 'transparent'; };
+      leaf.onclick = function (ev) {
+        ev.stopPropagation();
+        var code = leaf.getAttribute('data-rcode');
+        REPORTS_TREE.forEach(function (g) {
+          g.items.forEach(function (it) { if (it.code === code) activeReportItem = it; });
+        });
 
-    if (!repLink.getAttribute('data-rep130-bound')) {
-      repLink.setAttribute('data-rep130-bound', '1');
-      repLink.addEventListener('click', function () {
-        tree.style.display = (tree.style.display === 'none') ? 'block' : 'none';
-      });
+        var app = window.Korvexa;
+        if (!app) return;
+        if (activeReportItem.route) {
+          app.navigate(activeReportItem.route);
+        } else {
+          app.navigate('reports');
+        }
+      };
+    });
+
+    return tree;
+  }
+
+  function findSidebarReportsElement() {
+    var sb = document.getElementById('appSidebar');
+    if (!sb) return null;
+    var found = null;
+    sb.querySelectorAll('*').forEach(function (el) {
+      if (!found && el.children.length <= 2) {
+        var txt = el.textContent.replace(/\s+/g, ' ').trim();
+        if (txt === 'التقارير' || txt === '📊 التقارير' || txt === '📈 التقارير') {
+          found = el;
+        }
+      }
+    });
+    return found;
+  }
+
+  function mountReportsTree() {
+    var repEl = findSidebarReportsElement();
+    if (!repEl) return;
+    var tree = buildReportsTreeDom();
+    if (tree.parentNode !== repEl.parentNode) {
+      repEl.parentNode.insertBefore(tree, repEl.nextSibling);
     }
   }
 
   function initCleanReportsModule() {
     var app = window.Korvexa;
-    if (!app || app._reportsProV7Done) return;
-    app._reportsProV7Done = true;
+    if (!app || app._reportsProV8Done) return;
+    app._reportsProV8Done = true;
+
+    // 1. تفويض نقر عام على عنصر "التقارير" في السايدبار لفتح/طي القائمة فوراً
+    document.addEventListener('click', function (e) {
+      var sb = document.getElementById('appSidebar');
+      if (!sb || !sb.contains(e.target)) return;
+      var repEl = findSidebarReportsElement();
+      if (repEl && (e.target === repEl || repEl.contains(e.target))) {
+        mountReportsTree();
+        var tree = document.getElementById('kvReports130Accordion');
+        if (tree) {
+          tree.style.display = (tree.style.display === 'none') ? 'block' : 'none';
+        }
+      }
+    }, true);
 
     var origBuildSb = app.buildSidebar.bind(app);
     app.buildSidebar = function () {
       origBuildSb();
-      injectReportsAccordionInSidebar();
+      mountReportsTree();
     };
 
+    // 2. شاشة عرض التقرير التحليلي النظيفة
     app.modules.reports = function (container, appRef) {
       var d = appRef.db;
       var allCats = ['ALL'].concat(d.customerCategories || []).concat(d.productCategories || []);
@@ -511,10 +535,8 @@
       refreshView();
     };
 
-    if (app.db) {
-      app.buildSidebar();
-    }
-    setTimeout(injectReportsAccordionInSidebar, 200);
+    if (app.db) mountReportsTree();
+    setTimeout(mountReportsTree, 300);
   }
 
   initCleanReportsModule();

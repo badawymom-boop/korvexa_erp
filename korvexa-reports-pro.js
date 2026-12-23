@@ -1,10 +1,10 @@
-/* korvexa-reports-pro.js v3.0 — 130 تقريراً مطوية في السايدبار تحت موديول التقارير + صفحة عرض تحليلي نظيفة بالفلاتر المتقدمة */
+/* korvexa-reports-pro.js v4.0 — مركز التقارير الشامل (130 تقريراً مطوية في السايدبار + صفحة تحليلية نظيفة + طباعة وتصدير موحد) */
 (function () {
   'use strict';
 
   var FULL_130_REPORTS = [
     {
-      id: 'rep_grp_sales', title: '📊 تقارير المبيعات والعملاء (22)',
+      id: 'rep_grp_sales', title: '📊 المبيعات والعملاء (22)',
       items: [
         { code: 'S01', name: 'المبيعات التفصيلي حسب العميل', type: 'sales_cust' },
         { code: 'S02', name: 'المبيعات حسب تصنيف العملاء', type: 'sales_cust_cat' },
@@ -31,7 +31,7 @@
       ]
     },
     {
-      id: 'rep_grp_inv', title: '📦 تقارير المخزون والتصنيع (22)',
+      id: 'rep_grp_inv', title: '📦 المخزون والتصنيع (22)',
       items: [
         { code: 'I01', name: 'أرصدة المخزون الحالية والكميات', type: 'inv_bal' },
         { code: 'I02', name: 'تقييم المخزون بسعر التكلفة', type: 'inv_val' },
@@ -58,7 +58,7 @@
       ]
     },
     {
-      id: 'rep_grp_pur', title: '🚚 تقارير المشتريات والموردين (16)',
+      id: 'rep_grp_pur', title: '🚚 المشتريات والموردون (16)',
       items: [
         { code: 'P01', name: 'فواتير المشتريات التفصيلي', type: 'pur_list' },
         { code: 'P02', name: 'المشتريات حسب المورد', type: 'pur_supp' },
@@ -79,7 +79,7 @@
       ]
     },
     {
-      id: 'rep_grp_acc', title: '📒 تقارير الحسابات العامة والضرائب (20)',
+      id: 'rep_grp_acc', title: '📒 الحسابات العامة والضرائب (20)',
       items: [
         { code: 'A01', name: 'قائمة الدخل (الأرباح والخسائر)', type: 'go_fin' },
         { code: 'A02', name: 'الميزانية العمومية (المركز المالي)', type: 'go_fin' },
@@ -104,7 +104,7 @@
       ]
     },
     {
-      id: 'rep_grp_fin', title: '📑 تقارير الخزينة والشيكات والأقساط (18)',
+      id: 'rep_grp_fin', title: '📑 الخزينة والشيكات والأقساط (18)',
       items: [
         { code: 'F01', name: 'تقرير مقاصة الشيكات الشامل', type: 'go_clearing' },
         { code: 'F02', name: 'الشيكات المستلمة تحت التحصيل', type: 'chk_rec' },
@@ -127,7 +127,7 @@
       ]
     },
     {
-      id: 'rep_grp_hr', title: '👔 تقارير الموارد البشرية والرواتب (16)',
+      id: 'rep_grp_hr', title: '👔 الموارد البشرية والرواتب (16)',
       items: [
         { code: 'H01', name: 'كشف بيانات الموظفين الشامل', type: 'emp_rep' },
         { code: 'H02', name: 'مسير الرواتب الشهري والبدلات', type: 'go_pay' },
@@ -148,7 +148,7 @@
       ]
     },
     {
-      id: 'rep_grp_sectors', title: '🚚 تقارير الأسطول والقطاعات والرقابة (16)',
+      id: 'rep_grp_sectors', title: '🚚 الأسطول والقطاعات والرقابة (16)',
       items: [
         { code: 'X01', name: 'ربحية السيارات والرحلات', type: 'fleet_rep' },
         { code: 'X02', name: 'مصروفات الوقود والصيانة للأسطول', type: 'fleet_maint' },
@@ -170,9 +170,9 @@
     }
   ];
 
-  var currentSelectedReport = FULL_130_REPORTS[0].items[0];
+  var currentReport = FULL_130_REPORTS[0].items[0];
 
-  function buildReportOutput(d, item, filters) {
+  function generateReportView(d, item, filters) {
     var cur = (d.settings && d.settings.currency) || 'ج.م';
     var type = item.type;
     var fFrom = filters.from || '';
@@ -180,7 +180,7 @@
     var fCat = filters.cat || 'ALL';
     var fGroup = filters.group || 'detail';
 
-    function inDate(dt) {
+    function inRange(dt) {
       if (!dt) return true;
       if (fFrom && dt < fFrom) return false;
       if (fTo && dt > fTo) return false;
@@ -189,7 +189,7 @@
 
     if (type.indexOf('sales') === 0 || type === 'cust_bal' || type === 'ar_aging' || type === 'top_cust' || type === 'inactive_cust' || type === 'cust_stmt_all') {
       var invs = (d.invoices || []).filter(function (i) {
-        if (!inDate(i.date)) return false;
+        if (!inRange(i.date)) return false;
         if (type === 'sales_unpaid' && Number(i.total || 0) <= Number(i.paid || 0)) return false;
         if (type === 'sales_paid' && Number(i.total || 0) > Number(i.paid || 0)) return false;
         if (fCat !== 'ALL') {
@@ -202,13 +202,25 @@
       var totS = invs.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
       var totP = invs.reduce(function (s, i) { return s + Number(i.paid || 0); }, 0);
       var totR = Math.max(0, totS - totP);
+      var paidRatio = totS > 0 ? Math.round((totP / totS) * 100) : 0;
 
       var kpis = [
-        { lbl: 'عدد العمليات / الفواتير', val: invs.length, color: '#0284c7' },
+        { lbl: 'عدد الفواتير / الحركات', val: invs.length, color: '#0284c7' },
         { lbl: 'إجمالي المبيعات', val: totS.toFixed(2) + ' ' + cur, color: '#0a1931' },
         { lbl: 'إجمالي المحصّل', val: totP.toFixed(2) + ' ' + cur, color: '#059669' },
         { lbl: 'المتبقي الآجل', val: totR.toFixed(2) + ' ' + cur, color: '#dc2626' }
       ];
+
+      var chartHtml =
+        '<div class="rep-chart-box" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">' +
+          '<div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:800;margin-bottom:6px;">' +
+            '<span>📊 مؤشر التحصيل والربحية للفترة المحددة</span>' +
+            '<span style="color:#059669;">نسبة التحصيل: ' + paidRatio + '%</span>' +
+          '</div>' +
+          '<div style="height:12px;background:#fee2e2;border-radius:99px;overflow:hidden;">' +
+            '<div style="height:100%;width:' + paidRatio + '%;background:linear-gradient(90deg,#10b981,#059669);"></div>' +
+          '</div>' +
+        '</div>';
 
       if (type === 'sales_cust_cat' || fGroup === 'category') {
         var catMap = {};
@@ -222,13 +234,13 @@
           var r = catMap[k];
           return '<tr><td><b>' + k + '</b></td><td>' + r.count + '</td><td><b>' + r.total.toFixed(2) + '</b></td><td style="color:#059669;">' + r.paid.toFixed(2) + '</td><td style="color:#dc2626;">' + (r.total - r.paid).toFixed(2) + '</td></tr>';
         }).join('');
-        return { kpis: kpis, table: '<table class="kv-table"><thead><tr><th>التصنيف</th><th>عدد الفواتير</th><th>الإجمالي</th><th>المحصّل</th><th>المتبقي</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" style="text-align:center;padding:18px;">لا توجد بيانات مطابقة.</td></tr>') + '</tbody></table>' };
+        return { kpis: kpis, chart: chartHtml, table: '<table class="kv-table"><thead><tr><th>التصنيف</th><th>عدد الفواتير</th><th>الإجمالي</th><th>المحصّل</th><th>المتبقي</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" style="text-align:center;padding:18px;">لا توجد بيانات مطابقة.</td></tr>') + '</tbody></table>' };
       }
 
       var detRows = invs.map(function (i) {
         return '<tr><td><b>#' + i.no + '</b></td><td>' + i.date + '</td><td>' + (i.customerName || 'نقدي') + '</td><td><b>' + Number(i.total).toFixed(2) + '</b></td><td style="color:#059669;">' + Number(i.paid || 0).toFixed(2) + '</td><td style="color:#dc2626;">' + (Number(i.total) - Number(i.paid || 0)).toFixed(2) + '</td></tr>';
       }).join('');
-      return { kpis: kpis, table: '<table class="kv-table"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>' + (detRows || '<tr><td colspan="6" style="text-align:center;padding:18px;">لا توجد بيانات مطابقة.</td></tr>') + '</tbody></table>' };
+      return { kpis: kpis, chart: chartHtml, table: '<table class="kv-table"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>' + (detRows || '<tr><td colspan="6" style="text-align:center;padding:18px;">لا توجد بيانات مطابقة.</td></tr>') + '</tbody></table>' };
     }
 
     if (type.indexOf('inv') === 0 || type.indexOf('mfg') === 0) {
@@ -241,6 +253,7 @@
       var sumQ = prods.reduce(function (s, p) { return s + Number(p.qty || 0); }, 0);
       var sumC = prods.reduce(function (s, p) { return s + (Number(p.qty || 0) * Number(p.costPrice || 0)); }, 0);
       var sumS = prods.reduce(function (s, p) { return s + (Number(p.qty || 0) * Number(p.sellPrice || 0)); }, 0);
+      var marginPct = sumS > 0 ? Math.round(((sumS - sumC) / sumS) * 100) : 0;
 
       var invKpis = [
         { lbl: 'عدد الأصناف', val: prods.length, color: '#0284c7' },
@@ -248,6 +261,17 @@
         { lbl: 'تقييم التكلفة', val: sumC.toFixed(2) + ' ' + cur, color: '#d97706' },
         { lbl: 'القيمة البيعية', val: sumS.toFixed(2) + ' ' + cur, color: '#059669' }
       ];
+
+      var invChart =
+        '<div class="rep-chart-box" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">' +
+          '<div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:800;margin-bottom:6px;">' +
+            '<span>📦 هامش الربح المتوقع للمخزون الحالي</span>' +
+            '<span style="color:#0284c7;">هامش الربح: ' + marginPct + '%</span>' +
+          '</div>' +
+          '<div style="height:12px;background:#e0f2fe;border-radius:99px;overflow:hidden;">' +
+            '<div style="height:100%;width:' + marginPct + '%;background:linear-gradient(90deg,#06b6d4,#0284c7);"></div>' +
+          '</div>' +
+        '</div>';
 
       if (type === 'inv_by_cat' || fGroup === 'category') {
         var pMap = {};
@@ -260,16 +284,16 @@
           var r = pMap[k];
           return '<tr><td><b>' + k + '</b></td><td>' + r.cnt + '</td><td><b>' + r.qty + '</b></td><td>' + r.cost.toFixed(2) + '</td><td style="color:#059669;"><b>' + r.sell.toFixed(2) + '</b></td></tr>';
         }).join('');
-        return { kpis: invKpis, table: '<table class="kv-table"><thead><tr><th>التصنيف</th><th>الأصناف</th><th>الكمية</th><th>قيمة التكلفة</th><th>القيمة البيعية</th></tr></thead><tbody>' + (cRows || '<tr><td colspan="5" style="text-align:center;padding:18px;">لا توجد بيانات.</td></tr>') + '</tbody></table>' };
+        return { kpis: invKpis, chart: invChart, table: '<table class="kv-table"><thead><tr><th>التصنيف</th><th>الأصناف</th><th>الكمية</th><th>قيمة التكلفة</th><th>القيمة البيعية</th></tr></thead><tbody>' + (cRows || '<tr><td colspan="5" style="text-align:center;padding:18px;">لا توجد بيانات.</td></tr>') + '</tbody></table>' };
       }
 
       var pRows = prods.map(function (p) {
         return '<tr><td><b>' + p.name + '</b></td><td>' + (p.category || 'عام') + '</td><td><b>' + p.qty + '</b></td><td>' + Number(p.costPrice || 0).toFixed(2) + '</td><td>' + Number(p.sellPrice || 0).toFixed(2) + '</td><td><b>' + (Number(p.qty || 0) * Number(p.costPrice || 0)).toFixed(2) + '</b></td></tr>';
       }).join('');
-      return { kpis: invKpis, table: '<table class="kv-table"><thead><tr><th>الصنف</th><th>التصنيف</th><th>الرصيد</th><th>التكلفة</th><th>سعر البيع</th><th>إجمالي التكلفة</th></tr></thead><tbody>' + (pRows || '<tr><td colspan="6" style="text-align:center;padding:18px;">لا توجد أصناف.</td></tr>') + '</tbody></table>' };
+      return { kpis: invKpis, chart: invChart, table: '<table class="kv-table"><thead><tr><th>الصنف</th><th>التصنيف</th><th>الرصيد</th><th>التكلفة</th><th>سعر البيع</th><th>إجمالي التكلفة</th></tr></thead><tbody>' + (pRows || '<tr><td colspan="6" style="text-align:center;padding:18px;">لا توجد أصناف.</td></tr>') + '</tbody></table>' };
     }
 
-    var purs = (d.purchases || []).filter(function (p) { return inDate(p.date); });
+    var purs = (d.purchases || []).filter(function (p) { return inRange(p.date); });
     return {
       kpis: [
         { lbl: 'المشتريات', val: purs.reduce(function (s, p) { return s + Number(p.total || 0); }, 0).toFixed(2) + ' ' + cur, color: '#0284c7' },
@@ -277,8 +301,9 @@
         { lbl: 'الشيكات', val: (d.checks || []).length, color: '#d97706' },
         { lbl: 'الموظفون', val: (d.employees || []).length, color: '#059669' }
       ],
+      chart: '',
       table: '<table class="kv-table"><thead><tr><th>المرجع / البيان</th><th>التاريخ</th><th>القيمة</th></tr></thead><tbody>' +
-        ((d.journal || []).slice(0, 25).map(function (j) {
+        ((d.journal || []).slice(0, 30).map(function (j) {
           var amt = (j.lines || []).reduce(function (s, l) { return s + Number(l.debit || 0); }, 0);
           return '<tr><td><b>#' + j.no + '</b> — ' + j.memo + '</td><td>' + j.date + '</td><td><b>' + amt.toFixed(2) + ' ' + cur + '</b></td></tr>';
         }).join('') || '<tr><td colspan="3" style="text-align:center;padding:18px;">لا توجد حركات مسجلة في الفترة المحددة.</td></tr>') +
@@ -286,19 +311,18 @@
     };
   }
 
-  function initSidebarReports130() {
+  function initReportsProV4() {
     var app = window.Korvexa;
-    if (!app || app._rep130SidebarDone) return;
-    app._rep130SidebarDone = true;
+    if (!app || app._reportsProV4Done) return;
+    app._reportsProV4Done = true;
 
-    // 1. حقن شجرة الـ 130 تقريراً مطوية داخل السايدبار تحت موديول "التقارير"
+    // 1. وضع الـ 130 تقريراً مطوية بالكامل داخل القائمة الجانبية (السايدبار)
     var origBuildSb = app.buildSidebar.bind(app);
     app.buildSidebar = function () {
       origBuildSb();
       var sb = document.getElementById('appSidebar');
       if (!sb || document.getElementById('kvReports130Tree')) return;
 
-      // البحث عن عنصر "التقارير" في السايدبار لإرفاق القائمة المطوية تحته مباشرة
       var repNode = null;
       sb.querySelectorAll('.nav-item, .nav-group-title, div').forEach(function (el) {
         if (!repNode && el.textContent && el.textContent.trim() === 'التقارير' && el.children.length <= 2) {
@@ -308,18 +332,18 @@
 
       var treeWrap = document.createElement('div');
       treeWrap.id = 'kvReports130Tree';
-      treeWrap.style.cssText = 'display:none;background:rgba(15,23,42,0.04);padding:4px 8px;border-right:2px solid #0284c7;margin:2px 8px 6px;';
+      treeWrap.style.cssText = 'display:none;background:rgba(15,23,42,0.04);padding:6px 8px;border-right:2px solid #0284c7;margin:2px 8px 8px;';
 
       treeWrap.innerHTML =
-        '<div style="padding:4px 0 6px;"><input id="sbRepQuickFilter" style="width:100%;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-family:Cairo,sans-serif;font-size:.76rem;" placeholder="🔍 ابحث في الـ 130 تقرير..."></div>' +
+        '<div style="padding-bottom:6px;"><input id="sbRepSearch" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-family:Cairo,sans-serif;font-size:.76rem;" placeholder="🔍 ابحث في الـ 130 تقرير..."></div>' +
         FULL_130_REPORTS.map(function (grp) {
           return '<div class="sb-rgrp" style="margin-bottom:4px;">' +
-            '<div class="sb-rgrp-hdr" style="padding:6px 8px;font-size:.79rem;font-weight:800;color:#0f172a;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:6px;background:#fff;border:1px solid #e2e8f0;">' +
+            '<div class="sb-rgrp-hdr" style="padding:6px 8px;font-size:.78rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:6px;background:#fff;border:1px solid #e2e8f0;">' +
               '<span>' + grp.title + '</span><span class="arr" style="font-size:.65rem;">◀</span>' +
             '</div>' +
             '<div class="sb-rgrp-list" style="display:none;padding:4px 6px 2px 0;">' +
               grp.items.map(function (it) {
-                return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:5px 8px;font-size:.75rem;color:#334155;cursor:pointer;border-radius:5px;margin-bottom:2px;font-weight:600;">' +
+                return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:5px 8px;font-size:.74rem;color:#334155;cursor:pointer;border-radius:5px;margin-bottom:2px;font-weight:600;">' +
                   '<span style="color:#64748b;">' + it.code + '</span> • ' + it.name +
                 '</div>';
               }).join('') +
@@ -337,7 +361,6 @@
         treeWrap.style.display = 'block';
       }
 
-      // طي وفتح المجموعات الفرعية للتقارير في السايدبار
       treeWrap.querySelectorAll('.sb-rgrp-hdr').forEach(function (hdr) {
         hdr.onclick = function () {
           var list = hdr.nextElementSibling;
@@ -347,8 +370,7 @@
         };
       });
 
-      // البحث الفوري داخل السايدبار في الـ 130 تقريراً
-      document.getElementById('sbRepQuickFilter').oninput = function () {
+      document.getElementById('sbRepSearch').oninput = function () {
         var q = this.value.trim().toLowerCase();
         treeWrap.querySelectorAll('.sb-rgrp').forEach(function (gBox) {
           var anyMatch = false;
@@ -362,17 +384,16 @@
         });
       };
 
-      // فتح أي تقرير من الـ 130 في صفحة العرض النظيفة
       treeWrap.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
         leaf.onmouseover = function () { leaf.style.background = '#e0f2fe'; };
         leaf.onmouseout = function () { leaf.style.background = 'transparent'; };
         leaf.onclick = function () {
           var code = leaf.getAttribute('data-rcode');
           FULL_130_REPORTS.forEach(function (g) {
-            g.items.forEach(function (it) { if (it.code === code) currentSelectedReport = it; });
+            g.items.forEach(function (it) { if (it.code === code) currentReport = it; });
           });
 
-          var tp = currentSelectedReport.type;
+          var tp = currentReport.type;
           if (tp === 'go_fin') { app.navigate('financial_statements'); return; }
           if (tp === 'go_tb') { app.navigate('trial_balance'); return; }
           if (tp === 'go_gl') { app.navigate('general_ledger'); return; }
@@ -388,7 +409,7 @@
       });
     };
 
-    // 2. صفحة عرض التقرير التحليلي النظيفة (بدون أي زحام أزرار أو تبويبات)
+    // 2. شاشة التقرير النظيفة بـ (زر طباعة فورية ثابت + زر تصدير بقائمة منسدلة موحدة)
     app.modules.reports = function (container, appRef) {
       var d = appRef.db;
       var allCats = ['ALL'].concat(d.customerCategories || []).concat(d.productCategories || []);
@@ -399,67 +420,104 @@
 
       container.innerHTML =
         '<div class="page-header">' +
-          '<h2 class="page-title">📊 [' + currentSelectedReport.code + '] ' + currentSelectedReport.name + '</h2>' +
-          '<div style="display:flex;gap:8px;">' +
-            '<button type="button" id="cleanRepPrintBtn" class="btn btn-primary">🖨️ طباعة التقرير</button>' +
-            '<button type="button" id="cleanRepExcelBtn" class="btn btn-info">📥 تصدير Excel</button>' +
+          '<h2 class="page-title">📊 [' + currentReport.code + '] ' + currentReport.name + '</h2>' +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            '<button type="button" id="repInstantPrintBtn" class="btn btn-primary">🖨️ طباعة فورية</button>' +
+            '<div style="position:relative;">' +
+              '<button type="button" id="repUnifiedExportBtn" class="btn btn-info">📤 تصدير التقرير ▼</button>' +
+              '<div id="repUnifiedExportMenu" style="display:none;position:absolute;left:0;top:42px;min-width:230px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,0.16);z-index:9999;padding:6px;">' +
+                '<button type="button" class="dots-item" data-fmt="pdf_full">📄 تصدير PDF (كامل بالرسوم)</button>' +
+                '<button type="button" class="dots-item" data-fmt="pdf_no_chart">📑 تصدير PDF (بدون رسوم بيانية)</button>' +
+                '<button type="button" class="dots-item" data-fmt="excel">📊 تصدير Excel (.xls)</button>' +
+                '<button type="button" class="dots-item" data-fmt="csv">📋 تصدير CSV</button>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
         '</div>' +
 
-        /* شريط الفلاتر المتقدمة */
         '<div class="card" style="display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr auto;gap:10px;align-items:end;">' +
-          '<div><label style="font-size:.76rem;font-weight:700;">من تاريخ</label><input id="crfFrom" type="date" class="form-control"></div>' +
-          '<div><label style="font-size:.76rem;font-weight:700;">إلى تاريخ</label><input id="crfTo" type="date" class="form-control"></div>' +
-          '<div><label style="font-size:.76rem;font-weight:700;">التصنيف / الفئة</label><select id="crfCat" class="form-control">' + catOpts + '</select></div>' +
-          '<div><label style="font-size:.76rem;font-weight:700;">التجميع والعرض</label><select id="crfGroup" class="form-control"><option value="detail">عرض تفصيلي</option><option value="category">تجميع حسب التصنيف</option></select></div>' +
-          '<button type="button" id="crfApplyBtn" class="btn btn-primary">🔍 تحديث</button>' +
+          '<div><label style="font-size:.76rem;font-weight:700;">من تاريخ</label><input id="fRepFrom" type="date" class="form-control"></div>' +
+          '<div><label style="font-size:.76rem;font-weight:700;">إلى تاريخ</label><input id="fRepTo" type="date" class="form-control"></div>' +
+          '<div><label style="font-size:.76rem;font-weight:700;">التصنيف / الفئة</label><select id="fRepCat" class="form-control">' + catOpts + '</select></div>' +
+          '<div><label style="font-size:.76rem;font-weight:700;">التجميع والعرض</label><select id="fRepGroup" class="form-control"><option value="detail">عرض تفصيلي</option><option value="category">تجميع حسب التصنيف</option></select></div>' +
+          '<button type="button" id="fRepApplyBtn" class="btn btn-primary">🔍 تحديث</button>' +
         '</div>' +
 
-        /* منطقة التقرير التحليلي */
-        '<div id="cleanReportPrintBox">' +
-          '<div id="cleanRepKpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;"></div>' +
-          '<div class="card" id="cleanRepTable"></div>' +
+        '<div id="repFullExportWrap">' +
+          '<div id="repKpisRow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;"></div>' +
+          '<div id="repChartArea"></div>' +
+          '<div class="card" id="repTableArea"></div>' +
         '</div>';
 
-      function drawCleanReport() {
-        var res = buildReportOutput(d, currentSelectedReport, {
-          from: document.getElementById('crfFrom').value,
-          to: document.getElementById('crfTo').value,
-          cat: document.getElementById('crfCat').value,
-          group: document.getElementById('crfGroup').value
+      function refreshView() {
+        var res = generateReportView(d, currentReport, {
+          from: document.getElementById('fRepFrom').value,
+          to: document.getElementById('fRepTo').value,
+          cat: document.getElementById('fRepCat').value,
+          group: document.getElementById('fRepGroup').value
         });
 
-        document.getElementById('cleanRepKpis').innerHTML = (res.kpis || []).map(function (k) {
+        document.getElementById('repKpisRow').innerHTML = (res.kpis || []).map(function (k) {
           return '<div class="card" style="margin:0;text-align:center;padding:14px;">' +
             '<div style="font-size:.78rem;color:#64748b;font-weight:700;">' + k.lbl + '</div>' +
             '<div style="font-size:1.3rem;font-weight:900;color:' + k.color + ';margin-top:4px;">' + k.val + '</div>' +
           '</div>';
         }).join('');
 
-        document.getElementById('cleanRepTable').innerHTML = res.table;
+        document.getElementById('repChartArea').innerHTML = res.chart || '';
+        document.getElementById('repTableArea').innerHTML = res.table;
       }
 
-      document.getElementById('crfApplyBtn').onclick = drawCleanReport;
-      document.getElementById('cleanRepPrintBtn').onclick = function () {
+      document.getElementById('fRepApplyBtn').onclick = refreshView;
+
+      // زر الطباعة الفورية الثابت
+      document.getElementById('repInstantPrintBtn').onclick = function () {
         if (window.KorvexaPrint) {
-          window.KorvexaPrint.printHTML(currentSelectedReport.name, document.getElementById('cleanReportPrintBox').innerHTML);
-        }
-      };
-      document.getElementById('cleanRepExcelBtn').onclick = function () {
-        var tbl = document.querySelector('#cleanRepTable table');
-        if (!tbl) return;
-        var rows = [];
-        tbl.querySelectorAll('tr').forEach(function (tr) {
-          var cols = [];
-          tr.querySelectorAll('th,td').forEach(function (td) { cols.push(td.textContent.trim()); });
-          rows.push(cols);
-        });
-        if (window.KorvexaPrint && rows.length > 1) {
-          window.KorvexaPrint.exportCSV('Korvexa_' + currentSelectedReport.code, rows[0], rows.slice(1));
+          window.KorvexaPrint.printHTML(currentReport.name, document.getElementById('repFullExportWrap').innerHTML);
         }
       };
 
-      drawCleanReport();
+      // زر التصدير الموحد بالقائمة المنسدلة
+      var expBtn = document.getElementById('repUnifiedExportBtn');
+      var expMenu = document.getElementById('repUnifiedExportMenu');
+      expBtn.onclick = function (e) {
+        e.stopPropagation();
+        expMenu.style.display = (expMenu.style.display === 'none') ? 'block' : 'none';
+      };
+      document.addEventListener('click', function () { if (expMenu) expMenu.style.display = 'none'; });
+
+      expMenu.querySelectorAll('[data-fmt]').forEach(function (itemBtn) {
+        itemBtn.onclick = function () {
+          var fmt = itemBtn.getAttribute('data-fmt');
+          expMenu.style.display = 'none';
+          var tbl = document.querySelector('#repTableArea table');
+
+          if (fmt === 'pdf_full') {
+            if (window.KorvexaPrint) window.KorvexaPrint.printHTML(currentReport.name, document.getElementById('repFullExportWrap').innerHTML);
+          } else if (fmt === 'pdf_no_chart') {
+            var noChartHtml = document.getElementById('repKpisRow').outerHTML + (tbl ? tbl.outerHTML : '');
+            if (window.KorvexaPrint) window.KorvexaPrint.printHTML(currentReport.name + ' (بدون رسوم)', noChartHtml);
+          } else if (fmt === 'excel') {
+            if (!tbl) return;
+            var blob = new Blob(['\ufeff<html dir="rtl"><head><meta charset="utf-8"></head><body>' + tbl.outerHTML + '</body></html>'], { type: 'application/vnd.ms-excel' });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'Korvexa_' + currentReport.code + '.xls';
+            a.click();
+          } else if (fmt === 'csv') {
+            if (!tbl) return;
+            var rows = [];
+            tbl.querySelectorAll('tr').forEach(function (tr) {
+              var cols = [];
+              tr.querySelectorAll('th,td').forEach(function (td) { cols.push(td.textContent.trim()); });
+              rows.push(cols);
+            });
+            if (window.KorvexaPrint && rows.length > 1) window.KorvexaPrint.exportCSV('Korvexa_' + currentReport.code, rows[0], rows.slice(1));
+          }
+        };
+      });
+
+      refreshView();
     };
 
     if (app.db) {
@@ -470,5 +528,5 @@
     }
   }
 
-  initSidebarReports130();
+  initReportsProV4();
 })();

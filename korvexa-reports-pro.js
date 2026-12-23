@@ -1,10 +1,10 @@
-/* korvexa-reports-pro.js v12.0 — شجرة التقارير الـ 130 في السايدبار مع التمرير التلقائي عند الفتح */
+/* korvexa-reports-pro.js v13.0 — قائمة التقارير الـ 130 الجانبية الاحترافية (Flyout Drawer) بجانب السايدبار + شاشة التحليل الموحدة */
 (function () {
   'use strict';
 
   var REPORTS_TREE = [
     {
-      id: 'rep_sales', title: 'تقارير المبيعات والعملاء (22)',
+      id: 'rep_sales', title: '📊 تقارير المبيعات والعملاء (22)',
       items: [
         { code: 'S01', name: 'المبيعات التفصيلي حسب العميل', type: 'sales_cust' },
         { code: 'S02', name: 'المبيعات حسب تصنيف العملاء', type: 'sales_cust_cat' },
@@ -31,7 +31,7 @@
       ]
     },
     {
-      id: 'rep_inv', title: 'تقارير المخزون والتصنيع (22)',
+      id: 'rep_inv', title: '📦 تقارير المخزون والتصنيع (22)',
       items: [
         { code: 'I01', name: 'أرصدة المخزون الحالية والكميات', type: 'inv_bal' },
         { code: 'I02', name: 'تقييم المخزون بسعر التكلفة', type: 'inv_val' },
@@ -58,7 +58,7 @@
       ]
     },
     {
-      id: 'rep_pur', title: 'تقارير المشتريات والموردين (16)',
+      id: 'rep_pur', title: '🚚 تقارير المشتريات والموردين (16)',
       items: [
         { code: 'P01', name: 'فواتير المشتريات التفصيلي', type: 'pur_list' },
         { code: 'P02', name: 'المشتريات حسب المورد', type: 'pur_supp' },
@@ -79,7 +79,7 @@
       ]
     },
     {
-      id: 'rep_acc', title: 'تقارير الحسابات والضرائب (20)',
+      id: 'rep_acc', title: '📒 تقارير الحسابات والضرائب (20)',
       items: [
         { code: 'A01', name: 'قائمة الدخل (الأرباح والخسائر)', route: 'financial_statements' },
         { code: 'A02', name: 'الميزانية العمومية (المركز المالي)', route: 'financial_statements' },
@@ -104,7 +104,7 @@
       ]
     },
     {
-      id: 'rep_fin', title: 'تقارير الخزينة والشيكات (18)',
+      id: 'rep_fin', title: '📑 تقارير الخزينة والشيكات (18)',
       items: [
         { code: 'F01', name: 'تقرير مقاصة الشيكات الشامل', route: 'checks_clearing' },
         { code: 'F02', name: 'الشيكات المستلمة تحت التحصيل', route: 'checks_received' },
@@ -127,7 +127,7 @@
       ]
     },
     {
-      id: 'rep_hr', title: 'تقارير الموارد البشرية (16)',
+      id: 'rep_hr', title: '👔 تقارير الموارد البشرية (16)',
       items: [
         { code: 'H01', name: 'كشف بيانات الموظفين الشامل', route: 'employees' },
         { code: 'H02', name: 'مسير الرواتب الشهري والبدلات', route: 'payroll' },
@@ -148,7 +148,7 @@
       ]
     },
     {
-      id: 'rep_sectors', title: 'تقارير الأسطول والقطاعات (16)',
+      id: 'rep_sectors', title: '🚚 تقارير الأسطول والقطاعات (16)',
       items: [
         { code: 'X01', name: 'ربحية السيارات والرحلات', route: 'fleet_trips' },
         { code: 'X02', name: 'مصروفات الوقود والصيانة للأسطول', route: 'fleet_maint' },
@@ -305,24 +305,28 @@
     };
   }
 
-  function buildReportsTreeDom() {
-    var tree = document.getElementById('kvReports130Accordion');
-    if (tree) return tree;
+  function ensureReportsFlyoutDrawer() {
+    var drawer = document.getElementById('kvReportsFlyoutDrawer');
+    if (drawer) return drawer;
 
-    tree = document.createElement('div');
-    tree.id = 'kvReports130Accordion';
-    tree.style.cssText = 'display:none;width:100%;box-sizing:border-box;background:#f8fafc;padding:8px 10px;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;';
+    drawer = document.createElement('div');
+    drawer.id = 'kvReportsFlyoutDrawer';
+    drawer.style.cssText = 'display:none;position:fixed;top:64px;right:245px;width:330px;max-height:calc(100vh - 80px);overflow-y:auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 20px 50px rgba(10,25,49,0.22);z-index:99999;padding:12px;font-family:Cairo,sans-serif;';
 
-    tree.innerHTML =
-      '<div style="margin-bottom:8px;"><input id="sbRep130Filter" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:Cairo,sans-serif;font-size:.8rem;background:#fff;" placeholder="🔍 ابحث في الـ 130 تقرير..."></div>' +
+    drawer.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;">' +
+        '<b style="font-size:.92rem;color:#0a1931;">📈 دليل التقارير الشامل (130)</b>' +
+        '<button type="button" id="closeRepDrawerBtn" style="background:#f1f5f9;border:none;border-radius:6px;padding:2px 8px;cursor:pointer;font-weight:800;">✖</button>' +
+      '</div>' +
+      '<div style="margin-bottom:8px;"><input id="sbRep130Filter" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:Cairo,sans-serif;font-size:.82rem;background:#f8fafc;" placeholder="🔍 ابحث باسم التقرير أو الكود..."></div>' +
       REPORTS_TREE.map(function (grp) {
-        return '<div class="sb-rgrp" style="margin-bottom:4px;width:100%;">' +
-          '<div class="sb-rgrp-hdr" style="width:100%;box-sizing:border-box;padding:8px 10px;font-size:.8rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:7px;background:#fff;border:1px solid #e2e8f0;">' +
+        return '<div class="sb-rgrp" style="margin-bottom:5px;">' +
+          '<div class="sb-rgrp-hdr" style="padding:8px 10px;font-size:.82rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;">' +
             '<span>' + grp.title + '</span><span class="arr" style="font-size:.65rem;color:#64748b;">◀</span>' +
           '</div>' +
-          '<div class="sb-rgrp-list" style="display:none;padding:4px 10px 4px 0;width:100%;box-sizing:border-box;">' +
+          '<div class="sb-rgrp-list" style="display:none;padding:4px 8px 4px 0;">' +
             grp.items.map(function (it) {
-              return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:6px 8px;font-size:.77rem;color:#334155;cursor:pointer;border-radius:6px;margin-bottom:2px;font-weight:600;">' +
+              return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:6px 8px;font-size:.79rem;color:#334155;cursor:pointer;border-radius:6px;margin-bottom:2px;font-weight:600;">' +
                 '<b style="color:#0284c7;">' + it.code + '</b> • ' + it.name +
               '</div>';
             }).join('') +
@@ -330,7 +334,13 @@
         '</div>';
       }).join('');
 
-    tree.querySelectorAll('.sb-rgrp-hdr').forEach(function (hdr) {
+    document.body.appendChild(drawer);
+
+    document.getElementById('closeRepDrawerBtn').onclick = function () {
+      drawer.style.display = 'none';
+    };
+
+    drawer.querySelectorAll('.sb-rgrp-hdr').forEach(function (hdr) {
       hdr.onclick = function (ev) {
         ev.stopPropagation();
         var list = hdr.nextElementSibling;
@@ -340,9 +350,9 @@
       };
     });
 
-    tree.querySelector('#sbRep130Filter').oninput = function () {
+    drawer.querySelector('#sbRep130Filter').oninput = function () {
       var q = this.value.trim().toLowerCase();
-      tree.querySelectorAll('.sb-rgrp').forEach(function (gBox) {
+      drawer.querySelectorAll('.sb-rgrp').forEach(function (gBox) {
         var anyMatch = false;
         gBox.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
           var match = !q || leaf.textContent.toLowerCase().indexOf(q) !== -1;
@@ -354,7 +364,7 @@
       });
     };
 
-    tree.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
+    drawer.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
       leaf.onmouseover = function () { leaf.style.background = '#e0f2fe'; };
       leaf.onmouseout = function () { leaf.style.background = 'transparent'; };
       leaf.onclick = function (ev) {
@@ -363,6 +373,7 @@
         REPORTS_TREE.forEach(function (g) {
           g.items.forEach(function (it) { if (it.code === code) activeReportItem = it; });
         });
+        drawer.style.display = 'none';
 
         var app = window.Korvexa;
         if (!app) return;
@@ -374,56 +385,31 @@
       };
     });
 
-    return tree;
-  }
-
-  function mountReportsTree() {
-    var sb = document.querySelector('.sidebar');
-    if (!sb) return;
-    var repRow = null;
-    sb.querySelectorAll('div, a, li').forEach(function (el) {
-      if (!repRow && el.children.length <= 2) {
-        var txt = el.textContent.replace(/\s+/g, ' ').trim();
-        if (txt === 'التقارير' || txt === '📊 التقارير' || txt === '📈 التقارير') {
-          repRow = el.parentElement === sb ? el : el.closest('.sidebar > *') || el;
-        }
-      }
-    });
-    if (!repRow) return;
-
-    var tree = buildReportsTreeDom();
-    if (tree.parentNode !== sb || tree.previousSibling !== repRow) {
-      sb.insertBefore(tree, repRow.nextSibling);
-    }
+    return drawer;
   }
 
   function initCleanReportsModule() {
     var app = window.Korvexa;
-    if (!app || app._reportsProV12Done) return;
-    app._reportsProV12Done = true;
+    if (!app || app._reportsProV13Done) return;
+    app._reportsProV13Done = true;
 
+    // فتح/إغلاق القائمة العائمة بجانب السايدبار عند الضغط على "التقارير"
     document.addEventListener('click', function (e) {
+      var drawer = ensureReportsFlyoutDrawer();
       var sb = document.querySelector('.sidebar');
-      if (!sb || !sb.contains(e.target)) return;
-      var txt = e.target.textContent ? e.target.textContent.replace(/\s+/g, ' ').trim() : '';
-      if (txt === 'التقارير' || txt === '📊 التقارير' || txt === '📈 التقارير') {
-        mountReportsTree();
-        var tree = document.getElementById('kvReports130Accordion');
-        if (tree) {
-          var willOpen = (tree.style.display === 'none');
-          tree.style.display = willOpen ? 'block' : 'none';
-          if (willOpen) {
-            setTimeout(function () { tree.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
-          }
+      if (sb && sb.contains(e.target)) {
+        var txt = e.target.textContent ? e.target.textContent.replace(/\s+/g, ' ').trim() : '';
+        if (txt === 'التقارير' || txt === '📊 التقارير' || txt === '📈 التقارير') {
+          var sbRect = sb.getBoundingClientRect();
+          drawer.style.right = Math.max(10, window.innerWidth - sbRect.left + 8) + 'px';
+          drawer.style.display = (drawer.style.display === 'none') ? 'block' : 'none';
+          return;
         }
       }
+      if (drawer.style.display === 'block' && !drawer.contains(e.target)) {
+        drawer.style.display = 'none';
+      }
     }, true);
-
-    var origBuildSb = app.buildSidebar.bind(app);
-    app.buildSidebar = function () {
-      origBuildSb();
-      mountReportsTree();
-    };
 
     app.modules.reports = function (container, appRef) {
       var d = appRef.db;
@@ -437,6 +423,7 @@
         '<div class="page-header">' +
           '<h2 class="page-title">📊 [' + activeReportItem.code + '] ' + activeReportItem.name + '</h2>' +
           '<div style="display:flex;gap:8px;align-items:center;">' +
+            '<button type="button" id="repBrowseAllBtn" class="btn btn-light">📂 قائمة التقارير (130)</button>' +
             '<button type="button" id="repInstantPrintBtn" class="btn btn-primary">🖨️ طباعة فورية</button>' +
             '<div style="position:relative;">' +
               '<button type="button" id="repUnifiedExportBtn" class="btn btn-info">📤 تصدير التقرير ▼</button>' +
@@ -463,6 +450,17 @@
           '<div id="repChartArea"></div>' +
           '<div class="card" id="repTableArea"></div>' +
         '</div>';
+
+      document.getElementById('repBrowseAllBtn').onclick = function (e) {
+        e.stopPropagation();
+        var dr = ensureReportsFlyoutDrawer();
+        var sb = document.querySelector('.sidebar');
+        if (sb) {
+          var sbRect = sb.getBoundingClientRect();
+          dr.style.right = Math.max(10, window.innerWidth - sbRect.left + 8) + 'px';
+        }
+        dr.style.display = (dr.style.display === 'none') ? 'block' : 'none';
+      };
 
       function refreshView() {
         var res = buildAnalyticalReport(d, activeReportItem, {
@@ -532,9 +530,6 @@
 
       refreshView();
     };
-
-    if (app.db) mountReportsTree();
-    setTimeout(mountReportsTree, 300);
   }
 
   initCleanReportsModule();

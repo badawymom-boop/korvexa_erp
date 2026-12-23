@@ -1,4 +1,4 @@
-/* korvexa-brand-copy.js v4.0 — الهوية البصرية والشعار ونصوص تجربة المستخدم (UI Microcopy) */
+/* korvexa-brand-copy.js v5.0 — الهوية البصرية والشعار والجمل المعتمدة بدقة */
 (function () {
   'use strict';
 
@@ -9,39 +9,45 @@
   ];
 
   function applyBrandIdentityAndCopy() {
-    // 1. توحيد أيقونة التبويب (Favicon)
     var fav = document.querySelector('link[rel="icon"]') || document.createElement('link');
     fav.rel = 'icon';
     fav.href = 'logo-icon.png';
     document.head.appendChild(fav);
 
-    // 2. تحديث شاشة تسجيل الدخول بالشعار الكامل والجمل الثلاث المعتمدة
+    // تحديث شاشة تسجيل الدخول بالجمل المعتمدة فقط وإخفاء أي نص قديم
     var loginScreen = document.getElementById('loginScreen');
-    if (loginScreen && !document.getElementById('kvBrandFullLogo')) {
+    if (loginScreen) {
       var card = loginScreen.firstElementChild;
       if (card) {
-        card.querySelectorAll('.login-logo, .login-sub, h1, h2, p').forEach(function (el) {
-          el.style.display = 'none';
+        card.querySelectorAll('.login-logo, .login-sub, h1, h2, p, div').forEach(function (el) {
+          if (el.id !== 'kvBrandFullLogo' && el.textContent && el.textContent.indexOf('منصة إدارة الأعمال السحابية') !== -1 && el.children.length === 0) {
+            el.style.display = 'none';
+          }
+        });
+        card.querySelectorAll('.login-logo, .login-sub, h1, p').forEach(function (el) {
+          if (!el.closest('#kvBrandFullLogo')) el.style.display = 'none';
         });
 
-        var logoWrap = document.createElement('div');
-        logoWrap.id = 'kvBrandFullLogo';
-        logoWrap.style.cssText = 'text-align:center;margin-bottom:14px;';
+        var logoWrap = document.getElementById('kvBrandFullLogo');
+        if (!logoWrap) {
+          logoWrap = document.createElement('div');
+          logoWrap.id = 'kvBrandFullLogo';
+          logoWrap.style.cssText = 'text-align:center;margin-bottom:14px;';
+          card.insertBefore(logoWrap, card.firstChild);
+        }
+
         logoWrap.innerHTML =
           '<img src="logo-full.png" alt="Korvexa Cloud ERP" style="max-width:220px;height:auto;margin:0 auto 8px;display:block;border-radius:12px;">' +
-          '<h2 style="margin:0 0 4px;color:#0a1931;font-size:1.28rem;font-weight:900;">Korvexa Cloud ERP — الذكاء التشغيلي، في أنقى صوره.</h2>' +
+          '<h2 style="margin:0 0 4px;color:#0a1931;font-size:1.32rem;font-weight:900;">الذكاء التشغيلي، في أنقى صوره.</h2>' +
           '<div style="color:#059669;font-size:.92rem;font-weight:800;margin-bottom:2px;">عقلك السحابي لإدارة أعمالك</div>' +
           '<div style="color:#0284c7;font-size:.84rem;font-weight:700;">حيث تتحول الفوضى إلى أرقام واضحة.</div>';
-
-        card.insertBefore(logoWrap, card.firstChild);
       }
     }
 
     var app = window.Korvexa;
-    if (!app || app._brandV4Done) return;
-    app._brandV4Done = true;
+    if (!app || app._brandV5Done) return;
+    app._brandV5Done = true;
 
-    // 3. تثبيت أيقونة الشعار في الشريط العلوي (الهيدر)
     function enhanceBrandHeader() {
       var topRight = document.querySelector('.topbar-right');
       if (topRight && !document.getElementById('kvHeaderBrandIcon')) {
@@ -55,7 +61,6 @@
       }
     }
 
-    // 4. رسائل المزامنة والحفظ الذكية
     var origToast = app.toast ? app.toast.bind(app) : null;
     app.toast = function (msg) {
       var txt = String(msg || '');
@@ -65,7 +70,6 @@
       if (origToast) origToast(txt);
     };
 
-    // 5. رسالة الترحيب والتنبيهات الاستباقية وإشعار الإغلاق اليومي في لوحة التحكم
     var origRenderDash = app.renderDashboard.bind(app);
     app.renderDashboard = function (container) {
       origRenderDash(container);

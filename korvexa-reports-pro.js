@@ -1,4 +1,4 @@
-/* korvexa-reports-pro.js v13.0 — قائمة التقارير الـ 130 الجانبية الاحترافية (Flyout Drawer) بجانب السايدبار + شاشة التحليل الموحدة */
+/* korvexa-reports-pro.js v14.0 — النسخة النهائية المستقرة (130 تقريراً + قائمة جانبية مستقرة بدون تعارض نقر + فلاتر وتصدير موحد) */
 (function () {
   'use strict';
 
@@ -305,18 +305,18 @@
     };
   }
 
-  function ensureReportsFlyoutDrawer() {
+  function ensureReportsDrawer() {
     var drawer = document.getElementById('kvReportsFlyoutDrawer');
     if (drawer) return drawer;
 
     drawer = document.createElement('div');
     drawer.id = 'kvReportsFlyoutDrawer';
-    drawer.style.cssText = 'display:none;position:fixed;top:64px;right:245px;width:330px;max-height:calc(100vh - 80px);overflow-y:auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 20px 50px rgba(10,25,49,0.22);z-index:99999;padding:12px;font-family:Cairo,sans-serif;';
+    drawer.style.cssText = 'display:none;position:fixed;top:68px;right:245px;width:330px;max-height:calc(100vh - 85px);overflow-y:auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 20px 50px rgba(10,25,49,0.24);z-index:999999;padding:12px;font-family:Cairo,sans-serif;';
 
     drawer.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;">' +
         '<b style="font-size:.92rem;color:#0a1931;">📈 دليل التقارير الشامل (130)</b>' +
-        '<button type="button" id="closeRepDrawerBtn" style="background:#f1f5f9;border:none;border-radius:6px;padding:2px 8px;cursor:pointer;font-weight:800;">✖</button>' +
+        '<button type="button" id="closeRepDrawerBtn" style="background:#f1f5f9;border:none;border-radius:6px;padding:3px 9px;cursor:pointer;font-weight:800;">✖</button>' +
       '</div>' +
       '<div style="margin-bottom:8px;"><input id="sbRep130Filter" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:Cairo,sans-serif;font-size:.82rem;background:#f8fafc;" placeholder="🔍 ابحث باسم التقرير أو الكود..."></div>' +
       REPORTS_TREE.map(function (grp) {
@@ -388,28 +388,48 @@
     return drawer;
   }
 
+  function toggleReportsDrawer() {
+    var drawer = ensureReportsDrawer();
+    var sb = document.querySelector('.sidebar');
+    if (sb && window.innerWidth > 768) {
+      drawer.style.right = (sb.offsetWidth + 8) + 'px';
+    } else {
+      drawer.style.right = '16px';
+    }
+    drawer.style.display = (drawer.style.display === 'none') ? 'block' : 'none';
+  }
+
   function initCleanReportsModule() {
     var app = window.Korvexa;
-    if (!app || app._reportsProV13Done) return;
-    app._reportsProV13Done = true;
+    if (!app || app._reportsProV14Done) return;
+    app._reportsProV14Done = true;
 
-    // فتح/إغلاق القائمة العائمة بجانب السايدبار عند الضغط على "التقارير"
+    // مستمع موحد للنقر بدون أي تعارض (Bubble phase)
     document.addEventListener('click', function (e) {
-      var drawer = ensureReportsFlyoutDrawer();
+      var drawer = document.getElementById('kvReportsFlyoutDrawer');
+      var browseBtn = document.getElementById('repBrowseAllBtn');
+
+      // إذا كان النقر على زر "قائمة التقارير (130)"
+      if (browseBtn && (e.target === browseBtn || browseBtn.contains(e.target))) {
+        toggleReportsDrawer();
+        return;
+      }
+
+      // إذا كان النقر على عنصر "التقارير" في السايدبار
       var sb = document.querySelector('.sidebar');
       if (sb && sb.contains(e.target)) {
         var txt = e.target.textContent ? e.target.textContent.replace(/\s+/g, ' ').trim() : '';
         if (txt === 'التقارير' || txt === '📊 التقارير' || txt === '📈 التقارير') {
-          var sbRect = sb.getBoundingClientRect();
-          drawer.style.right = Math.max(10, window.innerWidth - sbRect.left + 8) + 'px';
-          drawer.style.display = (drawer.style.display === 'none') ? 'block' : 'none';
+          toggleReportsDrawer();
           return;
         }
       }
-      if (drawer.style.display === 'block' && !drawer.contains(e.target)) {
+
+      // إغلاق القائمة فقط إذا كان النقر خارج القائمة وخارج الأزرار
+      if (drawer && drawer.style.display === 'block' && !drawer.contains(e.target)) {
         drawer.style.display = 'none';
       }
-    }, true);
+    });
 
     app.modules.reports = function (container, appRef) {
       var d = appRef.db;
@@ -450,17 +470,6 @@
           '<div id="repChartArea"></div>' +
           '<div class="card" id="repTableArea"></div>' +
         '</div>';
-
-      document.getElementById('repBrowseAllBtn').onclick = function (e) {
-        e.stopPropagation();
-        var dr = ensureReportsFlyoutDrawer();
-        var sb = document.querySelector('.sidebar');
-        if (sb) {
-          var sbRect = sb.getBoundingClientRect();
-          dr.style.right = Math.max(10, window.innerWidth - sbRect.left + 8) + 'px';
-        }
-        dr.style.display = (dr.style.display === 'none') ? 'block' : 'none';
-      };
 
       function refreshView() {
         var res = buildAnalyticalReport(d, activeReportItem, {

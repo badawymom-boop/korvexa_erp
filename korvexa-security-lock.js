@@ -1,4 +1,4 @@
-/* korvexa-security-lock.js v2.0 — طبقة الأمان وقفل الواجهة ومدقق سلامة النظام (متوافقة 100% مع تسجيل الدخول) */
+/* korvexa-security-lock.js v3.0 — النسخة الكاملة النهائية (حماية الجلسات + قفل الهيدر بأمان + إنقاذ تسجيل الدخول + فحص سلامة النظام) */
 (function () {
   'use strict';
 
@@ -25,10 +25,10 @@
 
   function initSecurityAndLock() {
     var app = window.Korvexa;
-    if (!app || app._secLockV2Installed) return;
-    app._secLockV2Installed = true;
+    if (!app || app._secLockV3Installed) return;
+    app._secLockV3Installed = true;
 
-    // 1. فك تشفير المقارنة لحظة تسجيل الدخول حتى يعمل admin123 وأي كلمة مرور مشفرة بسلاسة
+    // 1. تأمين دالة enterApp وتوقيع الجلسة
     var origEnter = app.enterApp.bind(app);
     app.enterApp = function (isNewLogin) {
       if (isNewLogin) {
@@ -60,17 +60,17 @@
       enforceCleanTopbar();
     };
 
-    // 2. قفل الواجهة الحتمي (إزالة أي أزرار قديمة مكررة في الهيدر)
+    // 2. إخفاء الأزرار القديمة المكررة في الشريط العلوي بدون حذفها (حتى لا ينكسر app.html:753)
     function enforceCleanTopbar() {
       var topbar = document.querySelector('.topbar');
       if (!topbar) return;
       ['btnCloudSync', 'btnLogout', 'themeSelect', 'btnHeaderSupport', 'kvCheckBell', 'kvUserDropBtn', 'kvQuickPlusBtn'].forEach(function (id) {
         var el = document.getElementById(id);
-        if (el) el.remove();
+        if (el) el.style.display = 'none';
       });
       topbar.querySelectorAll('.top-pill').forEach(function (el) {
         if (el.id !== 'kvModernLeftWrap' && el.textContent.indexOf('POS') === -1) {
-          el.remove();
+          el.style.display = 'none';
         }
       });
     }
@@ -78,7 +78,7 @@
     var obs = new MutationObserver(enforceCleanTopbar);
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
 
-    // 3. إضافة شاشة فحص سلامة النظام في السايدبار
+    // 3. شاشة فحص سلامة النظام والنسخ الاحتياطي
     var origBuildSb = app.buildSidebar.bind(app);
     app.buildSidebar = function () {
       var sysGrp = (app.navTree || []).find(function (n) { return n.id === 'grp_sys'; });
@@ -169,8 +169,7 @@
     }
   }
 
-  initSecurityAndLock();
-    // إنقاذ وتفعيل زر تسجيل الدخول تلقائياً في حال توقف boot() في app.html
+  // 4. ربط زر تسجيل الدخول تلقائياً كضمان إضافي
   function bindEmergencyLogin() {
     var btn = document.getElementById('btnLogin') || document.querySelector('#loginScreen button');
     if (!btn || btn.getAttribute('data-login-bound')) return;
@@ -195,6 +194,8 @@
       app.enterApp(true);
     };
   }
+
+  initSecurityAndLock();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bindEmergencyLogin);
   } else {

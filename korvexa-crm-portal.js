@@ -566,4 +566,140 @@
     }
   }
   initSuppliersSuite();
+   // مطابقة تصميم الشريط العلوي (الهيدر) ليصبح مسطحاً وأنيقاً مثل Daftra (مساعدة + جرس إشعارات + ربط الذكاء الاصطناعي + أفاتار والتاريخ)
+  function applyFlatModernHeader() {
+    var app = window.Korvexa;
+    if (!app || app._flatHeaderDone) return;
+    app._flatHeaderDone = true;
+
+    function buildModernTopbar() {
+      var topbar = document.querySelector('.topbar');
+      var topLeft = document.querySelector('.topbar-left');
+      var topRight = document.querySelector('.topbar-right');
+      if (!topbar || !topLeft || !topRight) return;
+
+      // توحيد اللون الأساسي للهيدر ليكون مسطحاً وأنيقاً
+      topbar.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
+
+      // إخفاء الأزرار البيضاء القديمة من الهيدر ونقلها لقائمة المستخدم
+      ['btnCloudSync', 'btnLogout', 'themeSelect', 'btnHeaderSupport', 'kvCheckBell', 'kvUserDropBtn', 'kvQuickPlusBtn'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      topLeft.querySelectorAll('.top-pill').forEach(function (el) {
+        if (el.id !== 'kvModernLeftWrap') el.style.display = 'none';
+      });
+
+      var oldWrap = document.getElementById('kvModernLeftWrap');
+      if (oldWrap) oldWrap.remove();
+
+      var d = app.db || {};
+      var uName = (app.session && (app.session.fullName || app.session.user)) || 'المدير العام';
+      var initial = uName.trim().charAt(0).toUpperCase();
+      var nowStr = new Date().toISOString().slice(0, 10) + ' ' + new Date().toTimeString().slice(0, 5);
+
+      // حساب عدد التنبيهات (شيكات خلال 5 أيام + نواقص المخزون)
+      var alertsCount = 0;
+      var now = new Date(); now.setHours(0,0,0,0);
+      (d.checks || []).forEach(function (c) {
+        if (c.status !== 'محصّل' && c.status !== 'مسدد' && c.due) {
+          var diff = Math.ceil((new Date(c.due + 'T00:00:00') - now) / 86400000);
+          if (diff <= 5) alertsCount++;
+        }
+      });
+      (d.products || []).forEach(function (p) {
+        if (Number(p.qty || 0) <= Number(p.minQty || 2)) alertsCount++;
+      });
+
+      var wrap = document.createElement('div');
+      wrap.id = 'kvModernLeftWrap';
+      wrap.style.cssText = 'display:flex;align-items:center;gap:14px;color:#ffffff;';
+
+      wrap.innerHTML =
+        /* 1. المساعدة */
+        '<button type="button" id="mhHelpBtn" style="background:none;border:none;color:#fff;font-family:Cairo,sans-serif;font-weight:700;font-size:.86rem;cursor:pointer;display:flex;align-items:center;gap:6px;">' +
+          '<span style="font-size:1.1rem;">🛟</span><span>المساعدة</span>' +
+        '</button>' +
+
+        /* 2. جرس الإشعارات بالعداد الأحمر */
+        '<button type="button" id="mhBellBtn" style="position:relative;background:none;border:none;color:#fff;font-size:1.15rem;cursor:pointer;padding:4px;">' +
+          '🔔' +
+          (alertsCount > 0 ? '<span style="position:absolute;top:-2px;right:-4px;background:#ef4444;color:#fff;font-size:.65rem;font-weight:900;padding:1px 5px;border-radius:99px;">' + alertsCount + '</span>' : '') +
+        '</button>' +
+
+        /* 3. زر ربط الذكاء الاصطناعي بإطار شفاف */
+        '<button type="button" id="mhAiBtn" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.45);color:#fff;border-radius:8px;padding:5px 14px;font-family:Cairo,sans-serif;font-weight:800;font-size:.84rem;cursor:pointer;display:flex;align-items:center;gap:6px;">' +
+          '<span>✦</span><span>ربط الذكاء الاصطناعي</span>' +
+        '</button>' +
+
+        /* 4. زر + السريع */
+        '<button type="button" id="mhPlusBtn" style="background:none;border:none;color:#fff;font-size:1.35rem;font-weight:900;cursor:pointer;padding:0 6px;" title="إضافة سريعة">+</button>' +
+
+        /* 5. أفاتار المستخدم + الاسم والتاريخ الحي */
+        '<div id="mhUserBox" style="display:flex;align-items:center;gap:9px;cursor:pointer;padding-right:6px;border-right:1px solid rgba(255,255,255,0.2);">' +
+          '<div style="width:32px;height:32px;border-radius:6px;background:#ec4899;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.95rem;">' + initial + '</div>' +
+          '<div style="text-align:right;line-height:1.2;">' +
+            '<div style="font-size:.82rem;font-weight:800;">' + uName + ' <span style="font-size:.65rem;">▼</span></div>' +
+            '<div style="font-size:.66rem;color:rgba(255,255,255,0.8);direction:ltr;">' + nowStr + '</div>' +
+          '</div>' +
+        '</div>';
+
+      topLeft.appendChild(wrap);
+
+      document.getElementById('mhHelpBtn').onclick = function () { app.navigate('support_center'); };
+      document.getElementById('mhBellBtn').onclick = function () { app.navigate('checks_clearing'); };
+      document.getElementById('mhAiBtn').onclick = function () { app.navigate('reports'); };
+
+      document.getElementById('mhPlusBtn').onclick = function (e) {
+        e.stopPropagation();
+        var old = document.getElementById('mhPlusDrop');
+        if (old) { old.remove(); return; }
+        var m = document.createElement('div');
+        m.id = 'mhPlusDrop';
+        m.className = 'dots-menu';
+        m.style.cssText = 'top:52px;left:160px;min-width:195px;padding:8px;';
+        m.innerHTML = [
+          { lbl: '🧾 فاتورة مبيعات جديدة', go: 'new_invoice' },
+          { lbl: '🛒 نقطة البيع POS', go: 'pos_screen' },
+          { lbl: '👥 عميل جديد', go: 'customers' },
+          { lbl: '🤝 مورد جديد', go: 'suppliers' },
+          { lbl: '📑 استلام شيك', go: 'checks_received' },
+          { lbl: '📒 قيد يومية', go: 'new_journal' }
+        ].map(function (it) { return '<button type="button" class="dots-item" data-go="' + it.go + '">' + it.lbl + '</button>'; }).join('');
+        document.body.appendChild(m);
+        m.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { m.remove(); app.navigate(b.getAttribute('data-go')); }; });
+        setTimeout(function () { document.addEventListener('click', function h() { m.remove(); document.removeEventListener('click', h); }); }, 10);
+      };
+
+      document.getElementById('mhUserBox').onclick = function (e) {
+        e.stopPropagation();
+        var old = document.getElementById('mhUserDrop');
+        if (old) { old.remove(); return; }
+        var s = app.db.settings || {};
+        var p = document.createElement('div');
+        p.id = 'mhUserDrop';
+        p.style.cssText = 'position:fixed;top:54px;left:14px;width:270px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 15px 35px rgba(0,0,0,0.18);z-index:99999;padding:12px;direction:rtl;font-size:.84rem;color:#1e293b;';
+        p.innerHTML =
+          '<div style="background:#f8fafc;padding:8px 10px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;"><span>🎧 رقم الدعم:</span><b>' + (s.supportId || 'SUP-141089') + '</b></div>' +
+          '<button type="button" class="dots-item" id="mhSyncNow">☁️ مزامنة البيانات السحابية الآن</button>' +
+          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_general\')">🎨 تغيير ألوان ومظهر النظام</button>' +
+          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_account_info\')">⚙️ إعدادات الشركة والحساب</button>' +
+          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'support_center\')">🎬 الفيديوهات والدعم الفني</button>' +
+          '<div style="border-top:1px solid #f1f5f9;margin-top:6px;padding-top:6px;">' +
+            '<button type="button" class="dots-item" style="color:#dc2626;" onclick="localStorage.removeItem(\'kv_cloud_session\');location.reload();">🚪 تسجيل الخروج</button>' +
+          '</div>';
+        document.body.appendChild(p);
+        document.getElementById('mhSyncNow').onclick = function () { p.remove(); app.saveDB(); };
+        setTimeout(function () { document.addEventListener('click', function h(ev) { if (!p.contains(ev.target)) { p.remove(); document.removeEventListener('click', h); } }); }, 10);
+      };
+    }
+
+    var origEnter = app.enterApp.bind(app);
+    app.enterApp = function (isNewLogin) {
+      origEnter(isNewLogin);
+      buildModernTopbar();
+    };
+    buildModernTopbar();
+  }
+  setTimeout(applyFlatModernHeader, 150);
 })();

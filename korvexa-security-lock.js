@@ -202,4 +202,20 @@
     bindEmergencyLogin();
   }
   setTimeout(bindEmergencyLogin, 100);
-})();
+    // إخفاء رابط دخول الدعم الفني / المؤسس عن المشتركين العاديين وإظهاره فقط عبر ?support=1 أو Ctrl+Alt+S
+  function hideSupportLinkFromTenants() {
+    var isSupportMode = (location.search.indexOf('support=1') !== -1);
+    document.querySelectorAll('#loginScreen a, #loginScreen button, #loginScreen div').forEach(function (el) {
+      if (el.textContent && el.textContent.indexOf('دخول الدعم الفني') !== -1 && el.children.length <= 1) {
+        el.id = 'secretSupportTrigger';
+        el.style.display = isSupportMode ? 'inline-block' : 'none';
+      }
+    });
+  }
+  setTimeout(hideSupportLinkFromTenants, 150);
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 's') {
+      var trig = document.getElementById('secretSupportTrigger');
+      if (trig) trig.style.display = 'inline-block';
+    }
+  });

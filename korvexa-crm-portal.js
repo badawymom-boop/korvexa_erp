@@ -355,7 +355,7 @@
         drawQR();
       } else {
         var sc = document.createElement('script');
-        sc.src = 'https://cloudflare.com';
+       sc.src = 'https://cloudflare.com';
         sc.onload = drawQR;
         document.head.appendChild(sc);
       }

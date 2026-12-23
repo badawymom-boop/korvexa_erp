@@ -327,6 +327,7 @@
       var s = appRef.db.settings || {};
       var appUrl = location.origin + location.pathname;
       var qrApi = 'https://qrserver.com' + encodeURIComponent(appUrl);
+
       container.innerHTML =
         '<div class="page-header"><h2 class="page-title">📱 الوصول إلى نظامك من خلال الهاتف (PWA + QR)</h2><button class="btn btn-light" onclick="Korvexa.navigate(\'mobile_apps\')">← رجوع للتطبيقات</button></div>' +
         '<div class="card" style="text-align:center;max-width:760px;margin:10px auto;padding:32px;">' +

@@ -377,4 +377,193 @@
     organizeHeader();
   }
   setTimeout(cleanTopbarAndAutoRefresh, 100);
+    // منظومة إدارة الموردين الشاملة + كشف حساب مورد تفصيلي (على نمط Odoo Vendors)
+  function initSuppliersSuite() {
+    var app = window.Korvexa;
+    if (!app || app._suppSuiteInstalled) return;
+    app._suppSuiteInstalled = true;
+
+    // 1. شاشة إدارة الموردين الشاملة
+    app.modules.suppliers = function (container, appRef) {
+      var d = appRef.db;
+      if (!Array.isArray(d.suppliers)) d.suppliers = [];
+      d.supplierCategories = d.supplierCategories || ['مورد عام', 'مورد خامات', 'مورد بضاعة تامة', 'مقاول باطن وخدمات'];
+      var catOpts = d.supplierCategories.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+
+      container.innerHTML =
+        '<div class="page-header">' +
+          '<h2 class="page-title">🤝 منظومة إدارة الموردين والمشتريات</h2>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" id="btnToggleNewSupp" class="btn btn-primary">+ إضافة مورد جديد (ملف كامل)</button>' +
+            '<button type="button" class="btn btn-info" onclick="Korvexa.navigate(\'supplier_statement\')">📑 كشف حساب مورد تفصيلي</button>' +
+            '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'new_purchase\')">🚚 إنشاء فاتورة شراء</button>' +
+          '</div>' +
+        '</div>' +
+
+        /* نموذج إنشاء ملف مورد شامل */
+        '<div id="suppFullCard" class="card" style="display:none;border:2px solid var(--primary);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">' +
+            '<h3 style="margin:0;color:var(--primary-dark);">📋 بطاقة بيانات المورد والشروط المالية</h3>' +
+            '<button type="button" class="btn btn-light" onclick="document.getElementById(\'suppFullCard\').style.display=\'none\'">✖ إغلاق</button>' +
+          '</div>' +
+
+          '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;">' +
+            '<div><label style="font-size:.78rem;font-weight:700;">اسم المورد / الشركة *</label><input id="sfName" class="form-control" placeholder="الاسم التجاري"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">نوع المورد</label><select id="sfType" class="form-control"><option value="شركة / مصنع">شركة / مصنع</option><option value="مورد فردي">مورد فردي</option></select></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">تصنيف المورد</label><select id="sfCat" class="form-control">' + catOpts + '</select></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">شروط الدفع (أيام)</label><input id="sfTerms" type="number" class="form-control" value="30"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">رقم الهاتف / واتساب *</label><input id="sfPhone" class="form-control" placeholder="010xxxxxxxx"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">البريد الإلكتروني</label><input id="sfEmail" class="form-control" placeholder="vendor@company.com"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">الرقم الضريبي</label><input id="sfTaxNo" class="form-control" placeholder="اختياري"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">الرصيد الدائن الافتتاحي</label><input id="sfBal" type="number" class="form-control" value="0" step="0.01"></div>' +
+          '</div>' +
+
+          '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:12px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+              '<b style="font-size:.86rem;">📍 عناوين وفروع المورد:</b>' +
+              '<button type="button" id="btnAddSuppAddr" class="btn btn-light" style="padding:4px 10px;font-size:.78rem;">+ إضافة عنوان</button>' +
+            '</div>' +
+            '<div id="suppAddressesList" style="display:flex;flex-direction:column;gap:8px;">' +
+              '<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><input class="form-control sa-label" value="المقر الرئيسي" placeholder="التسمية"><input class="form-control sa-detail" placeholder="العنوان بالتفصيل"></div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px;margin-bottom:14px;">' +
+            '<label style="font-weight:800;color:#1e40af;font-size:.86rem;display:flex;align-items:center;gap:8px;cursor:pointer;">' +
+              '<input type="checkbox" id="sfPortalEnabled" style="width:16px;height:16px;">' +
+              '<span>🌐 تفعيل بوابة دخول المورد (ليتابع فواتير التوريد والمدفوعات والرصيد الخاص به فقط)</span>' +
+            '</label>' +
+            '<div id="sfPortalFields" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">' +
+              '<div><label style="font-size:.78rem;font-weight:700;">اسم دخول المورد</label><input id="sfPortalUser" class="form-control" placeholder="مثال: vendor101"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">كلمة المرور</label><input id="sfPortalPass" class="form-control" value="123"></div>' +
+            '</div>' +
+          '</div>' +
+
+          '<button type="button" id="btnSaveFullSupp" class="btn btn-primary" style="padding:10px 24px;">💾 حفظ ملف المورد بالكامل</button>' +
+        '</div>' +
+
+        /* جدول الموردين */
+        '<div class="card">' +
+          '<table class="kv-table"><thead><tr><th>الكود</th><th>المورد والنوع</th><th>التصنيف وشروط الدفع</th><th>الهاتف والعناوين</th><th>بوابة المورد</th><th>الرصيد الدائن</th><th>إجراءات</th></tr></thead><tbody>' +
+          (d.suppliers.length ? d.suppliers.map(function (s, idx) {
+            var addrs = Array.isArray(s.addresses) ? s.addresses : [];
+            return '<tr>' +
+              '<td><b>' + (s.code || ('S-' + (idx + 101))) + '</b></td>' +
+              '<td><b>' + s.name + '</b><br><span class="badge badge-blue">' + (s.vendorType || 'شركة / مصنع') + '</span></td>' +
+              '<td>' + (s.category || 'مورد عام') + '<br><small style="color:#64748b;">سداد خلال ' + (s.payTerms || 30) + ' يوم</small></td>' +
+              '<td>' + (s.phone || '-') + '<br><small style="color:#64748b;">📍 ' + (addrs.length ? addrs.length + ' عنوان' : 'بدون عنوان') + '</small></td>' +
+              '<td>' + (s.portalEnabled ? '<span class="badge badge-green">مفعّلة (' + s.portalUser + ')</span>' : '<span class="badge badge-amber">غير مفعّلة</span>') + '</td>' +
+              '<td><b style="color:#dc2626;">' + Number(s.balance || 0).toFixed(2) + '</b></td>' +
+              '<td><button type="button" class="btn btn-danger" style="padding:3px 8px;" data-dels="' + idx + '">🗑️</button></td>' +
+            '</tr>';
+          }).join('') : '<tr><td colspan="7" style="text-align:center;padding:24px;color:#64748b;">لا يوجد موردون مسجلون. اضغط "+ إضافة مورد جديد" للبدء.</td></tr>') +
+          '</tbody></table>' +
+        '</div>';
+
+      document.getElementById('btnToggleNewSupp').onclick = function () {
+        var c = document.getElementById('suppFullCard');
+        c.style.display = c.style.display === 'none' ? 'block' : 'none';
+      };
+
+      document.getElementById('btnAddSuppAddr').onclick = function () {
+        var row = document.createElement('div');
+        row.style.cssText = 'display:grid;grid-template-columns:1fr 2fr;gap:8px;';
+        row.innerHTML = '<input class="form-control sa-label" placeholder="تسمية الفرع"><input class="form-control sa-detail" placeholder="تفاصيل العنوان">';
+        document.getElementById('suppAddressesList').appendChild(row);
+      };
+
+      document.getElementById('sfPortalEnabled').onchange = function () {
+        document.getElementById('sfPortalFields').style.display = this.checked ? 'grid' : 'none';
+      };
+
+      document.getElementById('btnSaveFullSupp').onclick = function () {
+        var nm = document.getElementById('sfName').value.trim();
+        if (!nm) { alert('يرجى إدخال اسم المورد'); return; }
+        var addrs = [];
+        document.querySelectorAll('#suppAddressesList > div').forEach(function (r) {
+          var l = r.querySelector('.sa-label').value.trim();
+          var dt = r.querySelector('.sa-detail').value.trim();
+          if (l || dt) addrs.push({ label: l || 'عنوان', detail: dt });
+        });
+
+        d.suppliers.push({
+          id: 's_' + Date.now().toString(36),
+          code: 'S-' + (d.suppliers.length + 101),
+          name: nm,
+          vendorType: document.getElementById('sfType').value,
+          category: document.getElementById('sfCat').value,
+          payTerms: Number(document.getElementById('sfTerms').value || 30),
+          phone: document.getElementById('sfPhone').value.trim(),
+          email: document.getElementById('sfEmail').value.trim(),
+          taxNo: document.getElementById('sfTaxNo').value.trim(),
+          balance: Number(document.getElementById('sfBal').value || 0),
+          addresses: addrs,
+          portalEnabled: document.getElementById('sfPortalEnabled').checked,
+          portalUser: document.getElementById('sfPortalUser').value.trim(),
+          portalPass: document.getElementById('sfPortalPass').value.trim() || '123'
+        });
+
+        appRef.saveDB();
+        appRef.navigate('suppliers');
+      };
+
+      container.querySelectorAll('[data-dels]').forEach(function (b) {
+        b.onclick = function () {
+          if (!confirm('حذف المورد؟')) return;
+          d.suppliers.splice(Number(b.getAttribute('data-dels')), 1);
+          appRef.saveDB();
+          appRef.navigate('suppliers');
+        };
+      });
+    };
+
+    // 2. شاشة كشف حساب مورد تفصيلي (supplier_statement)
+    app.modules.supplier_statement = function (container, appRef) {
+      var d = appRef.db;
+      var cur = d.settings.currency || 'ج.م';
+      var sOpts = '<option value="">-- اختر المورد --</option>' +
+        d.suppliers.map(function (s) { return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('');
+
+      container.innerHTML =
+        '<div class="page-header">' +
+          '<h2 class="page-title">📑 كشف حساب مورد تفصيلي</h2>' +
+          '<button type="button" class="btn btn-primary" onclick="KorvexaPrint.printHTML(\'كشف حساب مورد تفصيلي\', document.getElementById(\'ssArea\').innerHTML)">🖨️ طباعة كشف الحساب</button>' +
+        '</div>' +
+        '<div class="card"><select id="ssSuppSel" class="form-control" style="max-width:340px;">' + sOpts + '</select></div>' +
+        '<div id="ssArea"></div>';
+
+      function buildSuppStmt() {
+        var sid = document.getElementById('ssSuppSel').value;
+        var supp = d.suppliers.find(function (s) { return s.id === sid; });
+        if (!supp) {
+          document.getElementById('ssArea').innerHTML = '<div class="card" style="text-align:center;padding:24px;color:#64748b;">اختر مورداً لعرض كشف حسابه التفصيلي.</div>';
+          return;
+        }
+        var rows = d.purchases.filter(function (p) { return p.supplier === supp.name; });
+        var tot = rows.reduce(function (s, p) { return s + Number(p.total || 0); }, 0);
+
+        document.getElementById('ssArea').innerHTML =
+          '<div class="card">' +
+            '<div style="display:flex;justify-content:space-between;background:#f8fafc;padding:12px;border-radius:8px;margin-bottom:12px;">' +
+              '<div><b>المورد:</b> ' + supp.name + ' | <b>التصنيف:</b> ' + (supp.category || 'عام') + '</div>' +
+              '<div><b>الرصيد الدائن المستحق للمورد:</b> <b style="color:#dc2626;">' + Number(supp.balance || tot).toFixed(2) + ' ' + cur + '</b></div>' +
+            '</div>' +
+            '<table class="kv-table"><thead><tr><th>التاريخ</th><th>رقم الفاتورة</th><th>البيان</th><th>قيمة التوريد (دائن)</th></tr></thead><tbody>' +
+              (rows.length ? rows.map(function (p) {
+                return '<tr><td>' + p.date + '</td><td><b>#' + p.no + '</b></td><td>فاتورة مشتريات</td><td><b>' + Number(p.total).toFixed(2) + '</b></td></tr>';
+              }).join('') : '<tr><td colspan="4" style="text-align:center;padding:16px;">لا توجد فواتير شراء مسجلة لهذا المورد.</td></tr>') +
+            '</tbody></table>' +
+          '</div>';
+      }
+
+      document.getElementById('ssSuppSel').onchange = buildSuppStmt;
+      buildSuppStmt();
+    };
+
+    var cur = localStorage.getItem('kv_last_route');
+    if (app.db && (cur === 'suppliers' || cur === 'supplier_statement')) {
+      app.navigate(cur);
+    }
+  }
+  initSuppliersSuite();
 })();

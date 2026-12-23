@@ -429,4 +429,32 @@
   }
 
   initAllCRMAndHeader();
+    // إزالة كبسولة الدعم المكررة وإضافة خيارات تغيير كلمة المرور والبريد وتجديد الاشتراك في قائمة الحساب
+  setInterval(function () {
+    var dupSup = document.getElementById('btnHeaderSupport');
+    if (dupSup) dupSup.remove();
+
+    var drop = document.getElementById('mhUserDrop');
+    if (drop && !drop.getAttribute('data-full')) {
+      drop.setAttribute('data-full', '1');
+      var s = (window.Korvexa && window.Korvexa.db && window.Korvexa.db.settings) || {};
+      var accNo = s.accountNumber || '4980850';
+      drop.innerHTML =
+        '<div style="font-weight:800;color:#64748b;font-size:.76rem;margin-bottom:6px;">حسابي</div>' +
+        '<div style="background:#f8fafc;padding:7px 10px;border-radius:8px;margin-bottom:5px;display:flex;justify-content:space-between;"><span>🎧 رقم الدعم:</span><b>' + (s.supportId || 'SUP-141089') + '</b></div>' +
+        '<div style="background:#f8fafc;padding:7px 10px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;"><span>🆔 رقم الحساب:</span><b>' + accNo + '</b></div>' +
+        '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_account_info\')">✉️ تغيير البريد الإلكتروني</button>' +
+        '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'roles\')">🔑 تغيير كلمة المرور والصلاحيات</button>' +
+        '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_apps\')">🧩 تطبيقات Korvexa</button>' +
+        '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_general\')">🎨 تغيير ألوان ومظهر النظام</button>' +
+        '<button type="button" class="dots-item" id="mhSync2">☁️ مزامنة السحابة الآن</button>' +
+        '<a href="admin.html" class="dots-item" style="color:#059669;text-decoration:none;">🔄 تجديد / ترقية الاشتراك</a>' +
+        '<div style="border-top:1px solid #f1f5f9;margin-top:6px;padding-top:6px;">' +
+          '<button type="button" class="dots-item" style="color:#dc2626;" onclick="localStorage.removeItem(\'kv_cloud_session\');location.reload();">🚪 تسجيل الخروج</button>' +
+        '</div>';
+      var sy = document.getElementById('mhSync2');
+      if (sy) sy.onclick = function () { drop.remove(); window.Korvexa.saveDB(); };
+    }
+  }, 400);
+
 })();

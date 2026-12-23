@@ -828,6 +828,15 @@
         document.getElementById('sbUserName').textContent = this.session.user;
         this.buildSidebar();
         this.navigate(localStorage.getItem('kv_last_route') || 'dashboard');
+        this.buildSidebar();
+this.navigate(localStorage.getItem('kv_last_route') || 'dashboard');
+setTimeout(function () {
+  var sbEl = document.querySelector('.sb-scroll-area');
+  var mainEl = document.querySelector('.main-area');
+  if (sbEl && sbEl.SimpleBar) sbEl.SimpleBar.recalculate();
+  if (mainEl && mainEl.SimpleBar) mainEl.SimpleBar.recalculate();
+}, 150);
+
       }
     };
 

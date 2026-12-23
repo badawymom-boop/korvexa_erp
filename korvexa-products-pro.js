@@ -344,4 +344,141 @@
   }
 
   initProductsPro();
+    // ترقية بطاقة إضافة / تعديل الصنف لتكون مقسمة لـ 4 بطاقات احترافية مترابطة محاسبياً ومخزنياً (مثل الصورة)
+  function upgradeProductAddCard() {
+    var app = window.Korvexa;
+    if (!app || app._prodCardV2Done) return;
+    app._prodCardV2Done = true;
+
+    var origProducts = app.modules.products;
+    app.modules.products = function (container, appRef) {
+      origProducts(container, appRef);
+      var d = appRef.db;
+      var oldCard = document.getElementById('proItemFormCard');
+      if (!oldCard) return;
+
+      var catOpts = (d.productCategories || ['عام']).map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+      var brandOpts = (d.productBrands || ['بدون ماركة']).map(function (b) { return '<option value="' + b + '">' + b + '</option>'; }).join('');
+      var suppOpts = '<option value="">اختر مورد</option>' + (d.suppliers || []).map(function (s) { return '<option value="' + s.name + '">' + s.name + '</option>'; }).join('');
+      var whOpts = (d.warehouses || [{ name: 'المخزن الرئيسي' }]).map(function (w) { return '<option value="' + w.name + '">' + w.name + '</option>'; }).join('');
+
+      oldCard.style.background = 'transparent';
+      oldCard.style.border = 'none';
+      oldCard.style.padding = '0';
+
+      oldCard.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:12px 18px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:14px;">' +
+          '<h3 style="margin:0;color:#059669;" id="proFormHeading">➕ إضافة منتج / خدمة جديدة</h3>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" id="btnPiSave" class="btn btn-primary">💾 حفظ واعتماد الصنف</button>' +
+            '<button type="button" class="btn btn-light" onclick="document.getElementById(\'proItemFormCard\').style.display=\'none\'">✖ إلغاء</button>' +
+          '</div>' +
+        '</div>' +
+
+        /* الصف العلوي: بطاقة تفاصيل البند (يمين) + بطاقة تفاصيل التسعير (يسار) */
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">' +
+          '<div class="card" style="margin:0;">' +
+            '<h4 style="margin:0 0 12px;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">📦 تفاصيل البند</h4>' +
+            '<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin-bottom:10px;">' +
+              '<div><label style="font-size:.78rem;font-weight:700;">الاسم *</label><input id="piName" class="form-control"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">الرقم التسلسلي (SKU)</label><input id="piCode" class="form-control" value="PRD-' + (d.products.length + 101) + '"></div>' +
+            '</div>' +
+            '<div class="form-group"><label style="font-size:.78rem;font-weight:700;">الوصف</label><textarea id="piDesc" class="form-control" rows="2" placeholder="وصف ومواصفات الصنف..."></textarea></div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">' +
+              '<div><label style="font-size:.78rem;font-weight:700;">التصنيف</label><select id="piCat" class="form-control">' + catOpts + '</select></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">الماركة</label><select id="piBrand" class="form-control">' + brandOpts + '</select></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">حساب المبيعات</label><select id="piSalesAcc" class="form-control"><option value="4101">4101 — إيرادات المبيعات</option></select></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">حساب تكلفة المبيعات</label><select id="piCogsAcc" class="form-control"><option value="5101">5101 — تكلفة البضاعة المباعة</option></select></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">نوع البند والوحدة</label><select id="piType" class="form-control"><option value="product">منتج مخزني (قطعة)</option><option value="service">خدمة (غير مخزنية)</option><option value="bundle">منتج مجمّع (BOM)</option></select></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">المورد</label><select id="piSupp" class="form-control">' + suppOpts + '</select></div>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+              '<div><label style="font-size:.78rem;font-weight:700;">الباركود</label><input id="piBarcode" class="form-control" placeholder="رقم الباركود"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">صورة الصنف</label><input id="piImg" type="file" accept="image/*" class="form-control" style="padding:5px;"></div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card" style="margin:0;">' +
+            '<h4 style="margin:0 0 12px;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">💰 تفاصيل التسعير وقوائم الأسعار</h4>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">' +
+              '<div><label style="font-size:.78rem;font-weight:700;">سعر الشراء (التكلفة)</label><input id="piCost" type="number" class="form-control" value="0" step="0.01"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">سعر البيع الافتراضي *</label><input id="piSell" type="number" class="form-control" value="0" step="0.01"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">الضريبة %</label><input id="piTax" type="number" class="form-control" value="0"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">أقل سعر بيع مسموح به</label><input id="piMinSell" type="number" class="form-control" value="0" step="0.01"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">هامش الربح المستهدف %</label><input id="piMargin" type="number" class="form-control" value="0"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">وحدة القياس</label><input id="piUnit" class="form-control" value="قطعة"></div>' +
+            '</div>' +
+            '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;">' +
+              '<b style="font-size:.8rem;color:#2563eb;">🏷️ التسعير التلقائي حسب قوائم الأسعار:</b>' +
+              '<div id="piPriceListsPreview" style="font-size:.78rem;color:#475569;margin-top:4px;">أدخل سعر البيع لحساب أسعار الجملة والموزعين تلقائياً.</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        /* بطاقة إدارة المخزون */
+        '<div class="card" style="margin-bottom:16px;">' +
+          '<h4 style="margin:0 0 12px;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">🏭 إدارة المخزون</h4>' +
+          '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">' +
+            '<div><label style="font-size:.78rem;font-weight:700;">المخزن الافتراضي</label><select id="piWh" class="form-control">' + whOpts + '</select></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">الكمية الافتتاحية بالمخزن</label><input id="piQty" type="number" class="form-control" value="0"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">نبهني عند وصول الكمية إلى أقل من</label><input id="piMin" type="number" class="form-control" value="5"></div>' +
+          '</div>' +
+        '</div>' +
+
+        /* بطاقة خيارات أكثر */
+        '<div class="card">' +
+          '<h4 style="margin:0 0 12px;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">⚙️ خيارات أكثر</h4>' +
+          '<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;">' +
+            '<div><label style="font-size:.78rem;font-weight:700;">ملاحظات داخلية</label><input id="piNotes" class="form-control" placeholder="ملاحظات خاصة بالصنف"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">وسوم (Tags)</label><input id="piTags" class="form-control" placeholder="مثال: موسمي، جديد"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">الحالة</label><select id="piStatus" class="form-control"><option value="active">نشط</option><option value="inactive">غير نشط</option></select></div>' +
+          '</div>' +
+        '</div>';
+
+      // حساب أسعار القوائم تلقائياً عند كتابة سعر البيع
+      var sellInp = document.getElementById('piSell');
+      if (sellInp) {
+        sellInp.oninput = function () {
+          var base = Number(this.value || 0);
+          var pls = d.priceLists || [];
+          document.getElementById('piPriceListsPreview').innerHTML = pls.map(function (pl) {
+            var pVal = base * (1 - (Number(pl.discountPct || 0) / 100));
+            return '• ' + pl.name + ': <b>' + pVal.toFixed(2) + '</b>';
+          }).join(' &nbsp;|&nbsp; ');
+        };
+      }
+
+      // إعادة ربط زر الحفظ بالبطاقة الجديدة
+      document.getElementById('btnPiSave').onclick = function () {
+        var nm = document.getElementById('piName').value.trim();
+        if (!nm) { alert('يرجى إدخال اسم الصنف'); return; }
+        d.products.unshift({
+          id: 'p_' + Date.now().toString(36),
+          name: nm,
+          itemType: document.getElementById('piType').value,
+          code: document.getElementById('piCode').value.trim() || ('PRD-' + (d.products.length + 101)),
+          desc: document.getElementById('piDesc').value.trim(),
+          barcode: document.getElementById('piBarcode').value.trim(),
+          category: document.getElementById('piCat').value,
+          brand: document.getElementById('piBrand').value,
+          supplier: document.getElementById('piSupp').value,
+          unit: document.getElementById('piUnit').value.trim() || 'قطعة',
+          sellPrice: Number(document.getElementById('piSell').value || 0),
+          costPrice: Number(document.getElementById('piCost').value || 0),
+          minSellPrice: Number(document.getElementById('piMinSell').value || 0),
+          taxPct: Number(document.getElementById('piTax').value || 0),
+          qty: Number(document.getElementById('piQty').value || 0),
+          minQty: Number(document.getElementById('piMin').value || 5),
+          status: document.getElementById('piStatus').value
+        });
+        appRef.saveDB();
+        appRef.navigate('products');
+      };
+    };
+
+    if (app.db && localStorage.getItem('kv_last_route') === 'products') {
+      app.navigate('products');
+    }
+  }
+  setTimeout(upgradeProductAddCard, 150);
 })();

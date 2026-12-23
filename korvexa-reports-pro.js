@@ -1,4 +1,4 @@
-/* korvexa-reports-pro.js v8.0 — دمج شجرة التقارير الـ 130 مطوية داخل السايدبار بنفس سلوك الأقسام الرئيسية 100% */
+/* korvexa-reports-pro.js v9.0 — النسخة الكاملة المغلقة (مربوطة مباشرة بـ .sidebar لفتح شجرة الـ 130 تقريراً تحت التقارير) */
 (function () {
   'use strict';
 
@@ -378,7 +378,7 @@
   }
 
   function findSidebarReportsElement() {
-    var sb = document.getElementById('appSidebar');
+    var sb = document.querySelector('.sidebar');
     if (!sb) return null;
     var found = null;
     sb.querySelectorAll('*').forEach(function (el) {
@@ -403,12 +403,11 @@
 
   function initCleanReportsModule() {
     var app = window.Korvexa;
-    if (!app || app._reportsProV8Done) return;
-    app._reportsProV8Done = true;
+    if (!app || app._reportsProV9Done) return;
+    app._reportsProV9Done = true;
 
-    // 1. تفويض نقر عام على عنصر "التقارير" في السايدبار لفتح/طي القائمة فوراً
     document.addEventListener('click', function (e) {
-      var sb = document.getElementById('appSidebar');
+      var sb = document.querySelector('.sidebar');
       if (!sb || !sb.contains(e.target)) return;
       var repEl = findSidebarReportsElement();
       if (repEl && (e.target === repEl || repEl.contains(e.target))) {
@@ -426,7 +425,6 @@
       mountReportsTree();
     };
 
-    // 2. شاشة عرض التقرير التحليلي النظيفة
     app.modules.reports = function (container, appRef) {
       var d = appRef.db;
       var allCats = ['ALL'].concat(d.customerCategories || []).concat(d.productCategories || []);

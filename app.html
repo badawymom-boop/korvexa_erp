@@ -785,7 +785,7 @@
       }
     };
 
-    window.addEventListener('DOMContentLoaded', function () { window.Korvexa.boot(); });
+     window.addEventListener('DOMContentLoaded', function () { window.Korvexa.boot(); });
   </script>
   <script src="korvexa-core.js?v=1"></script>
   <script src="korvexa-modules.js?v=1"></script>
@@ -801,7 +801,18 @@
   <script src="korvexa-entities-full.js?v=1"></script>
   <script src="korvexa-security-lock.js?v=1"></script>
   <script src="korvexa-accounting-pro.js?v=1"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        regs.forEach(function(r) { r.unregister(); });
+      });
+    }
+    if ('caches' in window) {
+      caches.keys().then(function(names) {
+        names.forEach(function(n) { caches.delete(n); });
+      });
+    }
+  </script>
+  <script src="korvexa-brand-copy.js?v=5"></script>
 </body>
 </html>
-
-

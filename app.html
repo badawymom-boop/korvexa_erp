@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Korvexa Cloud ERP — نظام إدارة موارد المؤسسات المتكامل</title>
+  <title>Korvexa Cloud ERP — منصة إدارة الأعمال السحابية متعددة القطاعات</title>
   <link rel="manifest" href="manifest.json" />
   <link href="https://googleapis.com" rel="stylesheet" />
   <style>
@@ -26,11 +26,10 @@
     * { box-sizing: border-box; }
     body, html { margin: 0; padding: 0; font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--text); height: 100%; }
 
-    /* شاشة الدخول SaaS */
     #loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0f172a, #1e293b); padding: 20px; }
-    .login-card { background: #fff; width: 100%; max-width: 420px; border-radius: 16px; padding: 32px; box-shadow: 0 25px 50px rgba(0,0,0,0.35); text-align: center; }
+    .login-card { background: #fff; width: 100%; max-width: 440px; border-radius: 16px; padding: 30px; box-shadow: 0 25px 50px rgba(0,0,0,0.35); text-align: center; }
     .login-logo { font-size: 1.8rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
-    .form-group { text-align: right; margin-bottom: 14px; }
+    .form-group { text-align: right; margin-bottom: 13px; }
     .form-group label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
     .form-control { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Cairo', sans-serif; font-size: 0.88rem; }
     .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(16,185,129,0.14); }
@@ -43,7 +42,6 @@
     .btn-light { background: #f8fafc; color: #334155; border: 1px solid var(--border); }
     .btn-block { width: 100%; padding: 11px; font-size: 0.95rem; }
 
-    /* واجهة التطبيق */
     #appShell { display: none; min-height: 100vh; flex-direction: column; }
 
     .topbar { height: 54px; background: var(--topbar-bg); color: var(--topbar-text); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
@@ -52,8 +50,7 @@
 
     .workspace { display: flex; flex: 1; min-height: calc(100vh - 54px); }
 
-    /* السايدبار الكامل للـ 16 موديول */
-    .sidebar { width: 250px; min-width: 250px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; transition: width 0.2s ease, min-width 0.2s ease; overflow-y: auto; max-height: calc(100vh - 54px); position: sticky; top: 54px; }
+    .sidebar { width: 260px; min-width: 260px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; transition: width 0.2s ease, min-width 0.2s ease; overflow-y: auto; max-height: calc(100vh - 54px); position: sticky; top: 54px; }
     body.sb-collapsed .sidebar { width: 62px; min-width: 62px; }
     body.sb-collapsed .sb-txt, body.sb-collapsed .sb-arrow, body.sb-collapsed .sb-sub, body.sb-collapsed .sb-user-meta { display: none !important; }
 
@@ -74,13 +71,11 @@
 
     .sb-footer { padding: 10px 12px; border-top: 1px solid var(--border); background: #f8fafc; display: flex; align-items: center; justify-content: space-between; }
 
-    /* منطقة العمل */
     .main-area { flex: 1; padding: 18px 22px 40px; overflow-x: hidden; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; box-shadow: 0 1px 2px rgba(15,23,42,0.03); margin-bottom: 16px; }
     .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
     .page-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: #0f172a; }
 
-    /* شبكة بطاقات الإعدادات الفرعية (نفس تصميم الصورة المرفقة) */
     .settings-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
     .set-tile { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 24px 18px; text-align: center; cursor: pointer; transition: 0.18s; }
     .set-tile:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: 0 6px 18px rgba(0,0,0,0.06); }
@@ -104,7 +99,6 @@
     .badge-blue { background: #dbeafe; color: #1d4ed8; }
     .badge-amber { background: #fef3c7; color: #b45309; }
 
-    /* قائمة الثلاث نقاط */
     .dots-btn { background: #e2e8f0; color: #1e293b; border: none; border-radius: 6px; padding: 3px 10px; font-weight: 800; cursor: pointer; }
     .dots-menu { position: fixed; z-index: 99999; background: #fff; border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 10px 25px rgba(0,0,0,0.18); padding: 5px; min-width: 170px; direction: rtl; }
     .dots-item { width: 100%; text-align: right; background: none; border: none; padding: 7px 10px; border-radius: 6px; font-family: 'Cairo', sans-serif; font-size: 0.84rem; font-weight: 600; cursor: pointer; display: block; }
@@ -123,8 +117,19 @@
   <div id="loginScreen">
     <div class="login-card">
       <div class="login-logo">Korvexa Cloud ERP</div>
-      <div style="font-size:.84rem;color:#64748b;margin-bottom:20px;">منصة إدارة الأعمال السحابية المتكاملة</div>
-      <div class="form-group"><label>اسم الشركة / المنشأة (Tenant)</label><input id="loginTenant" class="form-control" value="مصنع النورى" /></div>
+      <div style="font-size:.84rem;color:#64748b;margin-bottom:18px;">منصة إدارة الأعمال السحابية متعددة القطاعات</div>
+      <div class="form-group"><label>اسم الشركة / المؤسسة (Tenant)</label><input id="loginTenant" class="form-control" value="مصنع النورى" /></div>
+      <div class="form-group">
+        <label>مجال النشاط (لتفعيل الموديولات المتخصصة تلقائياً)</label>
+        <select id="loginSector" class="form-control">
+          <option value="commercial">تجاري وصناعي وأسطول نقل</option>
+          <option value="fleet">شركات النقل والسيارات واللوجستيات</option>
+          <option value="education">المدارس والأكاديميات التعليمية</option>
+          <option value="medical">المستشفيات والمراكز الطبية والعيادات</option>
+          <option value="contracting">المقاولات والإنشاءات والتطوير العقاري</option>
+          <option value="all">جميع القطاعات (النسخة الشاملة)</option>
+        </select>
+      </div>
       <div class="form-group"><label>اسم المستخدم</label><input id="loginUser" class="form-control" value="admin" /></div>
       <div class="form-group"><label>كلمة المرور</label><input id="loginPass" type="password" class="form-control" value="admin123" /></div>
       <button type="button" id="btnDoLogin" class="btn btn-primary btn-block">🔐 تسجيل الدخول</button>
@@ -157,7 +162,7 @@
         <div class="sb-footer">
           <div class="sb-user-meta">
             <div style="font-weight:800;font-size:.82rem;" id="sbUserName">المدير</div>
-            <div style="font-size:.72rem;color:#64748b;">Korvexa Cloud v5.0</div>
+            <div style="font-size:.72rem;color:#64748b;">Korvexa Multi-ERP v5.0</div>
           </div>
           <span class="badge badge-green">سحابي</span>
         </div>
@@ -167,7 +172,6 @@
   </div>
 
   <div id="toastBox"></div>
-
   <script>
     window.Korvexa = {
       session: null,
@@ -207,56 +211,75 @@
       },
 
       defaultDB: function () {
+        var sec = (this.session && this.session.sector) || 'commercial';
         return {
           settings: {
             companyName: (this.session && this.session.tenant) || 'شركتي',
-            currency: 'ج.م',
-            taxRate: 14,
-            invPrefix: 'INV-',
-            vchPrefix: '30',
-            moPrefix: 'MO-',
-            jrPrefix: 'JR-',
-            barcodeType: 'CODE128',
-            invoiceTemplate: 'standard',
+            sector: sec,
+            phone: '', email: '', address: '', taxNo: '',
+            currency: 'ج.م', taxRate: 14, whtRate: 0,
+            invPrefix: 'INV-', invNext: 1001,
+            vchPrefix: '30', vchNext: 101,
+            moPrefix: 'MO-', moNext: 601,
+            jrPrefix: 'JR-', jrNext: 1,
+            barcodeType: 'CODE128', invoiceTemplate: 'standard',
+            paymentMethods: ['نقدي (Cash)', 'تحويل بنكي', 'فيزا / ماستركارد', 'شيك بنكي', 'آجل على الحساب'],
+            smtp: { host: '', port: '587', user: '', pass: '' },
+            enabledApps: {
+              pos: true,
+              mfg: (sec === 'commercial' || sec === 'all'),
+              checks: true,
+              hr: true,
+              payroll: true,
+              fleet: (sec === 'commercial' || sec === 'fleet' || sec === 'all'),
+              education: (sec === 'education' || sec === 'all'),
+              medical: (sec === 'medical' || sec === 'all'),
+              contracting: (sec === 'contracting' || sec === 'all')
+            },
             categories: ['عام', 'خامات', 'منتج تام'],
             brands: ['بدون علامة'],
             units: ['قطعة', 'كجم', 'متر', 'كرتونة'],
-            supabaseUrl: '',
-            supabaseKey: ''
+            supabaseUrl: '', supabaseKey: ''
           },
+          loginLogs: [],
           accounts: [
             { code: '1101', name: 'النقدية بالخزينة الرئيسية', type: 'أصول' },
             { code: '1102', name: 'البنك والحسابات الجارية', type: 'أصول' },
             { code: '1103', name: 'العملاء والذمم المدينة', type: 'أصول' },
             { code: '1104', name: 'مخزون البضاعة والإنتاج التام', type: 'أصول' },
-            { code: '1201', name: 'الأصول الثابتة والمعدات', type: 'أصول' },
-            { code: '1205', name: 'خامات تحت التشغيل (تصنيع)', type: 'أصول' },
+            { code: '1201', name: 'الأصول الثابتة والسيارات والمعدات', type: 'أصول' },
+            { code: '1205', name: 'خامات تحت التشغيل (تصنيع ومقاولات)', type: 'أصول' },
             { code: '2101', name: 'الموردون والذمم الدائنة', type: 'خصوم' },
             { code: '2104', name: 'ضريبة القيمة المضافة', type: 'خصوم' },
             { code: '3101', name: 'رأس المال', type: 'حقوق ملكية' },
-            { code: '4101', name: 'إيرادات المبيعات', type: 'إيرادات' },
+            { code: '4101', name: 'إيرادات المبيعات والنشاط الرئيسي', type: 'إيرادات' },
+            { code: '4102', name: 'إيرادات النقل والأسطول', type: 'إيرادات' },
             { code: '5101', name: 'تكلفة البضاعة المباعة', type: 'مصروفات' },
             { code: '5102', name: 'مصروفات عمومية وإدارية', type: 'مصروفات' },
-            { code: '5103', name: 'الرواتب والأجور', type: 'مصروفات' }
+            { code: '5103', name: 'الرواتب والأجور', type: 'مصروفات' },
+            { code: '5104', name: 'مصروفات التشغيل والصيانة والوقود', type: 'مصروفات' }
           ],
-          costCenters: [{ code: 'CC-01', name: 'المركز الرئيسي' }, { code: 'CC-02', name: 'خط الإنتاج' }],
+          costCenters: [{ code: 'CC-01', name: 'المركز الرئيسي' }, { code: 'CC-02', name: 'قسم الإنتاج والتشغيل' }],
           warehouses: [{ id: 'wh_main', name: 'المخزن الرئيسي', location: 'المقر الرئيسي' }],
           treasuries: [{ id: 'tr_main', name: 'الخزينة الرئيسية', type: 'cash', balance: 0 }],
           products: [], priceLists: [], stocktakes: [],
-          customers: [], customerAppointments: [],
-          suppliers: [],
-          invoices: [], salesOrders: [], quotes: [], creditNotes: [], returns: [], recurringInvoices: [], posSessions: [],
-          salesTargets: [],
+          customers: [], customerAppointments: [], suppliers: [],
+          invoices: [], salesOrders: [], quotes: [], creditNotes: [], returns: [], recurringInvoices: [], posSessions: [], salesTargets: [],
           purchases: [], purchaseOrders: [], purchaseReturns: [], debitNotes: [],
           vouchers: [],
           boms: [], mfgOrders: [], productionPlans: [], workstations: [{ code: 'WS-01', name: 'خط التجميع الرئيسي', hourlyCost: 50 }], indirectCosts: [],
-          checks: [], expenses: [], receipts: [], installments: [],
-          assets: [],
-          employees: [], roles: [{ name: 'مدير عام', perms: 'كامل الصلاحيات' }, { name: 'كاشير', perms: 'نقاط البيع والفواتير' }],
+          checks: [], expenses: [], receipts: [], installments: [], assets: [],
+          employees: [], roles: [{ name: 'مدير عام', perms: 'كامل الصلاحيات' }, { name: 'كاشير', perms: 'نقاط البيع' }],
           shifts: [{ name: 'الوردية الصباحية', from: '09:00', to: '17:00' }],
-          departments: ['الإدارة العامة', 'المبيعات', 'المخازن والإنتاج', 'الحسابات'],
-          jobTitles: ['مدير تنفيذي', 'محاسب', 'أمين مخزن', 'فني إنتاج', 'مندوب مبيعات'],
+          departments: ['الإدارة العامة', 'المبيعات', 'المخازن والإنتاج', 'الحركة والأسطول', 'الحسابات'],
+          jobTitles: ['مدير تنفيذي', 'محاسب', 'أمين مخزن', 'فني إنتاج', 'سائق', 'مندوب مبيعات'],
           contracts: [], payrollRuns: [], loans: [],
+          /* بيانات السيارات والحركة والأسطول */
+          vehicles: [], fleetTrips: [], fleetMaintenance: [], fleetLicenses: [],
+          /* بيانات القطاعات المتخصصة (مدارس / مستشفيات / مقاولات) */
+          eduStudents: [], eduFees: [], eduClasses: [],
+          medPatients: [], medVisits: [], medLabs: [],
+          conProjects: [], conExtracts: [], conSubcontractors: [],
           journal: [],
           updatedAt: new Date().toISOString()
         };
@@ -266,7 +289,9 @@
         var raw = localStorage.getItem(this.getStorageKey());
         if (raw) {
           try {
-            this.db = Object.assign(this.defaultDB(), JSON.parse(raw));
+            var parsed = JSON.parse(raw);
+            this.db = Object.assign(this.defaultDB(), parsed);
+            this.db.settings = Object.assign(this.defaultDB().settings, parsed.settings || {});
             return;
           } catch (e) {}
         }
@@ -300,7 +325,7 @@
         }
       },
 
-      /* شجرة الموديولات الكاملة للـ 16 قسم كما في الصورة المرجعية */
+      /* شجرة الموديولات الكاملة + السيارات والحركة + القطاعات المتخصصة */
       navTree: [
         { id: 'dashboard', title: 'لوحة التحكم', icon: '🏠' },
         {
@@ -319,7 +344,7 @@
           ]
         },
         {
-          id: 'grp_pos', title: 'نقاط البيع', icon: '🛒', children: [
+          id: 'grp_pos', title: 'نقاط البيع', icon: '🛒', appKey: 'pos', children: [
             { id: 'pos_screen', title: 'شاشة الكاشير (POS)' },
             { id: 'pos_sessions', title: 'الجلسات والورديات' },
             { id: 'settings_pos', title: 'إعدادات نقاط البيع' }
@@ -337,13 +362,44 @@
           ]
         },
         {
-          id: 'grp_mfg', title: 'التصنيع', icon: '🏭', children: [
+          id: 'grp_mfg', title: 'التصنيع', icon: '🏭', appKey: 'mfg', children: [
             { id: 'boms', title: 'قائمة مواد الإنتاج (BOM)' },
             { id: 'production_plans', title: 'خطط الإنتاج' },
             { id: 'mfg_orders', title: 'أوامر التصنيع' },
             { id: 'indirect_costs', title: 'التكاليف غير المباشرة' },
             { id: 'workstations', title: 'محطات العمل' },
             { id: 'settings_mfg', title: 'إعدادات التصنيع' }
+          ]
+        },
+        {
+          id: 'grp_fleet', title: 'السيارات والحركة', icon: '🚛', appKey: 'fleet', children: [
+            { id: 'fleet_vehicles', title: 'إدارة المركبات والسائقين' },
+            { id: 'fleet_trips', title: 'أوامر التشغيل والرحلات' },
+            { id: 'fleet_maint', title: 'الصيانة والوقود والمخالفات' },
+            { id: 'fleet_licenses', title: 'التراخيص والتأمينات' },
+            { id: 'fleet_profit', title: 'تقرير ربحية كل سيارة' },
+            { id: 'settings_fleet', title: 'إعدادات الحركة والأسطول' }
+          ]
+        },
+        {
+          id: 'grp_edu', title: 'المدارس والتعليم', icon: '🎓', appKey: 'education', children: [
+            { id: 'edu_students', title: 'شؤون الطلاب والصفوف' },
+            { id: 'edu_fees', title: 'المصروفات الدراسية والأقساط' },
+            { id: 'edu_classes', title: 'الفصول والجداول الدراسية' }
+          ]
+        },
+        {
+          id: 'grp_med', title: 'المستشفيات والعيادات', icon: '🏥', appKey: 'medical', children: [
+            { id: 'med_patients', title: 'ملفات المرضى' },
+            { id: 'med_visits', title: 'العيادات وحجز الكشوفات' },
+            { id: 'med_labs', title: 'التحاليل والأشعة والروشتات' }
+          ]
+        },
+        {
+          id: 'grp_con', title: 'المقاولات والإنشاءات', icon: '🏗️', appKey: 'contracting', children: [
+            { id: 'con_projects', title: 'المشاريع والمواقع الهندسية' },
+            { id: 'con_extracts', title: 'المستخلصات الجارية والختامية' },
+            { id: 'con_subs', title: 'مقاولو الباطن والعقود' }
           ]
         },
         {
@@ -397,14 +453,14 @@
           ]
         },
         {
-          id: 'grp_chk', title: 'دورة الشيكات', icon: '📑', children: [
+          id: 'grp_chk', title: 'دورة الشيكات', icon: '📑', appKey: 'checks', children: [
             { id: 'checks_paid', title: 'الشيكات المدفوعة' },
             { id: 'checks_received', title: 'الشيكات المستلمة' },
             { id: 'settings_checks', title: 'إعدادات دورة الشيكات' }
           ]
         },
         {
-          id: 'grp_hr', title: 'الموظفين', icon: '👔', children: [
+          id: 'grp_hr', title: 'الموظفين', icon: '👔', appKey: 'hr', children: [
             { id: 'employees', title: 'إدارة الموظفين' },
             { id: 'roles', title: 'إدارة أدوار الموظفين' },
             { id: 'shifts', title: 'إدارة الورديات' },
@@ -412,13 +468,13 @@
           ]
         },
         {
-          id: 'grp_org', title: 'الهيكل التنظيمي', icon: '🏢', children: [
+          id: 'grp_org', title: 'الهيكل التنظيمي', icon: '🏢', appKey: 'hr', children: [
             { id: 'departments', title: 'إدارة الأقسام' },
             { id: 'job_titles', title: 'إدارة المسميات الوظيفية' }
           ]
         },
         {
-          id: 'grp_pay', title: 'المرتبات', icon: '💵', children: [
+          id: 'grp_pay', title: 'المرتبات', icon: '💵', appKey: 'payroll', children: [
             { id: 'contracts', title: 'العقود' },
             { id: 'payroll', title: 'مسير الرواتب' },
             { id: 'loans', title: 'السلف' },
@@ -426,15 +482,31 @@
           ]
         },
         { id: 'reports', title: 'التقارير', icon: '📊' },
-        { id: 'settings', title: 'الإعدادات العامة', icon: '⚙️' }
+        {
+          id: 'grp_sys_settings', title: 'الإعدادات', icon: '⚙️', children: [
+            { id: 'sys_account_info', title: 'معلومات الحساب' },
+            { id: 'sys_account_cfg', title: 'إعدادات الحساب' },
+            { id: 'sys_smtp', title: 'إعدادات SMTP' },
+            { id: 'sys_payment_methods', title: 'طرق الدفع' },
+            { id: 'sys_numbering', title: 'إعدادات الترقيم المتسلسل' },
+            { id: 'sys_taxes', title: 'إعدادات الضرائب' },
+            { id: 'sys_apps', title: 'إدارة التطبيقات والقطاعات' },
+            { id: 'sys_branding', title: 'شعار وألوان النظام' },
+            { id: 'sys_api', title: 'API والمزامنة السحابية' },
+            { id: 'sys_login_logs', title: 'سجل الدخول للمستخدمين' }
+          ]
+        }
       ],
 
       buildSidebar: function () {
         var self = this;
         var menu = document.getElementById('sidebarMenu');
         menu.innerHTML = '';
+        var enabledApps = (this.db && this.db.settings && this.db.settings.enabledApps) || {};
 
         this.navTree.forEach(function (node) {
+          if (node.appKey && enabledApps[node.appKey] === false) return;
+
           var grp = document.createElement('div');
           var btn = document.createElement('button');
           btn.type = 'button';
@@ -492,113 +564,130 @@
 
         var container = document.getElementById('mainContent');
         if (routeId === 'dashboard') this.renderDashboard(container);
-        else if (routeId === 'settings') this.renderGeneralSettings(container);
+        else if (routeId.indexOf('sys_') === 0) this.renderSystemSettingsPage(container, routeId);
         else if (routeId.indexOf('settings_') === 0) this.renderModuleSettingsHub(container, routeId);
         else if (typeof this.modules[routeId] === 'function') this.modules[routeId](container, this);
         else container.innerHTML = '<div class="card" style="text-align:center;padding:40px;"><h3>جارٍ تحميل (' + routeId + ')...</h3></div>';
       },
 
-      /* شاشات الإعدادات الفرعية بالبطاقات داخل كل موديول (مطابقة للصورة المرفقة) */
+      renderSystemSettingsPage: function (container, routeId) {
+        var self = this;
+        var s = this.db.settings;
+
+        if (routeId === 'sys_apps') {
+          var apps = s.enabledApps || {};
+          var appList = [
+            { k: 'pos', name: 'نقاط البيع والكاشير (POS)' },
+            { k: 'mfg', name: 'التصنيع والإنتاج (BOM)' },
+            { k: 'fleet', name: 'السيارات والحركة وإدارة الأسطول' },
+            { k: 'education', name: 'قطاع التعليم والمدارس والأكاديميات' },
+            { k: 'medical', name: 'قطاع المستشفيات والمراكز الطبية والعيادات' },
+            { k: 'contracting', name: 'قطاع المقاولات والإنشاءات والمستخلصات' },
+            { k: 'checks', name: 'دورة الشيكات وحافظة الأوراق' },
+            { k: 'hr', name: 'الموظفون والهيكل التنظيمي' },
+            { k: 'payroll', name: 'المرتبات والسلف والعقود' }
+          ];
+          container.innerHTML =
+            '<div class="page-header"><h2 class="page-title">🧩 إدارة التطبيقات والقطاعات المتخصصة</h2></div>' +
+            '<div class="card">' +
+              '<p style="color:#64748b;font-size:.85rem;">فعّل أو عطّل الموديولات والقطاعات حسب طبيعة عمل مؤسستك وسيتم تحديث القائمة الجانبية فوراً:</p>' +
+              appList.map(function (a) {
+                return '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #f1f5f9;">' +
+                  '<b>' + a.name + '</b>' +
+                  '<input type="checkbox" data-app="' + a.k + '" ' + (apps[a.k] !== false ? 'checked' : '') + ' style="width:18px;height:18px;cursor:pointer;">' +
+                '</div>';
+              }).join('') +
+              '<button type="button" id="btnSaveApps" class="btn btn-primary" style="margin-top:14px;">💾 حفظ وتحديث القائمة</button>' +
+            '</div>';
+          document.getElementById('btnSaveApps').onclick = function () {
+            container.querySelectorAll('[data-app]').forEach(function (chk) { apps[chk.getAttribute('data-app')] = chk.checked; });
+            s.enabledApps = apps;
+            self.saveDB();
+            self.buildSidebar();
+          };
+        } else if (routeId === 'sys_account_info') {
+          container.innerHTML =
+            '<div class="page-header"><h2 class="page-title">🏢 معلومات الحساب والمنشأة</h2></div>' +
+            '<div class="card">' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">' +
+                '<div class="form-group"><label>اسم الشركة / المؤسسة</label><input id="siName" class="form-control" value="' + (s.companyName || '') + '"></div>' +
+                '<div class="form-group"><label>رقم الهاتف</label><input id="siPhone" class="form-control" value="' + (s.phone || '') + '"></div>' +
+                '<div class="form-group"><label>البريد الإلكتروني</label><input id="siEmail" class="form-control" value="' + (s.email || '') + '"></div>' +
+                '<div class="form-group"><label>العنوان</label><input id="siAddr" class="form-control" value="' + (s.address || '') + '"></div>' +
+              '</div>' +
+              '<button type="button" id="btnSaveSi" class="btn btn-primary">💾 حفظ</button>' +
+            '</div>';
+          document.getElementById('btnSaveSi').onclick = function () {
+            s.companyName = document.getElementById('siName').value.trim() || s.companyName;
+            s.phone = document.getElementById('siPhone').value; s.email = document.getElementById('siEmail').value; s.address = document.getElementById('siAddr').value;
+            document.getElementById('hdrTenantName').textContent = s.companyName;
+            self.saveDB();
+          };
+        } else if (routeId === 'sys_account_cfg') {
+          container.innerHTML =
+            '<div class="page-header"><h2 class="page-title">⚙️ إعدادات الحساب والنسخ الاحتياطي</h2></div>' +
+            '<div class="card">' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">' +
+                '<div class="form-group"><label>العملة</label><input id="scCur" class="form-control" value="' + (s.currency || 'ج.م') + '"></div>' +
+                '<div class="form-group"><label>قالب الطباعة</label><select id="scTpl" class="form-control"><option value="standard">قياسي A4</option><option value="thermal">حراري 80mm</option></select></div>' +
+              '</div>' +
+              '<div style="display:flex;gap:10px;"><button type="button" id="btnSaveSc" class="btn btn-primary">💾 حفظ</button><button type="button" id="btnExpBk" class="btn btn-light">⬇ تصدير نسخة JSON</button></div>' +
+            '</div>';
+          document.getElementById('btnSaveSc').onclick = function () { s.currency = document.getElementById('scCur').value; s.invoiceTemplate = document.getElementById('scTpl').value; self.saveDB(); };
+          document.getElementById('btnExpBk').onclick = function () { var b = new Blob([JSON.stringify(self.db, null, 2)], { type: 'application/json' }); var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'korvexa-backup.json'; a.click(); };
+        } else if (routeId === 'sys_numbering') {
+          container.innerHTML =
+            '<div class="page-header"><h2 class="page-title">🔢 الترقيم المتسلسل</h2></div>' +
+            '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+              '<div class="form-group"><label>بادئة الفواتير</label><input id="snInvP" class="form-control" value="' + s.invPrefix + '"></div>' +
+              '<div class="form-group"><label>بادئة الأذون</label><input id="snVchP" class="form-control" value="' + s.vchPrefix + '"></div>' +
+              '<div class="form-group"><label>بادئة التصنيع</label><input id="snMoP" class="form-control" value="' + s.moPrefix + '"></div>' +
+              '<div class="form-group"><label>بادئة القيود</label><input id="snJrP" class="form-control" value="' + s.jrPrefix + '"></div>' +
+            '</div><button type="button" id="btnSaveSn" class="btn btn-primary">💾 حفظ</button></div>';
+          document.getElementById('btnSaveSn').onclick = function () {
+            s.invPrefix = document.getElementById('snInvP').value; s.vchPrefix = document.getElementById('snVchP').value;
+            s.moPrefix = document.getElementById('snMoP').value; s.jrPrefix = document.getElementById('snJrP').value; self.saveDB();
+          };
+        } else if (routeId === 'sys_taxes') {
+          container.innerHTML =
+            '<div class="page-header"><h2 class="page-title">🧾 إعدادات الضرائب</h2></div>' +
+            '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+              '<div class="form-group"><label>الرقم الضريبي</label><input id="stNo" class="form-control" value="' + (s.taxNo || '') + '"></div>' +
+              '<div class="form-group"><label>نسبة الضريبة %</label><input id="stVat" type="number" class="form-control" value="' + s.taxRate + '"></div>' +
+            '</div><button type="button" id="btnSaveSt" class="btn btn-primary">💾 حفظ</button></div>';
+          document.getElementById('btnSaveSt').onclick = function () { s.taxNo = document.getElementById('stNo').value; s.taxRate = Number(document.getElementById('stVat').value); self.saveDB(); };
+        } else if (routeId === 'sys_api') {
+          container.innerHTML =
+            '<div class="page-header"><h2 class="page-title">🔌 API والمزامنة السحابية (Supabase)</h2></div>' +
+            '<div class="card"><div class="form-group"><label>Project URL</label><input id="saUrl" class="form-control" value="' + (s.supabaseUrl || '') + '"></div>' +
+            '<div class="form-group"><label>Anon Key</label><input id="saKey" class="form-control" value="' + (s.supabaseKey || '') + '"></div>' +
+            '<button type="button" id="btnSaveSa" class="btn btn-primary">💾 حفظ</button> <button type="button" class="btn btn-info" onclick="Korvexa.syncCloud(false)">☁️ اختبار المزامنة</button></div>';
+          document.getElementById('btnSaveSa').onclick = function () { s.supabaseUrl = document.getElementById('saUrl').value; s.supabaseKey = document.getElementById('saKey').value; self.saveDB(); };
+        } else if (routeId === 'sys_branding') {
+          container.innerHTML =
+            '<div class="page-header"><h2 class="page-title">🎨 ألوان النظام</h2></div>' +
+            '<div class="card" style="display:flex;gap:10px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn" style="background:#10b981;color:#fff;" onclick="Korvexa.applyTheme(\'emerald\')">أخضر زمردي</button>' +
+              '<button type="button" class="btn" style="background:#2563eb;color:#fff;" onclick="Korvexa.applyTheme(\'blue\')">أزرق ملكي</button>' +
+              '<button type="button" class="btn" style="background:#6366f1;color:#fff;" onclick="Korvexa.applyTheme(\'purple\')">بنفسجي حديث</button>' +
+              '<button type="button" class="btn" style="background:#1e293b;color:#fff;" onclick="Korvexa.applyTheme(\'navy\')">كحلي رسمي</button>' +
+              '<button type="button" class="btn btn-light" onclick="Korvexa.applyTheme(\'clean\')">أبيض مشرق</button>' +
+            '</div>';
+        } else {
+          container.innerHTML = '<div class="page-header"><h2 class="page-title">⚙️ إعدادات متقدمة</h2></div><div class="card"><p>تم تفعيل الإعدادات الافتراضية لهذا القسم بنجاح.</p></div>';
+        }
+      },
+
       renderModuleSettingsHub: function (container, routeId) {
         var self = this;
         var s = this.db.settings;
-        var hubs = {
-          settings_inventory: {
-            title: 'إعدادات المخزون والمنتجات',
-            tiles: [
-              { ico: '⚙️', title: 'إعدادات المنتجات', desc: 'التحكم في شروط المنتجات وأذون الشحن والصرف وأدوات المخازن.', action: 'inv_general' },
-              { ico: '🏷️', title: 'التصنيفات', desc: 'إنشاء تصنيفات متعددة للمنتجات لتنظيم المتجر وتسهيل الفلترة.', action: 'inv_cats' },
-              { ico: '🔖', title: 'العلامات التجارية', desc: 'إنشاء علامات تجارية من المنتجات لتنظيم العناصر وربطها بالتقارير.', action: 'inv_brands' },
-              { ico: '⚖️', title: 'قوالب الوحدات', desc: 'إنشاء الوحدات الأساسية وتحديد التحويل لتمكين بيع وشراء المنتجات بوحدات مختلفة.', action: 'inv_units' },
-              { ico: '📊', title: 'إعدادات الباركود', desc: 'حدد تفضيلات تصميم الباركود لدمج دقيق وضبط التحكم حسب الدور.', action: 'inv_barcode' },
-              { ico: '🖨️', title: 'قوالب الطباعة', desc: 'تصميم وتخصيص نماذج عرض وطباعة مستندات المخازن والأذون.', action: 'inv_templates' }
-            ]
-          },
-          settings_sales: {
-            title: 'إعدادات المبيعات والفواتير',
-            tiles: [
-              { ico: '🧾', title: 'ترقيم الفواتير والضرائب', desc: 'ضبط بادئة الفواتير ونسبة ضريبة القيمة المضافة الافتراضية.', action: 'sales_general' },
-              { ico: '🖨️', title: 'تصميم قوالب الفاتورة', desc: 'الاختيار بين القالب القياسي A4 أو الإيصال الحراري 80mm.', action: 'sales_tpl' }
-            ]
-          },
-          settings_pos: { title: 'إعدادات نقاط البيع', tiles: [{ ico: '🛒', title: 'إعدادات شاشة الكاشير', desc: 'ضبط خيارات البيع السريع والطباعة الفورية.', action: 'sales_general' }] },
-          settings_mfg: { title: 'إعدادات التصنيع', tiles: [{ ico: '🏭', title: 'حسابات التصنيع والترقيم', desc: 'تحديد حساب خامات تحت التشغيل وبادئة أوامر التصنيع.', action: 'mfg_general' }] },
-          settings_purchases: { title: 'إعدادات المشتريات', tiles: [{ ico: '🚚', title: 'خيارات فواتير الشراء', desc: 'تحديث متوسط التكلفة المرجح تلقائياً عند الشراء.', action: 'sales_general' }] },
-          settings_finance: { title: 'إعدادات المالية', tiles: [{ ico: '💰', title: 'العملة والخزائن', desc: 'ضبط العملة الافتراضية وحسابات الصرف والقبض.', action: 'sales_general' }] },
-          settings_accounting: { title: 'إعدادات الحسابات العامة', tiles: [{ ico: '📒', title: 'القيود الآلية والترقيم', desc: 'ضبط بادئة القيود اليومية والربط المحاسبي.', action: 'acc_general' }] },
-          settings_checks: { title: 'إعدادات دورة الشيكات', tiles: [{ ico: '📑', title: 'تنبيهات الاستحقاق', desc: 'ضبط تنبيهات الشيكات المستلمة والمدفوعة.', action: 'sales_general' }] },
-          settings_hr: { title: 'إعدادات الموظفين', tiles: [{ ico: '👔', title: 'سياسات الحضور والورديات', desc: 'تنظيم ساعات العمل والورديات.', action: 'sales_general' }] },
-          settings_payroll: { title: 'إعدادات المرتبات', tiles: [{ ico: '💵', title: 'بنود الاستحقاق والخصم', desc: 'ضبط أيام العمل الشهرية لحساب اليومية.', action: 'sales_general' }] }
-        };
-
-        var hub = hubs[routeId] || { title: 'إعدادات القسم', tiles: [] };
         container.innerHTML =
-          '<div class="page-header"><h2 class="page-title">⚙️ ' + hub.title + '</h2></div>' +
+          '<div class="page-header"><h2 class="page-title">⚙️ إعدادات القسم</h2></div>' +
           '<div class="settings-grid-3">' +
-            hub.tiles.map(function (t) {
-              return '<div class="set-tile" data-act="' + t.action + '">' +
-                '<div class="set-tile-ico">' + t.ico + '</div>' +
-                '<div class="set-tile-title">' + t.title + '</div>' +
-                '<div class="set-tile-desc">' + t.desc + '</div>' +
-              '</div>';
-            }).join('') +
-          '</div>' +
-          '<div id="subSettingFormArea" style="margin-top:18px;"></div>';
-
-        container.querySelectorAll('.set-tile').forEach(function (tile) {
-          tile.onclick = function () {
-            var act = tile.getAttribute('data-act');
-            var area = document.getElementById('subSettingFormArea');
-            if (act === 'inv_cats' || act === 'inv_brands' || act === 'inv_units') {
-              var mapKey = act === 'inv_cats' ? 'categories' : (act === 'inv_brands' ? 'brands' : 'units');
-              var label = act === 'inv_cats' ? 'التصنيفات' : (act === 'inv_brands' ? 'العلامات التجارية' : 'الوحدات');
-              area.innerHTML =
-                '<div class="card">' +
-                  '<h4>إدارة ' + label + '</h4>' +
-                  '<div style="display:flex;gap:8px;margin-bottom:12px;">' +
-                    '<input id="newListItemInp" class="form-control" placeholder="أدخل اسم جديد...">' +
-                    '<button type="button" id="btnAddListItem" class="btn btn-primary">+ إضافة</button>' +
-                  '</div>' +
-                  '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                    (s[mapKey] || []).map(function (x) { return '<span class="badge badge-blue" style="padding:6px 12px;font-size:.85rem;">' + x + '</span>'; }).join('') +
-                  '</div>' +
-                '</div>';
-              document.getElementById('btnAddListItem').onclick = function () {
-                var val = document.getElementById('newListItemInp').value.trim();
-                if (!val) return;
-                s[mapKey] = s[mapKey] || [];
-                s[mapKey].push(val);
-                self.saveDB();
-                tile.click();
-              };
-            } else {
-              area.innerHTML =
-                '<div class="card">' +
-                  '<h4>ضبط الخيارات العامة</h4>' +
-                  '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">' +
-                    '<div class="form-group"><label>بادئة الفواتير</label><input id="cfgInvP" class="form-control" value="' + (s.invPrefix || 'INV-') + '"></div>' +
-                    '<div class="form-group"><label>بادئة الأذون المخزنية</label><input id="cfgVchP" class="form-control" value="' + (s.vchPrefix || '30') + '"></div>' +
-                    '<div class="form-group"><label>بادئة أوامر التصنيع</label><input id="cfgMoP" class="form-control" value="' + (s.moPrefix || 'MO-') + '"></div>' +
-                    '<div class="form-group"><label>نسبة الضريبة %</label><input id="cfgTax" type="number" class="form-control" value="' + (s.taxRate || 14) + '"></div>' +
-                    '<div class="form-group"><label>نوع الباركود</label><select id="cfgBc" class="form-control"><option value="CODE128">CODE128</option><option value="EAN13">EAN13</option><option value="QR">QR Code</option></select></div>' +
-                    '<div class="form-group"><label>قالب الفاتورة</label><select id="cfgTpl" class="form-control"><option value="standard">التصميم القياسي A4</option><option value="thermal">إيصال حراري 80mm</option></select></div>' +
-                  '</div>' +
-                  '<button type="button" id="btnSaveSubCfg" class="btn btn-primary">💾 حفظ الإعدادات</button>' +
-                '</div>';
-              document.getElementById('cfgBc').value = s.barcodeType || 'CODE128';
-              document.getElementById('cfgTpl').value = s.invoiceTemplate || 'standard';
-              document.getElementById('btnSaveSubCfg').onclick = function () {
-                s.invPrefix = document.getElementById('cfgInvP').value;
-                s.vchPrefix = document.getElementById('cfgVchP').value;
-                s.moPrefix = document.getElementById('cfgMoP').value;
-                s.taxRate = Number(document.getElementById('cfgTax').value || 0);
-                s.barcodeType = document.getElementById('cfgBc').value;
-                s.invoiceTemplate = document.getElementById('cfgTpl').value;
-                self.saveDB();
-              };
-            }
-          };
-        });
+            '<div class="set-tile" onclick="Korvexa.navigate(\'sys_numbering\')"><div class="set-tile-ico">🔢</div><div class="set-tile-title">الترقيم المتسلسل</div><div class="set-tile-desc">تخصيص بادئة وأرقام المستندات</div></div>' +
+            '<div class="set-tile" onclick="Korvexa.navigate(\'sys_taxes\')"><div class="set-tile-ico">🧾</div><div class="set-tile-title">الضرائب والحسابات</div><div class="set-tile-desc">ضبط نسب الضرائب والربط المحاسبي</div></div>' +
+            '<div class="set-tile" onclick="Korvexa.navigate(\'sys_apps\')"><div class="set-tile-ico">🧩</div><div class="set-tile-title">تفعيل الموديولات</div><div class="set-tile-desc">إدارة الموديولات والقطاعات النشطة</div></div>' +
+          '</div>';
       },
 
       renderDashboard: function (container) {
@@ -615,13 +704,13 @@
         container.innerHTML =
           '<div style="text-align:center;margin-bottom:16px;">' +
             '<div style="font-size:.82rem;color:#64748b;">' + new Date().toISOString().slice(0, 10) + '</div>' +
-            '<h2 style="margin:4px 0 0;font-size:1.45rem;font-weight:800;">أهلاً ' + this.session.user + '، مرحباً بعودتك في ' + d.settings.companyName + '</h2>' +
+            '<h2 style="margin:4px 0 0;font-size:1.45rem;font-weight:800;">أهلاً ' + this.session.user + ' في ' + d.settings.companyName + '</h2>' +
           '</div>' +
           '<div class="quick-grid-6">' +
             '<div class="q-card" data-go="pos_screen"><div class="q-ico">🛒</div><b>بدء البيع</b></div>' +
             '<div class="q-card" data-go="new_invoice"><div class="q-ico">🧾</div><b>إنشاء فاتورة</b></div>' +
             '<div class="q-card" data-go="vouchers"><div class="q-ico">📦</div><b>الأذون المخزنية</b></div>' +
-            '<div class="q-card" data-go="mfg_orders"><div class="q-ico">🏭</div><b>أوامر التصنيع</b></div>' +
+            '<div class="q-card" data-go="fleet_trips"><div class="q-ico">🚛</div><b>السيارات والحركة</b></div>' +
             '<div class="q-card" data-go="customers"><div class="q-ico">👥</div><b>العملاء</b></div>' +
             '<div class="q-card" data-go="journal"><div class="q-ico">📒</div><b>القيود اليومية</b></div>' +
           '</div>' +
@@ -629,7 +718,7 @@
             '<div class="card"><div style="color:#64748b;font-size:.82rem;">إجمالي المبيعات</div><div style="font-size:1.3rem;font-weight:800;color:var(--primary-dark);">' + totalSales.toFixed(2) + ' ' + cur + '</div></div>' +
             '<div class="card"><div style="color:#64748b;font-size:.82rem;">المحصّل فعلياً</div><div style="font-size:1.3rem;font-weight:800;color:#2563eb;">' + paidSales.toFixed(2) + ' ' + cur + '</div></div>' +
             '<div class="card"><div style="color:#64748b;font-size:.82rem;">ذمم العملاء (الآجل)</div><div style="font-size:1.3rem;font-weight:800;color:#dc2626;">' + unpaidSales.toFixed(2) + ' ' + cur + '</div></div>' +
-            '<div class="card"><div style="color:#64748b;font-size:.82rem;">عدد القيود المحاسبية</div><div style="font-size:1.3rem;font-weight:800;">' + d.journal.length + ' قيد</div></div>' +
+            '<div class="card"><div style="color:#64748b;font-size:.82rem;">القيود المحاسبية</div><div style="font-size:1.3rem;font-weight:800;">' + d.journal.length + ' قيد</div></div>' +
           '</div>' +
           '<div class="card" style="display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:center;">' +
             '<div><h4 style="margin:0 0 10px;">🕒 أحدث الفواتير</h4>' +
@@ -657,42 +746,6 @@
         });
       },
 
-      renderGeneralSettings: function (container) {
-        var self = this;
-        var s = this.db.settings;
-        container.innerHTML =
-          '<div class="page-header"><h2 class="page-title">⚙️ الإعدادات العامة والربط السحابي</h2></div>' +
-          '<div class="card">' +
-            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">' +
-              '<div class="form-group"><label>اسم الشركة</label><input id="setComp" class="form-control" value="' + (s.companyName || '') + '"></div>' +
-              '<div class="form-group"><label>العملة</label><input id="setCur" class="form-control" value="' + (s.currency || 'ج.م') + '"></div>' +
-              '<div class="form-group"><label>نسبة الضريبة %</label><input id="setTax" type="number" class="form-control" value="' + (s.taxRate || 14) + '"></div>' +
-            '</div>' +
-            '<h4 style="margin:14px 0 10px;border-top:1px solid #f1f5f9;padding-top:12px;">☁️ المزامنة السحابية (Supabase)</h4>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">' +
-              '<div class="form-group"><label>Project URL</label><input id="setSbUrl" class="form-control" value="' + (s.supabaseUrl || '') + '"></div>' +
-              '<div class="form-group"><label>Anon Key</label><input id="setSbKey" class="form-control" value="' + (s.supabaseKey || '') + '"></div>' +
-            '</div>' +
-            '<div style="display:flex;gap:10px;">' +
-              '<button type="button" id="btnSaveSet" class="btn btn-primary">💾 حفظ الإعدادات</button>' +
-              '<button type="button" id="btnExportJson" class="btn btn-light">⬇ تصدير نسخة JSON</button>' +
-            '</div>' +
-          '</div>';
-        document.getElementById('btnSaveSet').onclick = function () {
-          s.companyName = document.getElementById('setComp').value.trim() || s.companyName;
-          s.currency = document.getElementById('setCur').value.trim() || 'ج.م';
-          s.taxRate = Number(document.getElementById('setTax').value || 0);
-          s.supabaseUrl = document.getElementById('setSbUrl').value.trim();
-          s.supabaseKey = document.getElementById('setSbKey').value.trim();
-          document.getElementById('hdrTenantName').textContent = s.companyName;
-          self.saveDB();
-        };
-        document.getElementById('btnExportJson').onclick = function () {
-          var blob = new Blob([JSON.stringify(self.db, null, 2)], { type: 'application/json' });
-          var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'korvexa-backup.json'; a.click();
-        };
-      },
-
       boot: function () {
         var self = this;
         var savedTheme = localStorage.getItem('kv_cloud_theme') || 'emerald';
@@ -703,20 +756,26 @@
         document.getElementById('btnQuickSync').onclick = function () { self.syncCloud(false); };
         document.getElementById('btnDoLogin').onclick = function () {
           var tenant = document.getElementById('loginTenant').value.trim() || 'شركتي';
+          var sector = document.getElementById('loginSector').value;
           var user = document.getElementById('loginUser').value.trim();
           var pass = document.getElementById('loginPass').value.trim();
           if (!user || !pass) return;
-          self.session = { tenant: tenant, user: user };
+          self.session = { tenant: tenant, sector: sector, user: user };
           localStorage.setItem('kv_cloud_session', JSON.stringify(self.session));
-          self.enterApp();
+          self.enterApp(true);
         };
         document.getElementById('btnLogout').onclick = function () { localStorage.removeItem('kv_cloud_session'); location.reload(); };
         var savedSess = localStorage.getItem('kv_cloud_session');
-        if (savedSess) { try { this.session = JSON.parse(savedSess); this.enterApp(); } catch (e) {} }
+        if (savedSess) { try { this.session = JSON.parse(savedSess); this.enterApp(false); } catch (e) {} }
       },
 
-      enterApp: function () {
+      enterApp: function (isNewLogin) {
         this.loadDB();
+        if (isNewLogin) {
+          this.db.loginLogs = this.db.loginLogs || [];
+          this.db.loginLogs.unshift({ user: this.session.user, tenant: this.session.tenant, time: new Date().toLocaleString('ar-EG') });
+          this.saveDB(true);
+        }
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('appShell').style.display = 'flex';
         document.getElementById('hdrTenantName').textContent = this.db.settings.companyName;

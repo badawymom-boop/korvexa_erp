@@ -1,4 +1,4 @@
-/* korvexa-reports-pro.js v11.0 — شجرة التقارير الـ 130 بعرض السايدبار الكامل أسفل التقارير */
+/* korvexa-reports-pro.js v12.0 — شجرة التقارير الـ 130 في السايدبار مع التمرير التلقائي عند الفتح */
 (function () {
   'use strict';
 
@@ -311,18 +311,18 @@
 
     tree = document.createElement('div');
     tree.id = 'kvReports130Accordion';
-    tree.style.cssText = 'display:none;width:100%;flex-basis:100%;box-sizing:border-box;background:#f8fafc;padding:8px 12px;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;';
+    tree.style.cssText = 'display:none;width:100%;box-sizing:border-box;background:#f8fafc;padding:8px 10px;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;';
 
     tree.innerHTML =
       '<div style="margin-bottom:8px;"><input id="sbRep130Filter" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:Cairo,sans-serif;font-size:.8rem;background:#fff;" placeholder="🔍 ابحث في الـ 130 تقرير..."></div>' +
       REPORTS_TREE.map(function (grp) {
         return '<div class="sb-rgrp" style="margin-bottom:4px;width:100%;">' +
-          '<div class="sb-rgrp-hdr" style="width:100%;box-sizing:border-box;padding:7px 10px;font-size:.82rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:7px;background:#fff;border:1px solid #e2e8f0;">' +
+          '<div class="sb-rgrp-hdr" style="width:100%;box-sizing:border-box;padding:8px 10px;font-size:.8rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:7px;background:#fff;border:1px solid #e2e8f0;">' +
             '<span>' + grp.title + '</span><span class="arr" style="font-size:.65rem;color:#64748b;">◀</span>' +
           '</div>' +
           '<div class="sb-rgrp-list" style="display:none;padding:4px 10px 4px 0;width:100%;box-sizing:border-box;">' +
             grp.items.map(function (it) {
-              return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:6px 8px;font-size:.78rem;color:#334155;cursor:pointer;border-radius:6px;margin-bottom:2px;font-weight:600;">' +
+              return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:6px 8px;font-size:.77rem;color:#334155;cursor:pointer;border-radius:6px;margin-bottom:2px;font-weight:600;">' +
                 '<b style="color:#0284c7;">' + it.code + '</b> • ' + it.name +
               '</div>';
             }).join('') +
@@ -399,8 +399,8 @@
 
   function initCleanReportsModule() {
     var app = window.Korvexa;
-    if (!app || app._reportsProV11Done) return;
-    app._reportsProV11Done = true;
+    if (!app || app._reportsProV12Done) return;
+    app._reportsProV12Done = true;
 
     document.addEventListener('click', function (e) {
       var sb = document.querySelector('.sidebar');
@@ -410,7 +410,11 @@
         mountReportsTree();
         var tree = document.getElementById('kvReports130Accordion');
         if (tree) {
-          tree.style.display = (tree.style.display === 'none') ? 'block' : 'none';
+          var willOpen = (tree.style.display === 'none');
+          tree.style.display = willOpen ? 'block' : 'none';
+          if (willOpen) {
+            setTimeout(function () { tree.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+          }
         }
       }
     }, true);

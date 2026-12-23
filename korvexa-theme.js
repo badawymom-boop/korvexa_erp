@@ -1,4 +1,4 @@
-/* korvexa-theme.js v6.0 — الهيكل الموحد النظيف المربوط بشاشات النظام */
+/* korvexa-theme.js v6.1 — إصلاح التنقل الفوري وإخفاء الترحيب عند فتح أي صفحة */
 (function () {
   'use strict';
 
@@ -49,6 +49,16 @@
       body.kv-mini-sb aside, body.kv-mini-sb .sidebar { width: 64px !important; min-width: 64px !important; overflow-x: hidden !important; }
       body.kv-mini-sb .kv-lbl, body.kv-mini-sb .kv-arr, body.kv-mini-sb .kv-sub-wrap { display: none !important; }
 
+      /* إخفاء الأزرار الأصلية بصرياً فقط مع بقائها نشطة برمجياً */
+      .kv-native-hidden {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        overflow: hidden !important;
+      }
+
       #kvAccordionBox { display: flex; flex-direction: column; gap: 3px; padding: 6px 8px; direction: rtl; }
       .kv-m-grp { border-radius: 8px; overflow: hidden; }
       .kv-m-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: transparent !important; border: none !important; border-radius: 8px !important; font-family: 'Cairo', sans-serif !important; font-weight: 700 !important; font-size: 0.88rem !important; cursor: pointer; }
@@ -56,7 +66,7 @@
       .kv-m-btn.is-active { background: var(--kv-c-light) !important; color: var(--kv-c-dark) !important; border-right: 3px solid var(--kv-c-main) !important; }
       .kv-sub-wrap { display: none; flex-direction: column; background: #f8fafc; border-radius: 8px; margin: 2px 4px 6px; padding: 4px; gap: 2px; }
       .kv-sub-wrap.is-open { display: flex; }
-      .kv-sub-btn { width: 100%; text-align: right; padding: 7px 14px !important; background: transparent !important; border: none !important; border-radius: 6px !important; font-size: 0.83rem !important; font-weight: 600 !important; cursor: pointer; }
+      .kv-sub-btn { width: 100%; text-align: right; padding: 7px 14px !important; background: transparent !important; border: none !important; border-radius: 6px !important; font-size: 0.83rem !important; font-weight: 600 !important; cursor: pointer; display: block !important; }
       .kv-sub-btn:hover { background: #ffffff !important; }
 
       .kv-hdr-tools { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: 10px; }
@@ -73,7 +83,15 @@
     document.head.appendChild(css);
   }
 
+  // دالة التنقل الحقيقية: تضغط على الزر الأصلي وتُظهر الصفحة المستهدفة فوراً
   function triggerNativeMenu(keyword) {
+    var home = el('kvHomeView');
+    if (home && keyword !== 'لوحة التحكم') {
+      home.style.display = 'none';
+    } else if (home && keyword === 'لوحة التحكم') {
+      home.style.display = 'block';
+    }
+
     var sb = document.querySelector('aside, .sidebar, [class*="sidebar"]');
     if (!sb) return;
     var items = sb.querySelectorAll('button, a');
@@ -145,7 +163,7 @@
     if (rawBtns.length < 5) return;
 
     var parent = rawBtns[0].parentElement;
-    rawBtns.forEach(function (b) { b.style.display = 'none'; });
+    rawBtns.forEach(function (b) { b.classList.add('kv-native-hidden'); });
 
     var box = document.createElement('div');
     box.id = 'kvAccordionBox';
@@ -264,13 +282,20 @@
 
     var host = targetH.closest('section') || targetH.parentElement;
     while (host && host.offsetWidth < 650 && host.parentElement) host = host.parentElement;
-    if (!host || host.offsetParent === null) return;
+    if (!host) return;
+
+    // إذا فتح المستخدم أي صفحة أخرى غير لوحة التحكم، نخفي شاشة الترحيب فوراً
+    var activePage = document.querySelector('.page.active, section.active');
+    if (activePage && activePage !== host) {
+      if (el('kvHomeView')) el('kvHomeView').style.display = 'none';
+      return;
+    }
+
+    if (el('kvHomeView')) return;
 
     Array.prototype.slice.call(host.children).forEach(function (ch) {
       if (ch.id !== 'kvHomeView') ch.style.display = 'none';
     });
-
-    if (el('kvHomeView')) return;
 
     var view = document.createElement('div');
     view.id = 'kvHomeView';

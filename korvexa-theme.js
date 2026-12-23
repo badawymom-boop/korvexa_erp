@@ -1,4 +1,4 @@
-/* korvexa-theme.js v6.1 — إصلاح التنقل الفوري وإخفاء الترحيب عند فتح أي صفحة */
+/* korvexa-theme.js v7.0 — إصلاح ظهور جميع الصفحات وعدم إخفاء المحتوى + ربط كامل بالسايدبار */
 (function () {
   'use strict';
 
@@ -31,9 +31,9 @@
       lnk.href = 'https://googleapis.com';
       document.head.appendChild(lnk);
     }
-    if (el('kv-unified-css')) return;
+    if (el('kv-v7-css')) return;
     var css = document.createElement('style');
-    css.id = 'kv-unified-css';
+    css.id = 'kv-v7-css';
     css.textContent = `
       :root {
         --kv-c-main: #10b981;
@@ -49,7 +49,6 @@
       body.kv-mini-sb aside, body.kv-mini-sb .sidebar { width: 64px !important; min-width: 64px !important; overflow-x: hidden !important; }
       body.kv-mini-sb .kv-lbl, body.kv-mini-sb .kv-arr, body.kv-mini-sb .kv-sub-wrap { display: none !important; }
 
-      /* إخفاء الأزرار الأصلية بصرياً فقط مع بقائها نشطة برمجياً */
       .kv-native-hidden {
         position: absolute !important;
         width: 1px !important;
@@ -72,83 +71,79 @@
       .kv-hdr-tools { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: 10px; }
       .kv-hdr-btn { background: #ffffff !important; color: #1e293b !important; border: 1px solid rgba(0,0,0,0.12) !important; border-radius: 8px !important; padding: 5px 11px !important; font-size: 0.82rem !important; font-weight: 700 !important; cursor: pointer; }
 
-      #kvHomeView { width: 100%; direction: rtl; margin: 6px 0 24px; }
-      .kv-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 18px; }
-      .kv-card-link { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 10px; text-align: center; cursor: pointer; transition: 0.15s; }
+      #kvHomeBanner { width: 100%; direction: rtl; margin: 0 0 20px; }
+      .kv-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
+      .kv-card-link { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 8px; text-align: center; cursor: pointer; transition: 0.15s; }
       .kv-card-link:hover { transform: translateY(-2px); border-color: var(--kv-c-main); }
-      .kv-card-ico { width: 42px; height: 42px; margin: 0 auto 8px; border-radius: 10px; background: var(--kv-c-light); color: var(--kv-c-dark); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; }
-      .kv-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; }
+      .kv-card-ico { width: 40px; height: 40px; margin: 0 auto 6px; border-radius: 10px; background: var(--kv-c-light); color: var(--kv-c-dark); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
       @media (max-width: 900px) { .kv-grid-6 { grid-template-columns: repeat(3, 1fr); } }
     `;
     document.head.appendChild(css);
   }
 
-  // دالة التنقل الحقيقية: تضغط على الزر الأصلي وتُظهر الصفحة المستهدفة فوراً
-  function triggerNativeMenu(keyword) {
-    var home = el('kvHomeView');
-    if (home && keyword !== 'لوحة التحكم') {
-      home.style.display = 'none';
-    } else if (home && keyword === 'لوحة التحكم') {
-      home.style.display = 'block';
-    }
-
+  // التنقل الحقيقي إلى أي صفحة في app.html
+  function navigateToPage(keyword, routeId) {
     var sb = document.querySelector('aside, .sidebar, [class*="sidebar"]');
-    if (!sb) return;
-    var items = sb.querySelectorAll('button, a');
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].closest('#kvAccordionBox')) continue;
-      if ((items[i].textContent || '').indexOf(keyword) !== -1) {
-        items[i].click();
-        break;
+    if (sb) {
+      var items = sb.querySelectorAll('button, a, [data-page], [onclick]');
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].closest('#kvAccordionBox')) continue;
+        var txt = (items[i].textContent || '').trim();
+        if (txt.indexOf(keyword) !== -1) {
+          items[i].click();
+          return;
+        }
       }
     }
+    if (typeof go === 'function' && routeId) go(routeId);
+    else if (routeId) location.hash = '#' + routeId;
   }
 
   var GROUPS = [
-    { title: 'لوحة التحكم', icon: '🏠', key: 'لوحة التحكم' },
+    { title: 'لوحة التحكم', icon: '🏠', key: 'لوحة التحكم', route: 'dashboard' },
     { title: 'المبيعات', icon: '🧾', subs: [
-      { name: 'نقطة البيع', key: 'نقطة البيع' },
-      { name: 'سجل الفواتير', key: 'الفواتير' },
-      { name: 'عروض الأسعار', key: 'عروض الأسعار' },
-      { name: 'المرتجعات', key: 'المرتجعات' }
+      { name: 'نقطة البيع (كاشير)', key: 'نقطة البيع', route: 'pos' },
+      { name: 'سجل الفواتير', key: 'الفواتير', route: 'invoices' },
+      { name: 'عروض الأسعار', key: 'عروض الأسعار', route: 'quotes' },
+      { name: 'المرتجعات', key: 'المرتجعات', route: 'returns' }
     ]},
     { title: 'المخزون والتصنيع', icon: '📦', subs: [
-      { name: 'المنتجات والمخزون', key: 'المنتجات' },
-      { name: 'المخازن واللوطات', key: 'المخازن' },
-      { name: 'الأذون المخزنية', key: 'الأذون المخزنية' },
-      { name: 'التصنيع والإنتاج', key: 'التصنيع والإنتاج' }
+      { name: 'المنتجات والمخزون', key: 'المنتجات', route: 'products' },
+      { name: 'المخازن واللوطات', key: 'المخازن', route: 'warehouses' },
+      { name: 'الأذون المخزنية', key: 'الأذون المخزنية', route: 'vouchers' },
+      { name: 'التصنيع والإنتاج', key: 'التصنيع والإنتاج', route: 'manufacturing' }
     ]},
     { title: 'المشتريات والموردين', icon: '🚚', subs: [
-      { name: 'فواتير الشراء', key: 'المشتريات' },
-      { name: 'أوامر الشراء', key: 'أوامر الشراء' },
-      { name: 'مرتجع مشتريات', key: 'مرتجع مشتريات' },
-      { name: 'ذمم الموردين', key: 'ذمم الموردين' }
+      { name: 'فواتير الشراء', key: 'المشتريات', route: 'purchases' },
+      { name: 'أوامر الشراء', key: 'أوامر الشراء', route: 'po' },
+      { name: 'مرتجع مشتريات', key: 'مرتجع مشتريات', route: 'purchaseReturns' },
+      { name: 'ذمم الموردين', key: 'ذمم الموردين', route: 'suppliers' }
     ]},
     { title: 'العملاء والأقساط', icon: '👥', subs: [
-      { name: 'إدارة العملاء', key: 'العملاء' },
-      { name: 'ذمم العملاء', key: 'ذمم العملاء' },
+      { name: 'إدارة العملاء', key: 'العملاء', route: 'customers' },
+      { name: 'ذمم العملاء', key: 'ذمم العملاء', route: 'receivables' },
       { name: 'إدارة الأقساط', fn: openInstallmentsDialog }
     ]},
     { title: 'المالية والشيكات', icon: '🏦', subs: [
-      { name: 'الخزائن والمالية', key: 'الخزائن والمالية' },
-      { name: 'المصروفات', key: 'المصروفات' },
-      { name: 'الشيكات والمقاصة', key: 'الشيكات' }
+      { name: 'الخزائن والمالية', key: 'الخزائن والمالية', route: 'treasury' },
+      { name: 'المصروفات', key: 'المصروفات', route: 'expenses' },
+      { name: 'الشيكات والمقاصة', key: 'الشيكات', route: 'checks' }
     ]},
     { title: 'الحسابات العامة', icon: '📒', subs: [
-      { name: 'القيود وميزان المراجعة', key: 'الحسابات العامة' },
+      { name: 'القيود وميزان المراجعة', key: 'الحسابات العامة', route: 'journal' },
       { name: 'مراكز التكلفة', fn: openCostCentersDialog }
     ]},
     { title: 'الموظفون والأسطول', icon: '👔', subs: [
-      { name: 'الموظفون والرواتب', key: 'الموظفون والرواتب' },
-      { name: 'السيارات والنقل', key: 'السيارات والنقل' }
+      { name: 'الموظفون والرواتب', key: 'الموظفون والرواتب', route: 'hr' },
+      { name: 'السيارات والنقل', key: 'السيارات والنقل', route: 'fleet' }
     ]},
     { title: 'التقارير والرقابة', icon: '📊', subs: [
-      { name: 'مركز التقارير', key: 'مركز التقارير' },
-      { name: 'مركز الاعتماد', key: 'مركز الاعتماد' },
-      { name: 'سجل التدقيق', key: 'سجل التدقيق' }
+      { name: 'مركز التقارير', key: 'مركز التقارير', route: 'reports' },
+      { name: 'مركز الاعتماد', key: 'مركز الاعتماد', route: 'approvals' },
+      { name: 'سجل التدقيق', key: 'سجل التدقيق', route: 'audit' }
     ]},
     { title: 'الإعدادات', icon: '⚙️', subs: [
-      { name: 'إعدادات النظام والفروع', key: 'الإعدادات' }
+      { name: 'إعدادات النظام والفروع', key: 'الإعدادات', route: 'settings' }
     ]}
   ];
 
@@ -182,7 +177,7 @@
         btn.onclick = function () {
           box.querySelectorAll('.kv-m-btn').forEach(function (x) { x.classList.remove('is-active'); });
           btn.classList.add('is-active');
-          triggerNativeMenu(g.key);
+          navigateToPage(g.key, g.route);
         };
       } else if (g.subs) {
         var subWrap = document.createElement('div');
@@ -196,7 +191,7 @@
             box.querySelectorAll('.kv-m-btn').forEach(function (x) { x.classList.remove('is-active'); });
             btn.classList.add('is-active');
             if (s.fn) s.fn();
-            else triggerNativeMenu(s.key);
+            else navigateToPage(s.key, s.route);
           };
           subWrap.appendChild(sbBtn);
         });
@@ -272,57 +267,48 @@
     };
   }
 
-  function setupHomeView() {
+  // إضافة شريط البطاقات السريعة فوق لوحة التحكم فقط دون إخفاء أي صفحة من صفحات النظام
+  function setupDashboardQuickCards() {
     var hList = document.querySelectorAll('h1, h2');
-    var targetH = null;
+    var dashH = null;
     for (var i = 0; i < hList.length; i++) {
-      if ((hList[i].textContent || '').trim() === 'لوحة التحكم') { targetH = hList[i]; break; }
+      if ((hList[i].textContent || '').trim() === 'لوحة التحكم' && hList[i].offsetParent !== null) {
+        dashH = hList[i];
+        break;
+      }
     }
-    if (!targetH) return;
 
-    var host = targetH.closest('section') || targetH.parentElement;
-    while (host && host.offsetWidth < 650 && host.parentElement) host = host.parentElement;
-    if (!host) return;
-
-    // إذا فتح المستخدم أي صفحة أخرى غير لوحة التحكم، نخفي شاشة الترحيب فوراً
-    var activePage = document.querySelector('.page.active, section.active');
-    if (activePage && activePage !== host) {
-      if (el('kvHomeView')) el('kvHomeView').style.display = 'none';
+    var existing = el('kvHomeBanner');
+    if (!dashH) {
+      if (existing) existing.style.display = 'none';
       return;
     }
 
-    if (el('kvHomeView')) return;
+    if (existing) {
+      existing.style.display = 'block';
+      return;
+    }
 
-    Array.prototype.slice.call(host.children).forEach(function (ch) {
-      if (ch.id !== 'kvHomeView') ch.style.display = 'none';
-    });
-
-    var view = document.createElement('div');
-    view.id = 'kvHomeView';
-    view.innerHTML =
-      '<div style="text-align:center;margin-bottom:18px;">' +
-        '<div style="font-size:.82rem;color:#64748b;">' + new Date().toISOString().slice(0, 10) + '</div>' +
-        '<h2 style="margin:4px 0 0;font-size:1.45rem;font-weight:800;">مرحباً بعودتك في Korvexa ERP</h2>' +
-      '</div>' +
+    var banner = document.createElement('div');
+    banner.id = 'kvHomeBanner';
+    banner.innerHTML =
       '<div class="kv-grid-6">' +
-        '<div class="kv-card-link" data-k="نقطة البيع"><div class="kv-card-ico">🛒</div><b>نقطة البيع</b></div>' +
-        '<div class="kv-card-link" data-k="الفواتير"><div class="kv-card-ico">🧾</div><b>الفواتير</b></div>' +
-        '<div class="kv-card-link" data-k="الأذون المخزنية"><div class="kv-card-ico">📦</div><b>الأذون المخزنية</b></div>' +
-        '<div class="kv-card-link" data-k="التصنيع والإنتاج"><div class="kv-card-ico">🏭</div><b>التصنيع</b></div>' +
-        '<div class="kv-card-link" data-k="العملاء"><div class="kv-card-ico">👥</div><b>العملاء</b></div>' +
-        '<div class="kv-card-link" data-k="الحسابات العامة"><div class="kv-card-ico">📒</div><b>القيود اليومية</b></div>' +
-      '</div>' +
-      '<div class="kv-panel" style="display:flex;justify-content:space-between;align-items:center;">' +
-        '<div><b>📊 مركز التقارير والتحليلات المالية</b><div style="font-size:.84rem;color:#64748b;">متابعة المبيعات والأرباح والضرائب وحركة المخزون</div></div>' +
-        '<button type="button" id="kvOpenRepBtn" style="background:var(--kv-c-main);color:#fff;border:none;padding:9px 18px;border-radius:8px;font-weight:bold;cursor:pointer;">فتح التقارير</button>' +
+        '<div class="kv-card-link" data-k="نقطة البيع" data-r="pos"><div class="kv-card-ico">🛒</div><b>نقطة البيع</b></div>' +
+        '<div class="kv-card-link" data-k="الفواتير" data-r="invoices"><div class="kv-card-ico">🧾</div><b>الفواتير</b></div>' +
+        '<div class="kv-card-link" data-k="الأذون المخزنية" data-r="vouchers"><div class="kv-card-ico">📦</div><b>الأذون المخزنية</b></div>' +
+        '<div class="kv-card-link" data-k="التصنيع والإنتاج" data-r="manufacturing"><div class="kv-card-ico">🏭</div><b>التصنيع</b></div>' +
+        '<div class="kv-card-link" data-k="العملاء" data-r="customers"><div class="kv-card-ico">👥</div><b>العملاء</b></div>' +
+        '<div class="kv-card-link" data-k="الحسابات العامة" data-r="journal"><div class="kv-card-ico">📒</div><b>القيود اليومية</b></div>' +
       '</div>';
 
-    host.appendChild(view);
+    var headerRow = dashH.parentElement;
+    if (headerRow && headerRow.parentElement) {
+      headerRow.parentElement.insertBefore(banner, headerRow.nextSibling);
+    }
 
-    view.querySelectorAll('.kv-card-link').forEach(function (c) {
-      c.onclick = function () { triggerNativeMenu(c.getAttribute('data-k')); };
+    banner.querySelectorAll('.kv-card-link').forEach(function (c) {
+      c.onclick = function () { navigateToPage(c.getAttribute('data-k'), c.getAttribute('data-r')); };
     });
-    el('kvOpenRepBtn').onclick = function () { triggerNativeMenu('مركز التقارير'); };
   }
 
   function setupTopBar() {
@@ -367,7 +353,7 @@
     loadStyles();
     setupTopBar();
     setupSidebar();
-    setupHomeView();
+    setupDashboardQuickCards();
   }
 
   setInterval(initAll, 500);

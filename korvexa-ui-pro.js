@@ -444,4 +444,377 @@
   }
 
   applyAllUIPro();
+    // ترقية دورة الشيكات الاحترافية (فلترة متقدمة + صورة الشيك + دورة حياة كاملة: إيداع / تحصيل / تظهير لمورد / رفض)
+  function upgradeChecksModule() {
+    var app = window.Korvexa;
+    if (!app || app._checksProPatched) return;
+    app._checksProPatched = true;
+
+    function postCheckJr(date, ref, memo, lines) {
+      var d = app.db;
+      var no = (d.settings.jrPrefix || 'JR-') + String(d.settings.jrNext || (d.journal.length + 1));
+      d.settings.jrNext = (d.settings.jrNext || d.journal.length + 1) + 1;
+      d.journal.unshift({ id: 'jr_' + Date.now().toString(36), no: no, date: date, ref: ref, memo: memo, lines: lines });
+    }
+
+    function renderProChecks(container, appRef, dir) {
+      var d = appRef.db;
+      var isIn = (dir === 'in');
+      var partyOpts = isIn
+        ? '<option value="">-- اختر العميل --</option>' + d.customers.map(function (c) { return '<option value="' + c.name + '">' + c.name + '</option>'; }).join('')
+        : '<option value="">-- اختر المورد --</option>' + d.suppliers.map(function (s) { return '<option value="' + s.name + '">' + s.name + '</option>'; }).join('');
+
+      container.innerHTML =
+        '<div class="page-header">' +
+          '<h2 class="page-title">📑 ' + (isIn ? 'الشيكات المستلمة (أوراق القبض)' : 'الشيكات المدفوعة (أوراق الدفع)') + '</h2>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" id="btnToggleNewCheck" class="btn btn-primary">+ ' + (isIn ? 'استلام شيك جديد' : 'إصدار شيك جديد') + '</button>' +
+            '<button type="button" class="btn btn-info" onclick="Korvexa.navigate(\'checks_clearing\')">⚖️ تقرير المقاصة</button>' +
+            '<button type="button" id="btnPrintChecksList" class="btn btn-light">🖨️ طباعة</button>' +
+          '</div>' +
+        '</div>' +
+
+        /* نموذج استلام / إصدار شيك احترافي (مطابق للصورة الثانية + صورة الشيك) */
+        '<div id="newCheckFormCard" class="card" style="display:none;border:2px solid var(--primary);">' +
+          '<h4 style="margin:0 0 14px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">' + (isIn ? 'معلومات الشيك المستلم' : 'معلومات الشيك الصادر') + '</h4>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+            '<div class="form-group" style="margin:0;"><label>القيمة *</label><input id="pcAmt" type="number" class="form-control" placeholder="0.00" step="0.01"></div>' +
+            '<div class="form-group" style="margin:0;"><label>الوصف / البيان</label><input id="pcMemo" class="form-control" placeholder="دفعة تحت الحساب / سداد فاتورة..."></div>' +
+            '<div class="form-group" style="margin:0;"><label>تاريخ الإصدار *</label><input id="pcIssue" type="date" class="form-control" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+            '<div class="form-group" style="margin:0;"><label>تاريخ الاستحقاق *</label><input id="pcDue" type="date" class="form-control"></div>' +
+            '<div class="form-group" style="margin:0;"><label>رقم الشيك *</label><input id="pcNo" class="form-control" placeholder="أدخل رقم الشيك"></div>' +
+            '<div class="form-group" style="margin:0;"><label>' + (isIn ? 'استُلم من حساب (العميل) *' : 'صادر إلى حساب (المورد) *') + '</label><select id="pcParty" class="form-control">' + partyOpts + '</select></div>' +
+            '<div class="form-group" style="margin:0;"><label>الاسم على الشيك (الساحب / المستفيد) *</label><input id="pcDrawer" class="form-control" placeholder="الاسم المكتوب على الشيك"></div>' +
+            '<div class="form-group" style="margin:0;"><label>حساب التحصيل / البنك *</label><select id="pcBank" class="form-control"><option value="حافظة أوراق القبض / البنك">1102 — البنك والحسابات الجارية</option><option value="البنك الأهلي المصري">البنك الأهلي المصري</option><option value="بنك مصر">بنك مصر</option><option value="البنك التجاري الدولي CIB">البنك التجاري الدولي CIB</option></select></div>' +
+          '</div>' +
+          '<div style="margin-top:12px;padding:12px;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
+            '<div><b>📎 صورة الشيك (مرفق):</b> <input type="file" id="pcImgFile" accept="image/*" style="margin-right:8px;"></div>' +
+            '<label style="font-weight:700;font-size:.84rem;"><input type="checkbox" id="pcEndorsed"> شيك مُظهّر (محوّل)</label>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;margin-top:14px;">' +
+            '<button type="button" id="pcSaveBtn" class="btn btn-primary">✔ ' + (isIn ? 'اعتماد واستلام الشيك' : 'اعتماد وإصدار الشيك') + '</button>' +
+            '<button type="button" class="btn btn-light" onclick="document.getElementById(\'newCheckFormCard\').style.display=\'none\'">✖ إلغاء</button>' +
+          '</div>' +
+        '</div>' +
+
+        /* شريط البحث والفلترة المتقدمة (مطابق للصورة الأولى) */
+        '<div class="card">' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr auto;gap:8px;align-items:end;">' +
+            '<div><label style="font-size:.76rem;font-weight:700;">رقم الشيك / الاسم</label><input id="fCkQuery" class="form-control" placeholder="رقم الشيك أو العميل"></div>' +
+            '<div><label style="font-size:.76rem;font-weight:700;">الحالة</label><select id="fCkStatus" class="form-control"><option value="ALL">كل الحالات</option><option value="مستلم">مستلم / تحت التحصيل</option><option value="إيداع">إيداع بالبنك</option><option value="محصّل">محصّل / مسدد</option><option value="مظهّر">مظهّر لمورد</option><option value="مرفوض">مرفوض / مرتد</option></select></div>' +
+            '<div><label style="font-size:.76rem;font-weight:700;">الاستحقاق من</label><input id="fCkDueFrom" type="date" class="form-control"></div>' +
+            '<div><label style="font-size:.76rem;font-weight:700;">الاستحقاق إلى</label><input id="fCkDueTo" type="date" class="form-control"></div>' +
+            '<div><label style="font-size:.76rem;font-weight:700;">البنك</label><input id="fCkBank" class="form-control" placeholder="اسم البنك"></div>' +
+            '<button type="button" id="fCkReset" class="btn btn-light">إعادة تعيين</button>' +
+          '</div>' +
+        '</div>' +
+
+        /* جدول الشيكات مع أزرار الدورة المحاسبية الكاملة */
+        '<div class="card" id="proChecksListWrap"></div>';
+
+      var uploadedImgData = '';
+      document.getElementById('pcImgFile').onchange = function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) { uploadedImgData = ev.target.result; };
+        reader.readAsDataURL(file);
+      };
+
+      document.getElementById('pcParty').onchange = function () {
+        if (!document.getElementById('pcDrawer').value) document.getElementById('pcDrawer').value = this.value;
+      };
+
+      document.getElementById('btnToggleNewCheck').onclick = function () {
+        var card = document.getElementById('newCheckFormCard');
+        card.style.display = card.style.display === 'none' ? 'block' : 'none';
+      };
+
+      document.getElementById('pcSaveBtn').onclick = function () {
+        var amt = Number(document.getElementById('pcAmt').value || 0);
+        var no = document.getElementById('pcNo').value.trim();
+        var due = document.getElementById('pcDue').value;
+        var issue = document.getElementById('pcIssue').value;
+        var party = document.getElementById('pcParty').value || document.getElementById('pcDrawer').value.trim() || 'غير محدد';
+        var drawer = document.getElementById('pcDrawer').value.trim() || party;
+        var bank = document.getElementById('pcBank').value;
+
+        if (amt <= 0 || !no || !due) { alert('يرجى إدخال قيمة الشيك ورقمه وتاريخ الاستحقاق'); return; }
+
+        d.checks.unshift({
+          id: 'chk_' + Date.now().toString(36),
+          dir: dir,
+          no: no,
+          party: party,
+          drawer: drawer,
+          bank: bank,
+          amount: amt,
+          issueDate: issue,
+          due: due,
+          memo: document.getElementById('pcMemo').value.trim(),
+          status: isIn ? 'مستلم' : 'تحت الصرف',
+          image: uploadedImgData
+        });
+
+        appRef.saveDB();
+        renderProChecks(container, appRef, dir);
+      };
+
+      function drawChecksTable() {
+        var q = (document.getElementById('fCkQuery').value || '').toLowerCase();
+        var st = document.getElementById('fCkStatus').value;
+        var df = document.getElementById('fCkDueFrom').value;
+        var dt = document.getElementById('fCkDueTo').value;
+        var bk = (document.getElementById('fCkBank').value || '').toLowerCase();
+
+        var rows = d.checks.filter(function (c) {
+          if (c.dir !== dir) return false;
+          if (st !== 'ALL' && c.status.indexOf(st) === -1) return false;
+          if (df && c.due < df) return false;
+          if (dt && c.due > dt) return false;
+          if (bk && (c.bank || '').toLowerCase().indexOf(bk) === -1) return false;
+          if (q && (c.no + ' ' + c.party + ' ' + (c.drawer || '')).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        document.getElementById('proChecksListWrap').innerHTML =
+          '<table class="kv-table"><thead><tr><th>رقم الشيك</th><th>العميل / المورد</th><th>الاسم على الشيك</th><th>تاريخ الإصدار</th><th>تاريخ الاستحقاق</th><th>القيمة</th><th>الحالة</th><th>المرفق</th><th>إجراءات الدورة</th></tr></thead><tbody>' +
+          (rows.length ? rows.map(function (c) {
+            var realIdx = d.checks.indexOf(c);
+            var stColor = (c.status === 'محصّل' || c.status === 'مسدد') ? 'badge-green'
+              : (c.status.indexOf('مرفوض') !== -1 ? 'badge-red' : 'badge-amber');
+            return '<tr>' +
+              '<td><b>#' + c.no + '</b></td>' +
+              '<td>' + c.party + '</td>' +
+              '<td>' + (c.drawer || c.party) + '</td>' +
+              '<td>' + (c.issueDate || '-') + '</td>' +
+              '<td><b>' + c.due + '</b></td>' +
+              '<td><b>' + Number(c.amount).toFixed(2) + '</b></td>' +
+              '<td><span class="badge ' + stColor + '">' + c.status + '</span></td>' +
+              '<td>' + (c.image ? '<button type="button" class="btn btn-light" style="padding:2px 8px;font-size:.74rem;" data-viewimg="' + realIdx + '">🖼️ عرض</button>' : '-') + '</td>' +
+              '<td style="display:flex;gap:4px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-primary" style="padding:3px 8px;font-size:.74rem;" data-ckact="collect|' + realIdx + '">' + (isIn ? 'تحصيل' : 'صرف') + '</button>' +
+                (isIn ? '<button type="button" class="btn btn-info" style="padding:3px 8px;font-size:.74rem;" data-ckact="deposit|' + realIdx + '">إيداع</button>' : '') +
+                (isIn ? '<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:.74rem;" data-ckact="endorse|' + realIdx + '">تظهير</button>' : '') +
+                '<button type="button" class="btn btn-danger" style="padding:3px 8px;font-size:.74rem;" data-ckact="reject|' + realIdx + '">رفض</button>' +
+              '</td>' +
+            '</tr>';
+          }).join('') : '<tr><td colspan="9" style="text-align:center;padding:24px;color:#64748b;">لا توجد شيكات مطابقة للبحث.</td></tr>') +
+          '</tbody></table>';
+
+        document.querySelectorAll('[data-viewimg]').forEach(function (b) {
+          b.onclick = function () {
+            var c = d.checks[Number(b.getAttribute('data-viewimg'))];
+            var w = window.open('', '_blank', 'width=600,height=500');
+            w.document.write('<img src="' + c.image + '" style="max-width:100%;">');
+          };
+        });
+
+        document.querySelectorAll('[data-ckact]').forEach(function (b) {
+          b.onclick = function () {
+            var parts = b.getAttribute('data-ckact').split('|');
+            var act = parts[0], idx = Number(parts[1]);
+            var c = d.checks[idx];
+            var today = new Date().toISOString().slice(0, 10);
+
+            if (act === 'deposit') {
+              c.status = 'إيداع للتحصيل';
+              appRef.toast('🏦 تم إيداع الشيك بالبنك برسم التحصيل');
+            } else if (act === 'collect') {
+              c.status = isIn ? 'محصّل' : 'مسدد';
+              postCheckJr(today, c.no, (isIn ? 'تحصيل شيك #' : 'صرف شيك #') + c.no, isIn
+                ? [{ code: '1102', debit: c.amount, credit: 0, memo: 'تحصيل شيك بالبنك' }, { code: '1103', debit: 0, credit: c.amount, memo: c.party }]
+                : [{ code: '2101', debit: c.amount, credit: 0, memo: c.party }, { code: '1102', debit: 0, credit: c.amount, memo: 'صرف شيك من البنك' }]);
+              appRef.toast('✅ تم التحصيل وترحيل القيد المحاسبي');
+            } else if (act === 'endorse') {
+              var suppName = prompt('اسم المورد الذي تم تظهير الشيك له:');
+              if (!suppName) return;
+              c.status = 'مظهّر لـ ' + suppName;
+              postCheckJr(today, c.no, 'تظهير شيك #' + c.no + ' للمورد ' + suppName, [
+                { code: '2101', debit: c.amount, credit: 0, memo: 'سداد للمورد ' + suppName },
+                { code: '1103', debit: 0, credit: c.amount, memo: 'تظهير شيك العميل ' + c.party }
+              ]);
+              appRef.toast('🔄 تم تظهير الشيك وترحيل القيد');
+            } else if (act === 'reject') {
+              c.status = 'مرفوض / مرتد';
+              appRef.toast('⚠️ تم تسجيل الشيك كمرفوض / مرتد');
+            }
+            appRef.saveDB();
+            drawChecksTable();
+          };
+        });
+      }
+
+      ['fCkQuery', 'fCkBank'].forEach(function (id) { document.getElementById(id).oninput = drawChecksTable; });
+      ['fCkStatus', 'fCkDueFrom', 'fCkDueTo'].forEach(function (id) { document.getElementById(id).onchange = drawChecksTable; });
+      document.getElementById('fCkReset').onclick = function () {
+        document.getElementById('fCkQuery').value = '';
+        document.getElementById('fCkStatus').value = 'ALL';
+        document.getElementById('fCkDueFrom').value = '';
+        document.getElementById('fCkDueTo').value = '';
+        document.getElementById('fCkBank').value = '';
+        drawChecksTable();
+      };
+      document.getElementById('btnPrintChecksList').onclick = function () {
+        window.KorvexaPrint.printHTML(isIn ? 'سجل الشيكات المستلمة' : 'سجل الشيكات المدفوعة', document.getElementById('proChecksListWrap').innerHTML);
+      };
+
+      drawChecksTable();
+    }
+
+    app.modules.checks_received = function (c, a) { renderProChecks(c, a, 'in'); };
+    app.modules.checks_paid = function (c, a) { renderProChecks(c, a, 'out'); };
+
+    var curRoute = localStorage.getItem('kv_last_route');
+    if (app.db && (curRoute === 'checks_received' || curRoute === 'checks_paid')) {
+      app.navigate(curRoute);
+    }
+  }
+  upgradeChecksModule();
+  // إضافة إدارة دفاتر الشيكات (Cheque Books) + لوحة تحليلات الشيكات والرسوم البيانية تلقائياً
+  function addChequeBooksAndAnalytics() {
+    var app = window.Korvexa;
+    if (!app || app._cbAnalyticsDone) return;
+    app._cbAnalyticsDone = true;
+
+    // 1. إضافة عنصري "إدارة دفاتر الشيكات" و"تحليلات الشيكات" في السايدبار
+    var origBuildSb = app.buildSidebar.bind(app);
+    app.buildSidebar = function () {
+      var chkGrp = (app.navTree || []).find(function (n) { return n.id === 'grp_chk'; });
+      if (chkGrp && chkGrp.children) {
+        if (!chkGrp.children.some(function (c) { return c.id === 'cheque_books'; })) {
+          chkGrp.children.splice(1, 0, { id: 'cheque_books', title: 'إدارة دفاتر الشيكات' });
+        }
+        if (!chkGrp.children.some(function (c) { return c.id === 'checks_analytics'; })) {
+          chkGrp.children.push({ id: 'checks_analytics', title: 'تحليلات الشيكات والرسوم' });
+        }
+      }
+      origBuildSb();
+    };
+
+    // 2. شاشة إدارة دفاتر الشيكات (Cheque Books)
+    app.modules.cheque_books = function (container, appRef) {
+      var d = appRef.db;
+      d.chequeBooks = d.chequeBooks || [];
+
+      container.innerHTML =
+        '<div class="page-header"><h2 class="page-title">📒 إدارة دفاتر الشيكات البنكية</h2></div>' +
+        '<div class="card" style="display:grid;grid-template-columns:1.5fr 1.2fr 1fr 1fr auto;gap:10px;align-items:end;">' +
+          '<div><label style="font-size:.78rem;font-weight:700;">اسم البنك</label><input id="cbBank" class="form-control" placeholder="مثال: البنك الأهلي المصري"></div>' +
+          '<div><label style="font-size:.78rem;font-weight:700;">اسم / رقم الدفتر</label><input id="cbName" class="form-control" placeholder="دفتر حساب جاري 1"></div>' +
+          '<div><label style="font-size:.78rem;font-weight:700;">من شيك رقم</label><input id="cbFrom" type="number" class="form-control" placeholder="1001"></div>' +
+          '<div><label style="font-size:.78rem;font-weight:700;">إلى شيك رقم</label><input id="cbTo" type="number" class="form-control" placeholder="1050"></div>' +
+          '<button type="button" id="cbAddBtn" class="btn btn-primary">+ إضافة دفتر</button>' +
+        '</div>' +
+        '<div class="card"><table class="kv-table"><thead><tr><th>البنك</th><th>اسم الدفتر</th><th>النطاق (من - إلى)</th><th>الشيك التالي الجاهز</th><th>المتبقي</th><th>حذف</th></tr></thead><tbody>' +
+          (d.chequeBooks.length ? d.chequeBooks.map(function (b, i) {
+            var rem = Math.max(0, Number(b.to) - Number(b.next) + 1);
+            return '<tr><td><b>' + b.bank + '</b></td><td>' + b.name + '</td><td>' + b.from + ' ⬅️ ' + b.to + '</td>' +
+              '<td><span class="badge badge-blue">#' + b.next + '</span></td>' +
+              '<td><span class="badge ' + (rem > 5 ? 'badge-green' : 'badge-red') + '">' + rem + ' ورقة</span></td>' +
+              '<td><button type="button" class="btn btn-danger" style="padding:3px 8px;" data-delcb="' + i + '">🗑️</button></td></tr>';
+          }).join('') : '<tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b;">لا توجد دفاتر شيكات مسجلة. أضف أول دفتر ليتم ترقيم الشيكات الصادرة تلقائياً.</td></tr>') +
+        '</tbody></table></div>';
+
+      document.getElementById('cbAddBtn').onclick = function () {
+        var bk = document.getElementById('cbBank').value.trim();
+        var fr = Number(document.getElementById('cbFrom').value || 0);
+        var to = Number(document.getElementById('cbTo').value || 0);
+        if (!bk || fr <= 0 || to < fr) { alert('أدخل اسم البنك ونطاق أرقام صحيح'); return; }
+        d.chequeBooks.push({
+          id: 'cb_' + Date.now().toString(36),
+          bank: bk,
+          name: document.getElementById('cbName').value.trim() || ('دفتر ' + bk),
+          from: fr, to: to, next: fr
+        });
+        appRef.saveDB();
+        appRef.navigate('cheque_books');
+      };
+
+      container.querySelectorAll('[data-delcb]').forEach(function (btn) {
+        btn.onclick = function () {
+          d.chequeBooks.splice(Number(btn.getAttribute('data-delcb')), 1);
+          appRef.saveDB();
+          appRef.navigate('cheque_books');
+        };
+      });
+    };
+
+    // 3. شاشة تحليلات الشيكات والرسوم البيانية (مطابقة للصورة الأولى)
+    app.modules.checks_analytics = function (container, appRef) {
+      var d = appRef.db;
+      var cur = d.settings.currency || 'ج.م';
+      var chks = d.checks || [];
+
+      var inTotal = chks.filter(function (c) { return c.dir === 'in'; }).reduce(function (s, c) { return s + Number(c.amount || 0); }, 0);
+      var inCollected = chks.filter(function (c) { return c.dir === 'in' && c.status === 'محصّل'; }).reduce(function (s, c) { return s + Number(c.amount || 0); }, 0);
+      var inPending = Math.max(0, inTotal - inCollected);
+      var outTotal = chks.filter(function (c) { return c.dir === 'out'; }).reduce(function (s, c) { return s + Number(c.amount || 0); }, 0);
+
+      container.innerHTML =
+        '<div class="page-header"><h2 class="page-title">📊 لوحة تحليلات الشيكات وأوراق القبض والدفع</h2><button class="btn btn-light" onclick="window.print()">🖨️ طباعة</button></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;">' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">إجمالي الشيكات المستلمة</div><div style="font-size:1.35rem;font-weight:900;color:#2563eb;">' + inTotal.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' ' + cur + '</div></div>' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">المحصّل فعلياً بالبنك</div><div style="font-size:1.35rem;font-weight:900;color:#059669;">' + inCollected.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' ' + cur + '</div></div>' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">تحت التحصيل / الإيداع</div><div style="font-size:1.35rem;font-weight:900;color:#f59e0b;">' + inPending.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' ' + cur + '</div></div>' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">إجمالي الشيكات المدفوعة</div><div style="font-size:1.35rem;font-weight:900;color:#dc2626;">' + outTotal.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' ' + cur + '</div></div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">' +
+          '<div class="card">' +
+            '<h4 style="margin:0 0 12px;">📈 مقارنة الشيكات المستلمة والمدفوعة</h4>' +
+            '<div style="display:flex;align-items:flex-end;justify-content:space-around;height:180px;background:#f8fafc;border-radius:10px;padding:16px;border:1px solid #e2e8f0;">' +
+              '<div style="text-align:center;"><div style="width:48px;height:' + Math.min(130, Math.max(18, (inTotal / ((inTotal + outTotal) || 1)) * 130)) + 'px;background:#2563eb;border-radius:6px 6px 0 0;margin:0 auto;"></div><small style="font-weight:700;">مستلم</small></div>' +
+              '<div style="text-align:center;"><div style="width:48px;height:' + Math.min(130, Math.max(18, (inCollected / ((inTotal + outTotal) || 1)) * 130)) + 'px;background:#10b981;border-radius:6px 6px 0 0;margin:0 auto;"></div><small style="font-weight:700;">محصّل</small></div>' +
+              '<div style="text-align:center;"><div style="width:48px;height:' + Math.min(130, Math.max(18, (inPending / ((inTotal + outTotal) || 1)) * 130)) + 'px;background:#f59e0b;border-radius:6px 6px 0 0;margin:0 auto;"></div><small style="font-weight:700;">تحت التحصيل</small></div>' +
+              '<div style="text-align:center;"><div style="width:48px;height:' + Math.min(130, Math.max(18, (outTotal / ((inTotal + outTotal) || 1)) * 130)) + 'px;background:#ef4444;border-radius:6px 6px 0 0;margin:0 auto;"></div><small style="font-weight:700;">مدفوع</small></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<h4 style="margin:0 0 12px;">🔔 الشيكات المستحقة قريباً (خلال 5 أيام)</h4>' +
+            '<table class="kv-table"><thead><tr><th>رقم الشيك</th><th>الطرف</th><th>الاستحقاق</th><th>القيمة</th></tr></thead><tbody>' +
+              chks.slice(0, 5).map(function (c) {
+                return '<tr><td><b>#' + c.no + '</b></td><td>' + c.party + '</td><td>' + c.due + '</td><td><b>' + Number(c.amount).toFixed(2) + '</b></td></tr>';
+              }).join('') +
+            '</tbody></table>' +
+          '</div>' +
+        '</div>';
+    };
+
+    // 4. ربط دفتر الشيكات تلقائياً عند إصدار شيك مدفوع جديد
+    var prevPaidFn = app.modules.checks_paid;
+    app.modules.checks_paid = function (container, appRef) {
+      if (typeof prevPaidFn === 'function') prevPaidFn(container, appRef);
+      var d = appRef.db;
+      var books = d.chequeBooks || [];
+      var bankSel = document.getElementById('pcBank');
+      var noInp = document.getElementById('pcNo');
+      if (bankSel && books.length) {
+        bankSel.innerHTML = books.map(function (b, idx) {
+          return '<option value="' + b.bank + ' (' + b.name + ')" data-cbidx="' + idx + '">' + b.bank + ' — ' + b.name + ' (التالي #' + b.next + ')</option>';
+        }).join('');
+        function syncNextChequeNo() {
+          var opt = bankSel.options[bankSel.selectedIndex];
+          var b = books[Number(opt.getAttribute('data-cbidx'))];
+          if (b && noInp) noInp.value = b.next;
+        }
+        bankSel.addEventListener('change', syncNextChequeNo);
+        syncNextChequeNo();
+
+        var saveBtn = document.getElementById('pcSaveBtn');
+        if (saveBtn) {
+          var oldSave = saveBtn.onclick;
+          saveBtn.onclick = function () {
+            var opt = bankSel.options[bankSel.selectedIndex];
+            var b = books[Number(opt.getAttribute('data-cbidx'))];
+            if (oldSave) oldSave();
+            if (b) { b.next = Number(b.next) + 1; appRef.saveDB(true); }
+          };
+        }
+      }
+    };
+
+    if (app.db) app.buildSidebar();
+  }
+  addChequeBooksAndAnalytics();
+
 })();

@@ -1,4 +1,4 @@
-/* korvexa-brand-copy.js v3.0 — الشعار والجمل المعتمدة في شاشة الدخول ولوحة التحكم */
+/* korvexa-brand-copy.js v4.0 — الهوية البصرية والشعار ونصوص تجربة المستخدم (UI Microcopy) */
 (function () {
   'use strict';
 
@@ -9,12 +9,13 @@
   ];
 
   function applyBrandIdentityAndCopy() {
+    // 1. توحيد أيقونة التبويب (Favicon)
     var fav = document.querySelector('link[rel="icon"]') || document.createElement('link');
     fav.rel = 'icon';
     fav.href = 'logo-icon.png';
     document.head.appendChild(fav);
 
-    // 1. تحديث شاشة تسجيل الدخول بالجمل الثلاث المعتمدة وإخفاء النصوص القديمة
+    // 2. تحديث شاشة تسجيل الدخول بالشعار الكامل والجمل الثلاث المعتمدة
     var loginScreen = document.getElementById('loginScreen');
     if (loginScreen && !document.getElementById('kvBrandFullLogo')) {
       var card = loginScreen.firstElementChild;
@@ -27,9 +28,9 @@
         logoWrap.id = 'kvBrandFullLogo';
         logoWrap.style.cssText = 'text-align:center;margin-bottom:14px;';
         logoWrap.innerHTML =
-          '<img src="logo-full.png" alt="Korvexa Cloud ERP" style="max-width:220px;height:auto;margin:0 auto 6px;display:block;border-radius:12px;">' +
-          '<h2 style="margin:0 0 4px;color:#0a1931;font-size:1.3rem;font-weight:900;">Korvexa Cloud ERP — الذكاء التشغيلي، في أنقى صوره.</h2>' +
-          '<div style="color:#059669;font-size:.9rem;font-weight:800;margin-bottom:2px;">عقلك السحابي لإدارة أعمالك</div>' +
+          '<img src="logo-full.png" alt="Korvexa Cloud ERP" style="max-width:220px;height:auto;margin:0 auto 8px;display:block;border-radius:12px;">' +
+          '<h2 style="margin:0 0 4px;color:#0a1931;font-size:1.28rem;font-weight:900;">Korvexa Cloud ERP — الذكاء التشغيلي، في أنقى صوره.</h2>' +
+          '<div style="color:#059669;font-size:.92rem;font-weight:800;margin-bottom:2px;">عقلك السحابي لإدارة أعمالك</div>' +
           '<div style="color:#0284c7;font-size:.84rem;font-weight:700;">حيث تتحول الفوضى إلى أرقام واضحة.</div>';
 
         card.insertBefore(logoWrap, card.firstChild);
@@ -37,9 +38,10 @@
     }
 
     var app = window.Korvexa;
-    if (!app || app._brandV3Done) return;
-    app._brandV3Done = true;
+    if (!app || app._brandV4Done) return;
+    app._brandV4Done = true;
 
+    // 3. تثبيت أيقونة الشعار في الشريط العلوي (الهيدر)
     function enhanceBrandHeader() {
       var topRight = document.querySelector('.topbar-right');
       if (topRight && !document.getElementById('kvHeaderBrandIcon')) {
@@ -53,6 +55,7 @@
       }
     }
 
+    // 4. رسائل المزامنة والحفظ الذكية
     var origToast = app.toast ? app.toast.bind(app) : null;
     app.toast = function (msg) {
       var txt = String(msg || '');
@@ -62,6 +65,7 @@
       if (origToast) origToast(txt);
     };
 
+    // 5. رسالة الترحيب والتنبيهات الاستباقية وإشعار الإغلاق اليومي في لوحة التحكم
     var origRenderDash = app.renderDashboard.bind(app);
     app.renderDashboard = function (container) {
       origRenderDash(container);
@@ -69,12 +73,15 @@
 
       var h2 = container.querySelector('h2');
       if (h2) {
-        h2.innerHTML = 'أهلاً بعودتك، ' + ((app.session && (app.session.fullName || app.session.user)) || 'المدير العام') + '!<br>' +
+        var uName = (app.session && (app.session.fullName || app.session.user)) || 'المدير العام';
+        h2.innerHTML = 'أهلاً بعودتك، ' + uName + '!<br>' +
           '<span style="font-size:.9rem;font-weight:700;color:#0284c7;">كل أرقام شركتك محدّثة وجاهزة لاتخاذ قرارك القادم.</span>';
       }
 
       var d = app.db || {};
-      var lowItems = (d.products || []).filter(function (p) { return (p.itemType || 'product') === 'product' && Number(p.qty || 0) <= Number(p.minQty || 5); });
+      var lowItems = (d.products || []).filter(function (p) {
+        return (p.itemType || 'product') === 'product' && Number(p.qty || 0) <= Number(p.minQty || 5);
+      });
       var hasAnyData = (d.invoices && d.invoices.length > 0) || (d.products && d.products.length > 0);
 
       var alertsBanner = document.createElement('div');
@@ -103,7 +110,9 @@
           '<span style="font-size:.75rem;color:#047857;">الذكاء التشغيلي، في أنقى صوره</span>' +
         '</div>';
 
-      if (container.firstChild) container.insertBefore(alertsBanner, container.firstChild);
+      if (container.firstChild) {
+        container.insertBefore(alertsBanner, container.firstChild);
+      }
     };
 
     var origEnter = app.enterApp.bind(app);
@@ -115,29 +124,12 @@
     if (app.db) {
       enhanceBrandHeader();
       var cur = localStorage.getItem('kv_last_route');
-      if (!cur || cur === 'dashboard') app.renderDashboard(document.getElementById('mainContent'));
+      if (!cur || cur === 'dashboard') {
+        app.renderDashboard(document.getElementById('mainContent'));
+      }
     }
   }
 
   applyBrandIdentityAndCopy();
   setTimeout(applyBrandIdentityAndCopy, 150);
-    // ربط مباشر ومضمون للقائمة المطوية (130 تقرير) تحت عنصر "التقارير" في السايدبار
-  document.addEventListener('click', function (e) {
-    var sb = document.getElementById('appSidebar');
-    if (!sb || !sb.contains(e.target)) return;
-    var item = e.target.closest('.nav-item, .nav-group-title, div');
-    if (!item || item.textContent.trim().indexOf('التقارير') !== 0 && item.textContent.trim() !== '📊 التقارير' && item.textContent.trim() !== 'التقارير') return;
-
-    var tree = document.getElementById('kvReports130Tree');
-    if (!tree) {
-      if (window.Korvexa && window.Korvexa.buildSidebar) window.Korvexa.buildSidebar();
-      tree = document.getElementById('kvReports130Tree');
-    }
-    if (tree) {
-      if (tree.parentNode !== item.parentNode) {
-        item.parentNode.insertBefore(tree, item.nextSibling);
-      }
-      tree.style.display = (tree.style.display === 'none') ? 'block' : 'none';
-    }
-  }, true);
 })();

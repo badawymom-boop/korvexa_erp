@@ -409,5 +409,115 @@
     };
   }
   setTimeout(upgradeInvoiceScreen, 300);
+  // 1. طباعة الفاتورة الاحترافية بالمقاس المختار (A4 / A5 / 80mm) شاملة الرصيد السابق والحالي
+  function printFormattedInvoice(appRef, invObj, prevBal, nextBal, paperSize) {
+    var s = appRef.db.settings || {};
+    var cur = s.currency || 'ج.م';
+    var isThermal = (paperSize === '80mm');
+    var w = isThermal ? '78mm' : (paperSize === 'A5' ? '148mm' : '210mm');
+
+    var rowsHtml = (invObj.items || []).map(function (it, idx) {
+      return '<tr>' +
+        '<td style="text-align:center;">' + (idx + 1) + '</td>' +
+        '<td><b>' + it.name + '</b></td>' +
+        '<td style="text-align:center;">' + it.qty + '</td>' +
+        '<td style="text-align:left;">' + Number(it.price).toFixed(2) + '</td>' +
+        '<td style="text-align:left;"><b>' + Number(it.total).toFixed(2) + '</b></td>' +
+      '</tr>';
+    }).join('');
+
+    var win = window.open('', '_blank', 'width=850,height=750');
+    if (!win) { window.print(); return; }
+    win.document.write(
+      '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>فاتورة #' + invObj.no + '</title>' +
+      '<link href="https://googleapis.com" rel="stylesheet">' +
+      '<style>' +
+        '@page { size: ' + (isThermal ? '78mm auto' : paperSize) + '; margin: ' + (isThermal ? '3mm' : '12mm') + '; }' +
+        'body { font-family: "Cairo", sans-serif; width: ' + w + '; max-width: 100%; margin: 0 auto; color: #0f172a; font-size: ' + (isThermal ? '11px' : '13px') + '; }' +
+        'table { width: 100%; border-collapse: collapse; margin: 10px 0; }' +
+        'th, td { border: 1px solid #cbd5e1; padding: ' + (isThermal ? '4px' : '7px 9px') + '; text-align: right; }' +
+        'th { background: #0f172a; color: #fff; }' +
+      '</style></head><body>' +
+      '<div style="text-align:center;border-bottom:2px solid #10b981;padding-bottom:8px;margin-bottom:10px;">' +
+        '<h2 style="margin:0;color:#059669;">' + (s.companyName || 'Korvexa ERP') + '</h2>' +
+        (s.phone ? '<div>هاتف: ' + s.phone + (s.taxNo ? ' | الرقم الضريبي: ' + s.taxNo : '') + '</div>' : '') +
+        '<div style="font-weight:800;margin-top:4px;">فاتورة مبيعات رقم #' + invObj.no + '</div>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;background:#f8fafc;padding:8px;border-radius:6px;margin-bottom:8px;">' +
+        '<div><b>العميل:</b> ' + invObj.customerName + '</div>' +
+        '<div><b>التاريخ:</b> ' + invObj.date + '</div>' +
+      '</div>' +
+      '<table><thead><tr><th style="width:8%;">م</th><th>الصنف</th><th style="width:14%;">الكمية</th><th style="width:18%;">السعر</th><th style="width:20%;">الإجمالي</th></tr></thead><tbody>' +
+        rowsHtml +
+      '</tbody></table>' +
+      '<div style="background:#f8fafc;padding:10px;border:1px solid #cbd5e1;border-radius:6px;">' +
+        '<div style="display:flex;justify-content:space-between;"><span>إجمالي الفاتورة:</span><b>' + Number(invObj.total).toFixed(2) + ' ' + cur + '</b></div>' +
+        '<div style="display:flex;justify-content:space-between;"><span>المدفوع:</span><b>' + Number(invObj.paid).toFixed(2) + ' ' + cur + '</b></div>' +
+        '<div style="display:flex;justify-content:space-between;border-top:1px dashed #94a3b8;margin-top:5px;padding-top:5px;"><span>الرصيد السابق للعميل:</span><b>' + prevBal.toFixed(2) + ' ' + cur + '</b></div>' +
+        '<div style="display:flex;justify-content:space-between;color:#dc2626;font-size:1.05em;"><span>الرصيد الحالي المستحق:</span><b>' + nextBal.toFixed(2) + ' ' + cur + '</b></div>' +
+      '</div>' +
+      '<div style="text-align:center;margin-top:14px;font-size:11px;color:#64748b;">شكراً لتعاملكم معنا — Korvexa Cloud ERP</div>' +
+      '<script>window.onload=function(){window.print();};<\/script></body></html>'
+    );
+    win.document.close();
+  }
+
+  // ربط زر "حفظ واعتماد وطباعة" في الفاتورة بالطباعة المنسقة + فحص حالة الاشتراك
+  function finalizePlatformGuards() {
+    var app = window.Korvexa;
+    if (!app || app._finalGuardDone) return;
+    app._finalGuardDone = true;
+
+    // 1. فحص حالة الاشتراك (إذا أوقفه الأدمن أو انتهت الـ 21 يوم)
+    var origEnter = app.enterApp.bind(app);
+    app.enterApp = function (isNewLogin) {
+      origEnter(isNewLogin);
+      if (app.session && app.session.fullName && app.session.fullName.indexOf('المؤسس') !== -1) return;
+
+      var tenants = JSON.parse(localStorage.getItem('korvexa_platform_tenants') || '[]');
+      var tRec = tenants.find(function (t) { return t.company === (app.session && app.session.tenant); });
+      if (tRec) {
+        var expired = (tRec.endDate && new Date(tRec.endDate + 'T23:59:59') < new Date());
+        if (tRec.status === 'suspended' || expired) {
+          var main = document.getElementById('mainContent');
+          if (main) {
+            main.innerHTML =
+              '<div class="card" style="max-width:540px;margin:40px auto;text-align:center;padding:36px;border:2px solid #fecaca;">' +
+                '<div style="font-size:3rem;margin-bottom:10px;">⏳</div>' +
+                '<h2 style="color:#dc2626;margin:0 0 10px;">انتهت فترة الاشتراك أو التجربة المجانية (21 يوماً)</h2>' +
+                '<p style="color:#475569;line-height:1.7;">يرجى تجديد باقة الاشتراك الخاصة بشركة <b>' + tRec.company + '</b> لمواصلة العمل على كافة البيانات والفواتير المحفوظة بأمان.</p>' +
+                '<div style="display:flex;gap:10px;justify-content:center;margin-top:18px;">' +
+                  '<a href="admin.html" class="btn btn-primary">💎 تجديد الاشتراك الآن</a>' +
+                  '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'support_center\')">🎧 تواصل مع الدعم الفني</button>' +
+                '</div>' +
+              '</div>';
+          }
+        }
+      }
+    };
+
+    // 2. اعتراض زر الطباعة في الفاتورة لاستخدام القالب المنسق بالرصيد السابق والحالي
+    var origNewInv = app.modules.new_invoice;
+    app.modules.new_invoice = function (container, appRef) {
+      if (typeof origNewInv === 'function') origNewInv(container, appRef);
+      var printBtn = document.getElementById('docSavePrint');
+      if (printBtn) {
+        var oldFn = printBtn.onclick;
+        printBtn.onclick = function () {
+          var prevBal = Number((document.getElementById('docPrevBal') && document.getElementById('docPrevBal').textContent) || 0);
+          var nextBal = Number((document.getElementById('docNextBal') && document.getElementById('docNextBal').textContent) || 0);
+          var paper = (document.getElementById('invProTpl') && document.getElementById('invProTpl').value) || 'A4';
+          // منع window.print التلقائي واستبداله بالطباعة المنسقة
+          var realPrint = window.print;
+          window.print = function () {};
+          if (oldFn) oldFn();
+          window.print = realPrint;
+          var latestInv = appRef.db.invoices && appRef.db.invoices[0];
+          if (latestInv) printFormattedInvoice(appRef, latestInv, prevBal, nextBal, paper);
+        };
+      }
+    };
+  }
+  setTimeout(finalizePlatformGuards, 350);
 
 })();

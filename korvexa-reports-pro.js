@@ -1,4 +1,4 @@
-/* korvexa-reports-pro.js v5.0 — النسخة المعمارية النظيفة (130 تقريراً مدمجة في شجرة السايدبار الأصلية + شاشة تحليل موحدة) */
+/* korvexa-reports-pro.js v6.0 — 130 تقريراً مطوية في السايدبار تحت موديول التقارير الأصلي + شاشة تحليل نظيفة */
 (function () {
   'use strict';
 
@@ -305,55 +305,113 @@
     };
   }
 
-  function initCleanReportsArchitecture() {
-    var app = window.Korvexa;
-    if (!app || app._cleanReportsArchDone) return;
-    app._cleanReportsArchDone = true;
+  function injectReportsAccordionInSidebar() {
+    var sb = document.getElementById('appSidebar');
+    if (!sb) return;
 
-    // 1. تسجيل جميع التقارير الـ 130 داخل شجرة السايدبار الأصلية (Korvexa.navTree) كمجموعات مطوية
-    var origBuildSb = app.buildSidebar.bind(app);
-    app.buildSidebar = function () {
-      if (Array.isArray(app.navTree)) {
-        // إزالة عنصر التقارير المفرد واستبداله بمجموعات التقارير المطوية الـ 7 داخل الشجرة الأصلية
-        app.navTree = app.navTree.filter(function (n) {
-          return n.id !== 'reports' && n.id.indexOf('rep_') !== 0;
-        });
-
-        var sysIdx = app.navTree.findIndex(function (n) { return n.id === 'grp_sys'; });
-        var repGroups = REPORTS_TREE.map(function (grp) {
-          return {
-            id: grp.id,
-            title: grp.title,
-            children: grp.items.map(function (it) {
-              return { id: 'rep_view_' + it.code, title: it.code + ' • ' + it.name };
-            })
-          };
-        });
-
-        if (sysIdx >= 0) {
-          Array.prototype.splice.apply(app.navTree, [sysIdx, 0].concat(repGroups));
-        } else {
-          app.navTree = app.navTree.concat(repGroups);
+    // البحث عن عنصر "التقارير" الأصلي في السايدبار بدون حذفه
+    var repLink = null;
+    sb.querySelectorAll('.nav-item, .nav-group-title, a, div').forEach(function (el) {
+      if (!repLink && el.children.length <= 2) {
+        var txt = el.textContent.trim();
+        if (txt === 'التقارير' || txt === '📊 التقارير' || txt === '📈 التقارير') {
+          repLink = el;
         }
       }
-      origBuildSb();
-    };
-
-    // 2. تسجيل مسار كل تقرير من الـ 130 في app.modules مباشرة
-    REPORTS_TREE.forEach(function (grp) {
-      grp.items.forEach(function (it) {
-        app.modules['rep_view_' + it.code] = function (container, appRef) {
-          if (it.route) {
-            appRef.navigate(it.route);
-            return;
-          }
-          activeReportItem = it;
-          appRef.modules.reports(container, appRef);
-        };
-      });
     });
 
-    // 3. شاشة التقرير النظيفة الموحدة
+    if (!repLink) return;
+    var tree = document.getElementById('kvReports130Accordion');
+    if (!tree) {
+      tree = document.createElement('div');
+      tree.id = 'kvReports130Accordion';
+      tree.style.cssText = 'display:none;background:#f8fafc;padding:6px 8px;border-right:3px solid #0284c7;margin:2px 8px 8px;border-radius:6px;';
+
+      tree.innerHTML =
+        '<div style="padding-bottom:6px;"><input id="sbRep130Filter" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-family:Cairo,sans-serif;font-size:.76rem;" placeholder="🔍 ابحث في الـ 130 تقرير..."></div>' +
+        REPORTS_TREE.map(function (grp) {
+          return '<div class="sb-rgrp" style="margin-bottom:4px;">' +
+            '<div class="sb-rgrp-hdr" style="padding:6px 8px;font-size:.78rem;font-weight:800;color:#0a1931;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:6px;background:#fff;border:1px solid #e2e8f0;">' +
+              '<span>' + grp.title + '</span><span class="arr" style="font-size:.65rem;">◀</span>' +
+            '</div>' +
+            '<div class="sb-rgrp-list" style="display:none;padding:4px 6px 2px 0;">' +
+              grp.items.map(function (it) {
+                return '<div class="sb-rep-leaf" data-rcode="' + it.code + '" style="padding:5px 8px;font-size:.74rem;color:#334155;cursor:pointer;border-radius:5px;margin-bottom:2px;font-weight:600;">' +
+                  '<span style="color:#64748b;">' + it.code + '</span> • ' + it.name +
+                '</div>';
+              }).join('') +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+      tree.querySelectorAll('.sb-rgrp-hdr').forEach(function (hdr) {
+        hdr.onclick = function (ev) {
+          ev.stopPropagation();
+          var list = hdr.nextElementSibling;
+          var isOpen = list.style.display === 'block';
+          list.style.display = isOpen ? 'none' : 'block';
+          hdr.querySelector('.arr').textContent = isOpen ? '◀' : '▼';
+        };
+      });
+
+      tree.querySelector('#sbRep130Filter').oninput = function () {
+        var q = this.value.trim().toLowerCase();
+        tree.querySelectorAll('.sb-rgrp').forEach(function (gBox) {
+          var anyMatch = false;
+          gBox.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
+            var match = !q || leaf.textContent.toLowerCase().indexOf(q) !== -1;
+            leaf.style.display = match ? 'block' : 'none';
+            if (match) anyMatch = true;
+          });
+          gBox.style.display = anyMatch ? 'block' : 'none';
+          if (q && anyMatch) gBox.querySelector('.sb-rgrp-list').style.display = 'block';
+        });
+      };
+
+      tree.querySelectorAll('.sb-rep-leaf').forEach(function (leaf) {
+        leaf.onmouseover = function () { leaf.style.background = '#e0f2fe'; };
+        leaf.onmouseout = function () { leaf.style.background = 'transparent'; };
+        leaf.onclick = function (ev) {
+          ev.stopPropagation();
+          var code = leaf.getAttribute('data-rcode');
+          REPORTS_TREE.forEach(function (g) {
+            g.items.forEach(function (it) { if (it.code === code) activeReportItem = it; });
+          });
+
+          var app = window.Korvexa;
+          if (!app) return;
+          if (activeReportItem.route) {
+            app.navigate(activeReportItem.route);
+          } else {
+            app.navigate('reports');
+          }
+        };
+      });
+    }
+
+    if (tree.parentNode !== repLink.parentNode) {
+      repLink.parentNode.insertBefore(tree, repLink.nextSibling);
+    }
+
+    if (!repLink.getAttribute('data-rep130-bound')) {
+      repLink.setAttribute('data-rep130-bound', '1');
+      repLink.addEventListener('click', function () {
+        tree.style.display = (tree.style.display === 'none') ? 'block' : 'none';
+      });
+    }
+  }
+
+  function initCleanReportsModule() {
+    var app = window.Korvexa;
+    if (!app || app._reportsProV6Done) return;
+    app._reportsProV6Done = true;
+
+    var origBuildSb = app.buildSidebar.bind(app);
+    app.buildSidebar = function () {
+      origBuildSb();
+      injectReportsAccordionInSidebar();
+    };
+
     app.modules.reports = function (container, appRef) {
       var d = appRef.db;
       var allCats = ['ALL'].concat(d.customerCategories || []).concat(d.productCategories || []);
@@ -462,8 +520,11 @@
       refreshView();
     };
 
-    if (app.db) app.buildSidebar();
+    if (app.db) {
+      app.buildSidebar();
+    }
+    setTimeout(injectReportsAccordionInSidebar, 200);
   }
 
-  initCleanReportsArchitecture();
+  initCleanReportsModule();
 })();

@@ -93,7 +93,7 @@
     .workspace { display: flex; flex: 1; height: calc(100vh - 54px); overflow: hidden; }
 
     .sidebar { width: 260px; min-width: 260px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; transition: width 0.2s ease, min-width 0.2s ease; height: calc(100vh - 54px); position: sticky; top: 54px; overflow: hidden; }
-    .sb-scroll-area { flex: 1; height: calc(100vh - 105px); overflow: hidden; }
+   .sb-scroll-area { flex: 1; min-height: 0; height: 100%; overflow: hidden; }
     body.sb-collapsed .sidebar { width: 62px; min-width: 62px; }
     body.sb-collapsed .sb-txt, body.sb-collapsed .sb-arrow, body.sb-collapsed .sb-sub, body.sb-collapsed .sb-user-meta { display: none !important; }
 

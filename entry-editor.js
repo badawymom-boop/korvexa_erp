@@ -1,68 +1,91 @@
-/* entry-editor.js v10 — تجاوز قيود النطاق (Scope) وربط مباشر مع Korvexa */
+/* entry-editor.js v11 — البحث الشامل في الذاكرة والوصول الفوري للقيد */
 (function () {
   'use strict';
 
   function G(i) { return document.getElementById(i); }
 
-  // 1. جلب قاعدة البيانات بذكاء (سواء من window.db أو localStorage مباشرة)
-  function getDB() {
-    if (typeof db !== 'undefined' && db) return db;
-    if (typeof window !== 'undefined' && window.db) return window.db;
+  // 1. البحث العميق في ذاكرة المتصفح للوصول لكائن قاعدة البيانات الفعلي الذي يحتوي على القيد
+  function findDatabaseAndEntry(targetId) {
+    var result = { dbObj: null, lsKey: null, journalArr: null, entry: null };
+
+    // أولاً: فحص المتغيرات العامة في الصفحة إن وجدت
+    var globals = [window.db, window.DB, window.store, window.state, window.appData];
+    for (var g = 0; g < globals.length; g++) {
+      if (globals[g] && typeof globals[g] === 'object') {
+        var found = searchObjectForEntry(globals[g], targetId);
+        if (found.entry) {
+          result.dbObj = globals[g];
+          result.journalArr = found.arr;
+          result.entry = found.entry;
+          return result;
+        }
+      }
+    }
+
+    // ثانياً: فحص جميع مفاتيح localStorage (الحل الأكيد لـ Korvexa متعدد المتاجر)
     try {
       for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i);
-        var val = localStorage.getItem(k);
-        if (val && val.indexOf('"journal"') !== -1 && val.indexOf('"accounts"') !== -1) {
-          var parsed = JSON.parse(val);
-          if (parsed && Array.isArray(parsed.journal)) {
-            parsed._lsKey = k; // حفظ اسم المفتاح للحفظ فيه لاحقاً
-            return parsed;
+        var key = localStorage.key(i);
+        var raw = localStorage.getItem(key);
+        if (!raw || raw.indexOf(targetId) === -1) continue;
+
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          var foundInLS = searchObjectForEntry(parsed, targetId);
+          if (foundInLS.entry) {
+            result.dbObj = parsed;
+            result.lsKey = key;
+            result.journalArr = foundInLS.arr;
+            result.entry = foundInLS.entry;
+            return result;
           }
         }
       }
-    } catch (e) { console.error('[EE] LS read error:', e); }
-    return null;
+    } catch (e) {
+      console.error('[EE] Search error:', e);
+    }
+
+    return result;
   }
 
-  function getJournal() {
-    var d = getDB();
-    if (!d) return [];
-    return d.journal || d.entries || [];
+  // دالة مساعدة تبحث داخل أي كائن عن مصفوفة القيود التي تحتوي على الـ ID المطلوب
+  function searchObjectForEntry(obj, targetId) {
+    if (!obj || typeof obj !== 'object') return { arr: null, entry: null };
+
+    // فحص المصفوفات المباشرة داخل الكائن (مثل journal, entries, jv...)
+    var keys = Object.keys(obj);
+    for (var i = 0; i < keys.length; i++) {
+      var val = obj[keys[i]];
+      if (Array.isArray(val)) {
+        var match = val.find(function (item) {
+          return item && typeof item === 'object' &&
+            (String(item.id) === targetId || String(item.ref) === targetId || String(item.no) === targetId);
+        });
+        if (match) return { arr: val, entry: match };
+      }
+    }
+    return { arr: null, entry: null };
   }
 
-  // 2. البحث عن القيد المفتوح حالياً (mxyq2478o7m0y)
-  function findEntry() {
+  // استخراج الـ ID من رابط المتصفح الحالي (#doc=jr:sto:mxyq2478o7m0y)
+  function getCurrentDocId() {
     var h = decodeURIComponent(location.hash || '');
     if (h.indexOf('#doc=') === -1) return null;
-
     var raw = h.replace('#doc=', '').split('&')[0];
     var parts = raw.split(':');
-    var id = parts[parts.length - 1];
-    var journal = getJournal();
-
-    var entry = journal.find(function (x) {
-      return String(x.id) === id || String(x.ref || '') === id || String(x.no || '') === id;
-    });
-    if (entry) return entry;
-
-    return journal.find(function (x) {
-      return String(x.id || '').indexOf(id) !== -1 || String(x.ref || '').indexOf(id) !== -1;
-    }) || null;
+    return parts[parts.length - 1];
   }
 
-  // 3. حقن الزر بجانب زر "طباعة" الظاهر في الصورة
+  // 2. حقن الزر بجانب زر "طباعة"
   function injectDocButton() {
-    var h = location.hash || '';
+    var docId = getCurrentDocId();
     var existingBtn = G('eeBtn');
 
-    if (h.indexOf('#doc=') === -1) {
+    if (!docId) {
       if (existingBtn) existingBtn.remove();
       return;
     }
 
-    var entry = findEntry();
-
-    // البحث عن زر "طباعة" الأزرق الظاهر في أعلى اليسار بالصورة
     var candidates = document.querySelectorAll('button');
     var anchor = null;
     for (var i = 0; i < candidates.length; i++) {
@@ -76,16 +99,7 @@
     }
 
     if (!anchor) return;
-
-    if (existingBtn) {
-      existingBtn.onclick = function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (!entry) { alert('⚠️ لم يتم العثور على بيانات هذا القيد في الذاكرة.'); return; }
-        openMenu(entry);
-      };
-      return;
-    }
+    if (existingBtn) return;
 
     var btn = document.createElement('button');
     btn.id = 'eeBtn';
@@ -94,23 +108,26 @@
     btn.innerHTML = '✏️ تعديل / حذف القيد';
     btn.style.cssText = 'background:#f59e0b;color:#fff;border:none;padding:6px 14px;border-radius:8px;cursor:pointer;font-weight:bold;margin-inline-end:8px;display:inline-flex;align-items:center;gap:5px;';
 
-    // وضعه بجانب زر الطباعة مباشرة
     anchor.parentElement.insertBefore(btn, anchor);
 
     btn.onclick = function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
-      var currentEntry = findEntry();
-      if (!currentEntry) {
-        alert('⚠️ تعذر قراءة القيد من قاعدة البيانات. تأكد من تحديث الصفحة.');
+
+      var currentId = getCurrentDocId();
+      var found = findDatabaseAndEntry(currentId);
+
+      if (!found.entry) {
+        alert('⚠️ لم يتم العثور على القيد (' + currentId + ') في التخزين المحلي. قد يكون محفوظاً في السحابة فقط.');
         return;
       }
-      openMenu(currentEntry);
+      openMenu(found);
     };
   }
 
-  // 4. قائمة الخيارات
-  function openMenu(en) {
+  // 3. قائمة الإجراءات
+  function openMenu(found) {
+    var en = found.entry;
     var old = G('eeMenu'); if (old) old.remove();
 
     var overlay = document.createElement('div');
@@ -131,32 +148,43 @@
     document.body.appendChild(overlay);
 
     overlay.onclick = function (ev) { if (ev.target === overlay) overlay.remove(); };
-    G('mEd').onclick = function () { overlay.remove(); openEditor(en, false); };
-    G('mAdd').onclick = function () { overlay.remove(); openEditor(en, true); };
-    G('mDel').onclick = function () { overlay.remove(); deleteEntry(en); };
+    G('mEd').onclick = function () { overlay.remove(); openEditor(found, false); };
+    G('mAdd').onclick = function () { overlay.remove(); openEditor(found, true); };
+    G('mDel').onclick = function () { overlay.remove(); deleteEntry(found); };
     G('mCl').onclick = function () { overlay.remove(); };
   }
 
-  // 5. نافذة تعديل القيد
-  function openEditor(en, addRow) {
+  // 4. نافذة التعديل
+  function openEditor(found, addRow) {
+    var en = found.entry;
+    var dbObj = found.dbObj || {};
     var old = G('eeModal'); if (old) old.remove();
-    var database = getDB();
-    var accounts = (database && database.accounts || []).filter(function (x) { return !x.isGroup && !x.group; });
+
+    var accounts = (dbObj.accounts || []).filter(function (x) { return !x.isGroup && !x.group; });
 
     function buildOptions(selectedCode) {
       var opts = '<option value="">-- اختر الحساب --</option>';
+      var hasSelected = false;
       opts += accounts.map(function (x) {
         var sel = String(x.code) === String(selectedCode) ? ' selected' : '';
+        if (sel) hasSelected = true;
         return '<option value="' + x.code + '"' + sel + '>' + x.code + ' — ' + x.name + '</option>';
       }).join('');
+      if (selectedCode && !hasSelected) {
+        opts += '<option value="' + selectedCode + '" selected>' + selectedCode + '</option>';
+      }
       return opts;
     }
 
     function buildRow(line) {
       line = line || {};
       var s = 'width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:.85rem;box-sizing:border-box;';
+      var accInput = accounts.length
+        ? '<select class="ec" style="' + s + '">' + buildOptions(line.code) + '</select>'
+        : '<input type="text" class="ec" value="' + (line.code || '') + '" placeholder="كود الحساب" style="' + s + '">';
+
       return '<tr class="eel">' +
-        '<td style="padding:4px;"><select class="ec" style="' + s + '">' + buildOptions(line.code) + '</select></td>' +
+        '<td style="padding:4px;">' + accInput + '</td>' +
         '<td style="padding:4px;width:110px;"><input type="number" class="edv" value="' + (line.debit || '') + '" step="0.01" placeholder="0.00" style="' + s + '"></td>' +
         '<td style="padding:4px;width:110px;"><input type="number" class="ecr" value="' + (line.credit || '') + '" step="0.01" placeholder="0.00" style="' + s + '"></td>' +
         '<td style="padding:4px;"><input type="text" class="em" value="' + (line.memo || '') + '" placeholder="بيان السطر" style="' + s + '"></td>' +
@@ -169,7 +197,7 @@
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;direction:rtl;';
 
     modal.innerHTML =
-      '<div style="background:#fff;color:#111;width:100%;max-width:750px;border-radius:16px;padding:24px;margin:auto;box-shadow:0 20px 50px rgba(0,0,0,.35);">' +
+      '<div style="background:#fff;color:#111;width:100%;max-width:760px;border-radius:16px;padding:24px;margin:auto;box-shadow:0 20px 50px rgba(0,0,0,.35);">' +
       '<h3 style="margin:0 0 16px;color:#2563eb;display:flex;justify-content:space-between;align-items:center;">' +
       '<span>✏️ تعديل القيد المحاسبي</span>' +
       '<button type="button" id="eTopCl" style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:#64748b;">✖</button></h3>' +
@@ -225,7 +253,7 @@
     G('eSv').onclick = function () {
       var lines = [];
       modal.querySelectorAll('.eel').forEach(function (r) {
-        var cd = r.querySelector('.ec').value;
+        var cd = r.querySelector('.ec').value.trim();
         var dv = Number(r.querySelector('.edv').value || 0);
         var cr = Number(r.querySelector('.ecr').value || 0);
         var mm = r.querySelector('.em').value.trim();
@@ -237,52 +265,46 @@
       lines.forEach(function (l) { td += l.debit; tc += l.credit; });
       if (Math.abs(td - tc) > 0.005) { alert('القيد غير متوازن!'); return; }
 
-      var liveDB = getDB();
-      var target = (liveDB.journal || []).find(function (x) { return String(x.id) === String(en.id); }) || en;
-      target.date = G('eDt').value || target.date;
-      target.ref = G('eRf').value.trim() || target.ref;
-      target.memo = G('eMm').value.trim();
-      target.desc = target.memo;
-      target.lines = lines;
+      en.date = G('eDt').value || en.date;
+      en.ref = G('eRf').value.trim() || en.ref;
+      en.memo = G('eMm').value.trim();
+      en.desc = en.memo;
+      en.lines = lines;
 
-      saveDatabase(liveDB, 'تم حفظ تعديلات القيد بنجاح');
+      persistChanges(found, 'تم حفظ تعديلات القيد بنجاح');
       modal.remove();
     };
   }
 
-  // 6. حذف القيد
-  function deleteEntry(en) {
+  // 5. حذف القيد
+  function deleteEntry(found) {
     if (!confirm('⚠️ هل أنت متأكد من حذف هذا القيد؟\n\nلا يمكن التراجع عن هذه الخطوة.')) return;
     if (!confirm('⚠️ تأكيد نهائي: سيتم حذف القيد نهائياً!')) return;
 
-    var liveDB = getDB();
-    var journal = liveDB.journal || [];
-    var idx = journal.findIndex(function (x) { return String(x.id) === String(en.id); });
+    var arr = found.journalArr;
+    var idx = arr.indexOf(found.entry);
     if (idx !== -1) {
-      journal.splice(idx, 1);
-      saveDatabase(liveDB, 'تم حذف القيد بنجاح');
-      if (typeof go === 'function') go('journal');
-      else location.hash = '#journal';
+      arr.splice(idx, 1);
+      persistChanges(found, 'تم حذف القيد بنجاح');
+      location.hash = '#journal';
     }
   }
 
-  // 7. الحفظ المباشر في النظام وإعادة تحميل الواجهة
-  function saveDatabase(liveDB, msg) {
+  // 6. الحفظ الفعلي وتحديث الصفحة
+  function persistChanges(found, msg) {
+    if (found.lsKey && found.dbObj) {
+      localStorage.setItem(found.lsKey, JSON.stringify(found.dbObj));
+    }
     if (typeof save === 'function') {
-      save();
-    } else if (liveDB && liveDB._lsKey) {
-      var k = liveDB._lsKey;
-      delete liveDB._lsKey;
-      localStorage.setItem(k, JSON.stringify(liveDB));
+      try { save(); } catch (e) {}
     }
     if (typeof toast === 'function') toast('✅ ' + msg);
-    // تحديث الشاشة فوراً لعرض الأرقام الجديدة
-    setTimeout(function () { location.reload(); }, 350);
+    setTimeout(function () { location.reload(); }, 400);
   }
 
   setInterval(injectDocButton, 500);
   window.addEventListener('hashchange', function () { setTimeout(injectDocButton, 100); });
   setTimeout(injectDocButton, 200);
 
-  console.log('[EE] ✅ Korvexa entry-editor v10 loaded');
+  console.log('[EE] ✅ Korvexa entry-editor v11 loaded');
 })();

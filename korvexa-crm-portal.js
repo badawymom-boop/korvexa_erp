@@ -1,0 +1,347 @@
+/* korvexa-crm-portal.js v1.0 — منظومة العملاء والموردين المتكاملة + قوائم الأسعار + تعدد العناوين + بوابة العميل والمورد + التحليلات المالية */
+(function () {
+  'use strict';
+
+  function ensureCrmData(app) {
+    var d = app.db;
+    if (!Array.isArray(d.customers)) d.customers = [];
+    if (!Array.isArray(d.suppliers)) d.suppliers = [];
+    if (!Array.isArray(d.priceLists)) {
+      d.priceLists = [
+        { id: 'pl_default', name: 'قائمة الأسعار الافتراضية (قطاعي)', discountPct: 0 },
+        { id: 'pl_wholesale', name: 'قائمة أسعار الجملة (خصم 10%)', discountPct: 10 },
+        { id: 'pl_dist', name: 'قائمة أسعار الموزعين (خصم 15%)', discountPct: 15 },
+        { id: 'pl_vip', name: 'قائمة عملاء VIP (خصم 20%)', discountPct: 20 }
+      ];
+    }
+    if (!Array.isArray(d.customerCategories)) {
+      d.customerCategories = ['عام', 'تجار جملة', 'قطاعي', 'موزعين وشركات'];
+    }
+  }
+
+  function initCRMPortal() {
+    var app = window.Korvexa;
+    if (!app || app._crmPortalInstalled) return;
+    app._crmPortalInstalled = true;
+
+    // 1. تحديث قوائم العملاء والموردين في السايدبار
+    var origBuildSb = app.buildSidebar.bind(app);
+    app.buildSidebar = function () {
+      var custGrp = (app.navTree || []).find(function (n) { return n.id === 'grp_cust'; });
+      if (custGrp) {
+        custGrp.children = [
+          { id: 'customers', title: 'إدارة العملاء والعناوين والأسعار' },
+          { id: 'customer_statement', title: 'كشف حساب عميل تفصيلي' },
+          { id: 'price_lists', title: 'قوائم الأسعار الخاصة' },
+          { id: 'crm_analytics', title: 'التحليلات المالية للعملاء والموردين' },
+          { id: 'installments', title: 'الأقساط وجدولة الدفعات' }
+        ];
+      }
+      var suppGrp = (app.navTree || []).find(function (n) { return n.id === 'grp_supp'; });
+      if (suppGrp) {
+        suppGrp.children = [
+          { id: 'suppliers', title: 'إدارة الموردين' },
+          { id: 'crm_analytics', title: 'التحليلات المالية للموردين' }
+        ];
+      }
+      origBuildSb();
+    };
+
+    // 2. التحقق عند تسجيل الدخول: هل الداخل "عميل" أو "مورد" لفتح بوابته الخاصة فقط؟
+    var origEnter = app.enterApp.bind(app);
+    app.enterApp = function (isNewLogin) {
+      app.loadDB();
+      ensureCrmData(app);
+      var d = app.db;
+
+      if (isNewLogin) {
+        var u = (app.session.user || '').trim().toLowerCase();
+        var p = (document.getElementById('loginPass') && document.getElementById('loginPass').value || '').trim();
+
+        var matchedCust = d.customers.find(function (c) { return c.portalEnabled && c.portalUser && c.portalUser.toLowerCase() === u; });
+        if (matchedCust && matchedCust.portalPass === p) {
+          app.session.portalType = 'customer';
+          app.session.entityId = matchedCust.id;
+          app.session.fullName = matchedCust.name + ' (بوابة العميل)';
+          localStorage.setItem('kv_cloud_session', JSON.stringify(app.session));
+          renderExternalPortal(app, 'customer', matchedCust);
+          return;
+        }
+
+        var matchedSupp = d.suppliers.find(function (s) { return s.portalEnabled && s.portalUser && s.portalUser.toLowerCase() === u; });
+        if (matchedSupp && matchedSupp.portalPass === p) {
+          app.session.portalType = 'supplier';
+          app.session.entityId = matchedSupp.id;
+          app.session.fullName = matchedSupp.name + ' (بوابة المورد)';
+          localStorage.setItem('kv_cloud_session', JSON.stringify(app.session));
+          renderExternalPortal(app, 'supplier', matchedSupp);
+          return;
+        }
+      } else if (app.session && app.session.portalType === 'customer') {
+        var cObj = d.customers.find(function (c) { return c.id === app.session.entityId; });
+        if (cObj) { renderExternalPortal(app, 'customer', cObj); return; }
+      } else if (app.session && app.session.portalType === 'supplier') {
+        var sObj = d.suppliers.find(function (s) { return s.id === app.session.entityId; });
+        if (sObj) { renderExternalPortal(app, 'supplier', sObj); return; }
+      }
+
+      origEnter(isNewLogin);
+    };
+
+    // واجهة بوابة العميل / المورد المعزولة (يرى حركاته وفواتيره ومدفوعاته ومرتجعاته فقط)
+    function renderExternalPortal(appRef, type, entity) {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appShell').style.display = 'flex';
+      var sb = document.getElementById('appSidebar');
+      if (sb) sb.style.display = 'none';
+
+      var d = appRef.db;
+      var cur = d.settings.currency || 'ج.م';
+      var isCust = (type === 'customer');
+
+      var docs = isCust
+        ? d.invoices.filter(function (i) { return i.customerId === entity.id || i.customerName === entity.name; })
+        : d.purchases.filter(function (p) { return p.supplier === entity.name; });
+
+      var payments = isCust
+        ? d.receipts.filter(function (r) { return r.from === entity.name; })
+        : d.expenses.filter(function (e) { return (e.desc || '').indexOf(entity.name) !== -1; });
+
+      var totalAmt = docs.reduce(function (s, x) { return s + Number(x.total || 0); }, 0);
+      var totalPaid = isCust
+        ? docs.reduce(function (s, x) { return s + Number(x.paid || 0); }, 0) + payments.reduce(function (s, r) { return s + Number(r.amount || 0); }, 0)
+        : payments.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0);
+
+      var main = document.getElementById('mainContent');
+      main.innerHTML =
+        '<div class="page-header">' +
+          '<h2 class="page-title">' + (isCust ? '👤 بوابة العميل: ' : '🤝 بوابة المورد: ') + entity.name + '</h2>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" class="btn btn-info" onclick="window.print()">🖨️ طباعة كشف حسابي</button>' +
+            '<button type="button" class="btn btn-danger" onclick="localStorage.removeItem(\'kv_cloud_session\');location.reload();">🚪 خروج</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;">' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">إجمالي الفواتير</div><div style="font-size:1.4rem;font-weight:900;color:#2563eb;">' + totalAmt.toFixed(2) + ' ' + cur + '</div></div>' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">إجمالي المدفوعات</div><div style="font-size:1.4rem;font-weight:900;color:#059669;">' + totalPaid.toFixed(2) + ' ' + cur + '</div></div>' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">الرصيد المتبقي الحالي</div><div style="font-size:1.4rem;font-weight:900;color:#dc2626;">' + Number(entity.balance || (totalAmt - totalPaid)).toFixed(2) + ' ' + cur + '</div></div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<h4 style="margin:0 0 10px;">📄 سجل الفواتير والحركات الخاصة بك</h4>' +
+          '<table class="kv-table"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>' +
+          (docs.length ? docs.map(function (iv) {
+            var rem = Number(iv.total || 0) - Number(iv.paid || 0);
+            return '<tr><td><b>#' + iv.no + '</b></td><td>' + iv.date + '</td><td>' + Number(iv.total).toFixed(2) + '</td><td>' + Number(iv.paid || 0).toFixed(2) + '</td><td><b>' + rem.toFixed(2) + '</b></td></tr>';
+          }).join('') : '<tr><td colspan="5" style="text-align:center;padding:20px;color:#64748b;">لا توجد فواتير مسجلة حتى الآن.</td></tr>') +
+          '</tbody></table>' +
+        '</div>';
+    }
+
+    // 3. شاشة إدارة العملاء الشاملة (نوع العميل + تعدد العناوين + قائمة الأسعار + بوابة العميل)
+    app.modules.customers = function (container, appRef) {
+      ensureCrmData(appRef);
+      var d = appRef.db;
+      var plOpts = d.priceLists.map(function (p) { return '<option value="' + p.id + '">' + p.name + '</option>'; }).join('');
+      var catOpts = d.customerCategories.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+
+      container.innerHTML =
+        '<div class="page-header">' +
+          '<h2 class="page-title">👥 منظومة إدارة العملاء وقوائم الأسعار والبوابة</h2>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" id="btnToggleNewCust" class="btn btn-primary">+ إضافة عميل جديد (ملف كامل)</button>' +
+            '<button type="button" class="btn btn-info" onclick="Korvexa.navigate(\'crm_analytics\')">📊 التحليلات المالية للعملاء</button>' +
+            '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'price_lists\')">🏷️ قوائم الأسعار</button>' +
+          '</div>' +
+        '</div>' +
+
+        /* نموذج إنشاء ملف عميل شامل */
+        '<div id="custFullCard" class="card" style="display:none;border:2px solid var(--primary);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">' +
+            '<h3 style="margin:0;color:var(--primary-dark);">📋 بطاقة بيانات العميل والعناوين وقائمة الأسعار</h3>' +
+            '<button type="button" class="btn btn-light" onclick="document.getElementById(\'custFullCard\').style.display=\'none\'">✖ إغلاق</button>' +
+          '</div>' +
+
+          '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;">' +
+            '<div><label style="font-size:.78rem;font-weight:700;">اسم العميل / الشركة *</label><input id="cfName" class="form-control" placeholder="الاسم بالكامل"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">نوع العميل</label><select id="cfType" class="form-control"><option value="فردي">فردي</option><option value="شركة / مؤسسة">شركة / مؤسسة</option></select></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">تصنيف العميل</label><select id="cfCat" class="form-control">' + catOpts + '</select></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">قائمة الأسعار الخاصة</label><select id="cfPriceList" class="form-control">' + plOpts + '</select></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">رقم الهاتف / واتساب *</label><input id="cfPhone" class="form-control" placeholder="010xxxxxxxx"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">البريد الإلكتروني</label><input id="cfEmail" class="form-control" placeholder="client@mail.com"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">الرقم الضريبي (للشركات)</label><input id="cfTaxNo" class="form-control" placeholder="اختياري"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">الرصيد الافتتاحي</label><input id="cfBal" type="number" class="form-control" value="0" step="0.01"></div>' +
+          '</div>' +
+
+          /* تعدد العناوين للعميل */
+          '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:12px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+              '<b style="font-size:.86rem;">📍 عناوين التوصيل والفروع الخاصة بالعميل (يمكن إضافة أكثر من عنوان):</b>' +
+              '<button type="button" id="btnAddAddrRow" class="btn btn-light" style="padding:4px 10px;font-size:.78rem;">+ إضافة عنوان آخر</button>' +
+            '</div>' +
+            '<div id="custAddressesList" style="display:flex;flex-direction:column;gap:8px;">' +
+              '<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><input class="form-control ca-label" value="العنوان الرئيسي" placeholder="تسمية العنوان (مثال: المخزن)"><input class="form-control ca-detail" placeholder="المحافظة - المدينة - الشارع بالتفصيل"></div>' +
+            '</div>' +
+          '</div>' +
+
+          /* بوابة دخول العميل للبرنامج */
+          '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px;margin-bottom:14px;">' +
+            '<label style="font-weight:800;color:#1e40af;font-size:.86rem;display:flex;align-items:center;gap:8px;cursor:pointer;">' +
+              '<input type="checkbox" id="cfPortalEnabled" style="width:16px;height:16px;">' +
+              '<span>🌐 تفعيل دخول العميل على البرنامج (بوابة العميل لمتابعة فواتيره ومدفوعاته وكشف حسابه فقط)</span>' +
+            '</label>' +
+            '<div id="cfPortalFields" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">' +
+              '<div><label style="font-size:.78rem;font-weight:700;">اسم دخول العميل (Username)</label><input id="cfPortalUser" class="form-control" placeholder="مثال: client101"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">كلمة المرور للعميل</label><input id="cfPortalPass" class="form-control" value="123"></div>' +
+            '</div>' +
+          '</div>' +
+
+          '<button type="button" id="btnSaveFullCust" class="btn btn-primary" style="padding:10px 24px;">💾 حفظ ملف العميل بالكامل</button>' +
+        '</div>' +
+
+        /* جدول العملاء */
+        '<div class="card">' +
+          '<table class="kv-table"><thead><tr><th>الكود</th><th>العميل والنوع</th><th>التصنيف وقائمة الأسعار</th><th>العناوين والهاتف</th><th>بوابة العميل</th><th>الرصيد</th><th>حذف</th></tr></thead><tbody>' +
+          (d.customers.length ? d.customers.map(function (c, idx) {
+            var pl = d.priceLists.find(function (x) { return x.id === c.priceListId; });
+            var addrs = Array.isArray(c.addresses) ? c.addresses : [];
+            return '<tr>' +
+              '<td><b>' + (c.code || ('C-' + (idx + 101))) + '</b></td>' +
+              '<td><b>' + c.name + '</b><br><span class="badge badge-blue">' + (c.clientType || 'فردي') + '</span></td>' +
+              '<td>' + (c.category || 'عام') + '<br><small style="color:#059669;font-weight:700;">🏷️ ' + (pl ? pl.name : 'الافتراضية') + '</small></td>' +
+              '<td>' + (c.phone || '-') + '<br><small style="color:#64748b;">📍 ' + (addrs.length ? addrs.length + ' عنوان مسجل' : 'بدون عنوان') + '</small></td>' +
+              '<td>' + (c.portalEnabled ? '<span class="badge badge-green">مفعّلة (' + c.portalUser + ')</span>' : '<span class="badge badge-amber">غير مفعّلة</span>') + '</td>' +
+              '<td><b style="color:' + (Number(c.balance || 0) > 0 ? '#dc2626' : '#059669') + ';">' + Number(c.balance || 0).toFixed(2) + '</b></td>' +
+              '<td><button type="button" class="btn btn-danger" style="padding:3px 8px;" data-delc="' + idx + '">🗑️</button></td>' +
+            '</tr>';
+          }).join('') : '<tr><td colspan="7" style="text-align:center;padding:24px;color:#64748b;">لا يوجد عملاء مسجلون. اضغط "+ إضافة عميل جديد" للبدء.</td></tr>') +
+          '</tbody></table>' +
+        '</div>';
+
+      document.getElementById('btnToggleNewCust').onclick = function () {
+        var card = document.getElementById('custFullCard');
+        card.style.display = card.style.display === 'none' ? 'block' : 'none';
+      };
+
+      document.getElementById('btnAddAddrRow').onclick = function () {
+        var row = document.createElement('div');
+        row.style.cssText = 'display:grid;grid-template-columns:1fr 2fr;gap:8px;';
+        row.innerHTML = '<input class="form-control ca-label" placeholder="تسمية العنوان (مثال: فرع 2)"><input class="form-control ca-detail" placeholder="تفاصيل العنوان">';
+        document.getElementById('custAddressesList').appendChild(row);
+      };
+
+      document.getElementById('cfPortalEnabled').onchange = function () {
+        document.getElementById('cfPortalFields').style.display = this.checked ? 'grid' : 'none';
+      };
+
+      document.getElementById('btnSaveFullCust').onclick = function () {
+        var nm = document.getElementById('cfName').value.trim();
+        if (!nm) { alert('يرجى إدخال اسم العميل'); return; }
+
+        var addrs = [];
+        document.querySelectorAll('#custAddressesList > div').forEach(function (r) {
+          var lbl = r.querySelector('.ca-label').value.trim();
+          var det = r.querySelector('.ca-detail').value.trim();
+          if (lbl || det) addrs.push({ label: lbl || 'عنوان', detail: det });
+        });
+
+        d.customers.push({
+          id: 'c_' + Date.now().toString(36),
+          code: 'C-' + (d.customers.length + 101),
+          name: nm,
+          clientType: document.getElementById('cfType').value,
+          category: document.getElementById('cfCat').value,
+          priceListId: document.getElementById('cfPriceList').value,
+          phone: document.getElementById('cfPhone').value.trim(),
+          email: document.getElementById('cfEmail').value.trim(),
+          taxNo: document.getElementById('cfTaxNo').value.trim(),
+          balance: Number(document.getElementById('cfBal').value || 0),
+          addresses: addrs,
+          portalEnabled: document.getElementById('cfPortalEnabled').checked,
+          portalUser: document.getElementById('cfPortalUser').value.trim(),
+          portalPass: document.getElementById('cfPortalPass').value.trim() || '123'
+        });
+
+        appRef.saveDB();
+        appRef.navigate('customers');
+      };
+
+      container.querySelectorAll('[data-delc]').forEach(function (b) {
+        b.onclick = function () {
+          if (!confirm('حذف العميل؟')) return;
+          d.customers.splice(Number(b.getAttribute('data-delc')), 1);
+          appRef.saveDB();
+          appRef.navigate('customers');
+        };
+      });
+    };
+
+    // 4. شاشة إدارة قوائم الأسعار الخاصة بالعملاء
+    app.modules.price_lists = function (container, appRef) {
+      ensureCrmData(appRef);
+      var d = appRef.db;
+      container.innerHTML =
+        '<div class="page-header"><h2 class="page-title">🏷️ إدارة قوائم الأسعار الخاصة بالعملاء</h2></div>' +
+        '<div class="card" style="display:grid;grid-template-columns:2fr 1fr auto;gap:10px;">' +
+          '<input id="plNewName" class="form-control" placeholder="اسم قائمة الأسعار (مثال: قائمة تجار الصعيد)">' +
+          '<input id="plNewDisc" type="number" class="form-control" placeholder="نسبة الخصم من السعر الأساسي %" value="0">' +
+          '<button type="button" id="plAddBtn" class="btn btn-primary">+ إضافة قائمة</button>' +
+        '</div>' +
+        '<div class="card"><table class="kv-table"><thead><tr><th>اسم القائمة</th><th>نسبة الخصم التلقائية</th><th>حذف</th></tr></thead><tbody>' +
+          d.priceLists.map(function (p, i) {
+            return '<tr><td><b>' + p.name + '</b></td><td><span class="badge badge-green">' + p.discountPct + '%</span></td>' +
+              '<td>' + (i > 0 ? '<button class="btn btn-danger" style="padding:3px 8px;" data-delpl="' + i + '">🗑️</button>' : 'أساسية') + '</td></tr>';
+          }).join('') +
+        '</tbody></table></div>';
+
+      document.getElementById('plAddBtn').onclick = function () {
+        var nm = document.getElementById('plNewName').value.trim(); if (!nm) return;
+        d.priceLists.push({ id: 'pl_' + Date.now().toString(36), name: nm, discountPct: Number(document.getElementById('plNewDisc').value || 0) });
+        appRef.saveDB(); appRef.navigate('price_lists');
+      };
+      container.querySelectorAll('[data-delpl]').forEach(function (b) {
+        b.onclick = function () { d.priceLists.splice(Number(b.getAttribute('data-delpl')), 1); appRef.saveDB(); appRef.navigate('price_lists'); };
+      });
+    };
+
+    // 5. شاشة التحليلات المالية الشاملة للعملاء والموردين (منفصل أو ككل)
+    app.modules.crm_analytics = function (container, appRef) {
+      ensureCrmData(appRef);
+      var d = appRef.db;
+      var cur = d.settings.currency || 'ج.م';
+
+      var totalCustReceivables = d.customers.reduce(function (s, c) { return s + Number(c.balance || 0); }, 0);
+      var totalSuppPayables = d.suppliers.reduce(function (s, x) { return s + Number(x.balance || 0); }, 0);
+
+      container.innerHTML =
+        '<div class="page-header"><h2 class="page-title">📊 التحليلات المالية الشاملة للعملاء والموردين</h2><button class="btn btn-light" onclick="window.print()">🖨️ طباعة التحليل</button></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;">' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">عدد العملاء المسجلين</div><div style="font-size:1.4rem;font-weight:900;">' + d.customers.length + '</div></div>' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">إجمالي مستحقاتنا لدى العملاء</div><div style="font-size:1.4rem;font-weight:900;color:#dc2626;">' + totalCustReceivables.toFixed(2) + ' ' + cur + '</div></div>' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">عدد الموردين المسجلين</div><div style="font-size:1.4rem;font-weight:900;">' + d.suppliers.length + '</div></div>' +
+          '<div class="card"><div style="color:#64748b;font-size:.82rem;">إجمالي مستحقات الموردين علينا</div><div style="font-size:1.4rem;font-weight:900;color:#f59e0b;">' + totalSuppPayables.toFixed(2) + ' ' + cur + '</div></div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<h4 style="margin:0 0 10px;">📈 التحليل المالي التفصيلي لكل عميل على حدة</h4>' +
+          '<table class="kv-table"><thead><tr><th>العميل</th><th>التصنيف</th><th>إجمالي المشتريات (فواتير)</th><th>إجمالي المدفوعات</th><th>الرصيد المتبقي</th><th>نسبة التحصيل</th></tr></thead><tbody>' +
+          d.customers.map(function (c) {
+            var invs = d.invoices.filter(function (i) { return i.customerId === c.id || i.customerName === c.name; });
+            var sales = invs.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+            var paid = invs.reduce(function (s, i) { return s + Number(i.paid || 0); }, 0);
+            var pct = sales > 0 ? Math.round((paid / sales) * 100) : 100;
+            return '<tr><td><b>' + c.name + '</b></td><td>' + (c.category || 'عام') + '</td><td>' + sales.toFixed(2) + '</td><td style="color:#059669;">' + paid.toFixed(2) + '</td><td style="color:#dc2626;"><b>' + Number(c.balance || 0).toFixed(2) + '</b></td><td><span class="badge badge-blue">' + pct + '%</span></td></tr>';
+          }).join('') +
+          '</tbody></table>' +
+        '</div>';
+    };
+
+    if (app.db) {
+      app.buildSidebar();
+      var cur = localStorage.getItem('kv_last_route');
+      if (cur && ['customers', 'price_lists', 'crm_analytics'].indexOf(cur) !== -1) {
+        app.navigate(cur);
+      }
+    }
+  }
+
+  initCRMPortal();
+})();

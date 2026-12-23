@@ -344,4 +344,37 @@
   }
 
   initCRMPortal();
+    // تنظيف وترتيب الشريط العلوي (الهيدر) ليكون نظيفاً مثل Daftra + تحديث الكاش تلقائياً
+  function cleanTopbarAndAutoRefresh() {
+    var app = window.Korvexa;
+    if (!app || app._topbarCleaned) return;
+    app._topbarCleaned = true;
+
+    // مسح أي كاش قديم للـ Service Worker لضمان ظهور التحديثات أولاً بأول
+    if ('caches' in window) {
+      caches.keys().then(function (names) {
+        names.forEach(function (name) { caches.delete(name); });
+      });
+    }
+
+    function organizeHeader() {
+      var topLeft = document.querySelector('.topbar-left');
+      if (!topLeft) return;
+
+      // إخفاء الأزرار المزدحمة من الشريط العلوي ونقلها لقائمة حسابي المنسدلة
+      var idsToHide = ['btnCloudSync', 'btnLogout', 'themeSelect', 'btnHeaderSupport'];
+      idsToHide.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+    }
+
+    var origEnter = app.enterApp.bind(app);
+    app.enterApp = function (isNewLogin) {
+      origEnter(isNewLogin);
+      organizeHeader();
+    };
+    organizeHeader();
+  }
+  setTimeout(cleanTopbarAndAutoRefresh, 100);
 })();

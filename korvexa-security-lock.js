@@ -219,3 +219,4 @@
       if (trig) trig.style.display = 'inline-block';
     }
   });
+  })();

@@ -906,5 +906,70 @@
     });
   }
   setTimeout(initProCommandPalette, 200);
+  // إضافة ميزة إنشاء وحذف اختصارات يدوية مخصصة داخل لوحة الأوامر السريعة (+)
+  document.addEventListener('click', function (e) {
+    var modal = document.getElementById('kvCommandModal');
+    if (!modal) return;
+    var app = window.Korvexa;
+    if (!app || !app.db) return;
 
-})();
+    // حقن زر "+ تعيين اختصار يدوي" بجانب زر تثبيت الصفحة الحالية
+    var pinBtn = document.getElementById('kvPinCurrentPageBtn');
+    if (pinBtn && !document.getElementById('kvAddManualShortcutBtn')) {
+      var addManualBtn = document.createElement('button');
+      addManualBtn.id = 'kvAddManualShortcutBtn';
+      addManualBtn.type = 'button';
+      addManualBtn.style.cssText = 'background:#ecfdf5;color:#059669;border:1px solid #a7f3d0;border-radius:8px;padding:7px 14px;font-family:Cairo,sans-serif;font-weight:800;font-size:.84rem;cursor:pointer;margin-right:8px;';
+      addManualBtn.textContent = '+ تعيين اختصار يدوي';
+      pinBtn.insertAdjacentElement('afterend', addManualBtn);
+
+      var manualForm = document.createElement('div');
+      manualForm.id = 'kvManualShortcutForm';
+      manualForm.style.cssText = 'display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-top:10px;grid-template-columns:1.3fr 1.5fr auto;gap:8px;align-items:center;';
+      manualForm.innerHTML =
+        '<input id="msTitleInp" class="form-control" placeholder="اسم الاختصار (مثال: يومية الكاشير)">' +
+        '<select id="msRouteSel" class="form-control">' +
+          '<option value="new_invoice">إنشاء فاتورة مبيعات</option>' +
+          '<option value="pos_screen">نقطة البيع POS</option>' +
+          '<option value="customers">إدارة العملاء</option>' +
+          '<option value="customer_statement">كشف حساب عميل</option>' +
+          '<option value="suppliers">إدارة الموردين</option>' +
+          '<option value="new_purchase">إنشاء فاتورة شراء</option>' +
+          '<option value="products">المنتجات والمخزون</option>' +
+          '<option value="stock_card">كارت الصنف وحركة المخزون</option>' +
+          '<option value="vouchers">الأذون المخزنية</option>' +
+          '<option value="mfg_orders">أوامر التصنيع</option>' +
+          '<option value="checks_received">الشيكات المستلمة</option>' +
+          '<option value="checks_paid">الشيكات المدفوعة</option>' +
+          '<option value="checks_clearing">تقرير مقاصة الشيكات</option>' +
+          '<option value="new_journal">إضافة قيد يومية</option>' +
+          '<option value="coa">شجرة الحسابات</option>' +
+          '<option value="assets">الأصول الثابتة والإهلاك</option>' +
+          '<option value="employees">ملفات الموظفين</option>' +
+          '<option value="payroll">مسير الرواتب</option>' +
+          '<option value="reports">مركز التقارير الشامل</option>' +
+        '</select>' +
+        '<button type="button" id="msSaveBtn" class="btn btn-primary" style="padding:8px 14px;">✔ حفظ</button>';
+      pinBtn.parentElement.insertAdjacentElement('afterend', manualForm);
+
+      addManualBtn.onclick = function () {
+        manualForm.style.display = (manualForm.style.display === 'none') ? 'grid' : 'none';
+        if (manualForm.style.display === 'grid') document.getElementById('msTitleInp').focus();
+      };
+
+      document.getElementById('msSaveBtn').onclick = function () {
+        var title = document.getElementById('msTitleInp').value.trim();
+        var sel = document.getElementById('msRouteSel');
+        var route = sel.value;
+        if (!title) title = sel.options[sel.selectedIndex].textContent;
+
+        app.db.settings.customPinnedShortcuts = app.db.settings.customPinnedShortcuts || [];
+        app.db.settings.customPinnedShortcuts.unshift({ title: title, route: route, pinned: true, manual: true });
+        app.saveDB();
+        app.toast('✅ تم إضافة الاختصار (' + title + ') بنجاح');
+        modal.remove();
+        var plusBtn = document.getElementById('mhPlusBtn') || document.getElementById('kvQuickPlusBtn');
+        if (plusBtn) plusBtn.click();
+      };
+    }
+  });

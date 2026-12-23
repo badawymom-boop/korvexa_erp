@@ -3,268 +3,145 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Korvexa Cloud ERP — منصة إدارة الأعمال السحابية المتكاملة</title>
+  <title>Korvexa Cloud ERP — الذكاء التشغيلي، في أنقى صوره</title>
+  <link rel="icon" href="logo-icon.png" />
   <link rel="manifest" href="manifest.json" />
-  <link href="https://googleapis.com" rel="stylesheet" />
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root {
-      --primary: #10b981;
-      --primary-dark: #059669;
-      --primary-soft: #ecfdf5;
-      --secondary: #2563eb;
-      --dark: #0f172a;
+      --primary: #06b6d4;
+      --primary-dark: #0284c7;
+      --accent: #10b981;
+      --navy: #0a1931;
       --text: #1e293b;
       --muted: #64748b;
       --border: #e2e8f0;
     }
-
     * { box-sizing: border-box; scroll-behavior: smooth; }
     body, html { margin: 0; padding: 0; font-family: 'Cairo', sans-serif; color: var(--text); background: #ffffff; }
 
-    /* الشريط العلوي */
     .navbar {
-      height: 74px; background: rgba(255,255,255,0.97); backdrop-filter: blur(8px);
+      height: 76px; background: rgba(255,255,255,0.97); backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000;
       display: flex; align-items: center; justify-content: space-between; padding: 0 6%;
     }
-    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--dark); font-weight: 900; font-size: 1.45rem; }
-    .nav-links { display: flex; align-items: center; gap: 26px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .nav-links { display: flex; align-items: center; gap: 24px; }
     .nav-links a { text-decoration: none; color: #334155; font-weight: 700; font-size: 0.94rem; transition: 0.15s; }
-    .nav-links a:hover { color: var(--primary); }
+    .nav-links a:hover { color: var(--primary-dark); }
     .nav-actions { display: flex; align-items: center; gap: 10px; }
 
     .btn {
-      font-family: 'Cairo', sans-serif; border: none; border-radius: 9px; padding: 10px 20px;
-      font-weight: 800; font-size: 0.9rem; cursor: pointer; transition: 0.18s;
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none;
+      padding: 10px 20px; border-radius: 10px; font-family: 'Cairo', sans-serif;
+      font-weight: 800; font-size: 0.92rem; text-decoration: none; display: inline-flex;
+      align-items: center; gap: 8px; cursor: pointer; border: none; transition: 0.15s;
     }
-    .btn-green { background: var(--primary); color: #fff; box-shadow: 0 6px 18px rgba(16,185,129,0.28); }
-    .btn-green:hover { background: var(--primary-dark); transform: translateY(-1px); }
-    .btn-blue { background: var(--secondary); color: #fff; }
-    .btn-blue:hover { background: #1d4ed8; }
-    .btn-ghost { background: #f8fafc; color: #334155; border: 1px solid var(--border); }
-    .btn-ghost:hover { background: #f1f5f9; }
+    .btn-primary { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 8px 20px rgba(16,185,129,0.25); }
+    .btn-primary:hover { filter: brightness(1.05); }
+    .btn-navy { background: #0a1931; color: #fff; }
+    .btn-outline { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; }
 
-    /* قسم البداية Hero */
     .hero {
-      padding: 72px 6% 62px; text-align: center;
-      background: radial-gradient(circle at 50% 0%, #ecfdf5 0%, #ffffff 72%);
+      padding: 68px 6% 64px; text-align: center;
+      background: radial-gradient(circle at top, #f0f9ff 0%, #ffffff 70%);
     }
     .hero-badge {
-      display: inline-block; background: #d1fae5; color: #065f46; padding: 6px 18px;
-      border-radius: 99px; font-weight: 800; font-size: 0.85rem; margin-bottom: 16px;
+      display: inline-block; background: #e0f2fe; color: #0369a1;
+      padding: 6px 16px; border-radius: 99px; font-weight: 800; font-size: 0.84rem; margin-bottom: 14px;
     }
-    .hero h1 { font-size: 2.8rem; font-weight: 900; color: var(--dark); margin: 0 0 16px; line-height: 1.25; }
-    .hero p { max-width: 760px; margin: 0 auto 28px; font-size: 1.1rem; color: #475569; line-height: 1.75; }
-    .hero-cta { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
-    .hero-perks { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; font-size: 0.9rem; font-weight: 700; color: #475569; }
-    .hero-perks b { color: var(--primary); }
+    .hero h1 { font-size: 2.5rem; font-weight: 900; color: #0a1931; margin: 0 0 10px; line-height: 1.3; }
+    .hero h1 span { color: #0284c7; }
+    .hero-tagline { font-size: 1.25rem; font-weight: 800; color: #059669; margin: 0 0 14px; }
+    .hero p { max-width: 760px; margin: 0 auto 28px; color: #475569; font-size: 1.04rem; line-height: 1.75; }
+    .hero-btns { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+    .trust-strip { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; margin-top: 26px; font-size: 0.86rem; font-weight: 700; color: #475569; }
 
-    /* الأقسام */
-    .section { padding: 64px 6%; }
-    .section-alt { background: #f8fafc; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-    .sec-head { text-align: center; margin-bottom: 38px; }
-    .sec-head h2 { font-size: 1.95rem; font-weight: 900; color: var(--dark); margin: 0 0 8px; }
-    .sec-head p { color: var(--muted); font-size: 1rem; margin: 0; }
+    .section { padding: 60px 6%; }
+    .section-alt { background: #f8fafc; }
+    .sec-title { text-align: center; font-size: 1.85rem; font-weight: 900; color: #0a1931; margin: 0 0 8px; }
+    .sec-sub { text-align: center; color: #64748b; margin: 0 0 36px; font-size: 1rem; }
 
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
-    .feat-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 24px 20px; transition: 0.2s; }
-    .feat-card:hover { transform: translateY(-4px); border-color: var(--primary); box-shadow: 0 12px 28px rgba(15,23,42,0.06); }
-    .feat-ico { width: 48px; height: 48px; border-radius: 12px; background: var(--primary-soft); color: var(--primary-dark); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 14px; }
-    .feat-card h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 800; }
-    .feat-card p { margin: 0; font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
-
-    /* خطط الاشتراك والحاسبة التفاعلية */
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; max-width: 1140px; margin: 0 auto; }
-    .plan-card {
-      background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 28px 24px;
-      display: flex; flex-direction: column; justify-content: space-between; position: relative;
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; max-width: 1180px; margin: 0 auto; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1180px; margin: 0 auto; }
+    .feat-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 24px 20px;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.04); transition: 0.2s;
     }
-    .plan-card.popular { border: 2px solid var(--primary); box-shadow: 0 16px 36px rgba(16,185,129,0.14); }
-    .pop-tag { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff; padding: 3px 14px; border-radius: 99px; font-size: 0.78rem; font-weight: 800; }
-    .plan-price { font-size: 2.1rem; font-weight: 900; color: var(--dark); margin: 10px 0; }
-    .plan-price small { font-size: 0.88rem; font-weight: 600; color: var(--muted); }
-    .plan-list { list-style: none; padding: 0; margin: 14px 0 22px; display: flex; flex-direction: column; gap: 9px; font-size: 0.88rem; }
-    .plan-list li::before { content: '✔ '; color: var(--primary); font-weight: 900; }
+    .feat-card:hover { transform: translateY(-4px); border-color: #06b6d4; }
+    .feat-ico { font-size: 2rem; margin-bottom: 10px; }
+    .feat-card h3 { margin: 0 0 8px; font-size: 1.1rem; color: #0a1931; }
+    .feat-card p { margin: 0; font-size: 0.88rem; color: #64748b; line-height: 1.65; }
 
-    .user-counter { display: flex; align-items: center; justify-content: center; gap: 12px; background: #f1f5f9; padding: 8px 14px; border-radius: 10px; margin: 10px 0; }
-    .user-counter button { width: 30px; height: 30px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; font-weight: 900; cursor: pointer; font-size: 1.1rem; }
-
-    .footer { background: var(--dark); color: #94a3b8; padding: 30px 6%; text-align: center; font-size: 0.88rem; }
-
-    @media (max-width: 950px) {
-      .grid-4 { grid-template-columns: repeat(2, 1fr); }
-      .grid-3 { grid-template-columns: 1fr; }
-      .nav-links { display: none; }
-      .hero h1 { font-size: 2rem; }
-    }
+    footer { background: #0a1931; color: #cbd5e1; padding: 36px 6%; text-align: center; font-size: 0.88rem; }
+    @media (max-width: 920px) { .nav-links { display: none; } .grid-4, .grid-3 { grid-template-columns: 1fr; } .hero h1 { font-size: 1.85rem; } }
   </style>
 </head>
 <body>
-
-  <!-- الشريط العلوي بهوية Korvexa المنفردة -->
   <nav class="navbar">
-    <a href="#" class="brand">
-      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-        <defs>
-          <linearGradient id="kvGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#10b981"/>
-            <stop offset="1" stop-color="#059669"/>
-          </linearGradient>
-        </defs>
-        <rect width="40" height="40" rx="11" fill="url(#kvGrad)"/>
-        <path d="M12 10V30M12 20L26 10M18 16L28 30" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="29" cy="11" r="3" fill="#fde047"/>
-      </svg>
-      <span>Korvexa <span style="color:#10b981;">Cloud</span></span>
+    <a href="index.html" class="brand">
+      <img src="logo-full.png" alt="Korvexa Cloud ERP" style="height:46px;width:auto;border-radius:8px;display:block;">
     </a>
-
     <div class="nav-links">
-      <a href="#programs">البرامج والتطبيقات</a>
+      <a href="#modules">البرامج والتطبيقات</a>
       <a href="#sectors">مجالات العمل</a>
-      <a href="#pricing">خطط الاشتراك</a>
-      <a href="admin.html">تجربة 21 يوم مجاناً</a>
+      <a href="#why">لماذا Korvexa؟</a>
+      <a href="admin.html">تجربة 21 يوماً مجاناً</a>
     </div>
-
     <div class="nav-actions">
-      <a href="portal.html" class="btn btn-ghost" title="لوحة تحكم مدير المنصة">👑 إدارة المنصة</a>
-      <a href="app.html" class="btn btn-ghost">🔐 تسجيل الدخول</a>
-      <a href="admin.html" class="btn btn-green">ابدأ 21 يوماً مجاناً</a>
+      <a href="app.html" class="btn btn-outline">🔐 تسجيل الدخول</a>
+      <a href="admin.html" class="btn btn-primary">ابدأ 21 يوماً مجاناً</a>
     </div>
   </nav>
 
-  <!-- قسم Hero -->
   <section class="hero">
-    <div class="hero-badge">✨ منصة SaaS سحابية متكاملة — تجربة مجانية كاملة لمدة 21 يوماً</div>
-    <h1>نظام ERP متكامل لإدارة أعمالك ومؤسستك</h1>
+    <div class="hero-badge">✦ منصة SaaS سحابية متكاملة — تجربة مجانية شاملة لمدة 21 يوماً</div>
+    <h1>Korvexa Cloud ERP — <span>الذكاء التشغيلي، في أنقى صوره.</span></h1>
+    <div class="hero-tagline">عقلك السحابي لإدارة أعمالك — حيث تتحول الفوضى إلى أرقام واضحة.</div>
     <p>
-      <strong>Korvexa Cloud ERP</strong> هو شريكك الرقمي لإدارة المبيعات، نقاط البيع (POS)، المخزون، التصنيع، الحسابات العامة، مقاصة الشيكات، السيارات والأسطول، والموارد البشرية في منصة سحابية واحدة تدعم أكثر من 50 نشاطاً تجارياً وصناعياً وخدمياً.
+      شريكك الرقمي لإدارة المبيعات، نقاط البيع (POS)، المخزون، التصنيع، الحسابات العامة، ومقاصة الشيكات والموارد البشرية في منصة سحابية واحدة تدعم أكثر من 50 نشاطاً تجارياً وصناعياً وخدمياً.
     </p>
-    <div class="hero-cta">
-      <a href="admin.html" class="btn btn-green" style="padding:14px 30px;font-size:1.05rem;">🚀 أنشئ حساب شركتك الآن (21 يوم مجاناً)</a>
-      <a href="app.html" class="btn btn-blue" style="padding:14px 26px;font-size:1.05rem;">🔐 الدخول إلى نظامك</a>
+    <div class="hero-btns">
+      <a href="admin.html" class="btn btn-primary" style="padding:14px 28px;font-size:1.05rem;">🚀 أنشئ حساب شركتك الآن (21 يوم مجاناً)</a>
+      <a href="app.html" class="btn btn-navy" style="padding:14px 28px;font-size:1.05rem;">🔐 الدخول إلى نظامك</a>
     </div>
-    <div class="hero-perks">
-      <span><b>✦</b> 21 يوم تجربة مجانية شاملة</span>
-      <span><b>✦</b> لا حاجة لبطاقة ائتمان</span>
-      <span><b>✦</b> صلاحيات مخصصة لكل موظف</span>
-      <span><b>✦</b> مزامنة سحابية لحظية 100%</span>
+    <div class="trust-strip">
+      <span>✦ 21 يوم تجربة مجانية شاملة</span>
+      <span>✦ لا حاجة لبطاقة ائتمان</span>
+      <span>✦ صلاحيات مخصصة لكل موظف</span>
+      <span>✦ مزامنة سحابية لحظية 100%</span>
     </div>
   </section>
 
-  <!-- البرامج والتطبيقات -->
-  <section class="section section-alt" id="programs">
-    <div class="sec-head">
-      <h2>كل ما يحتاجه نشاطك في منصة سحابية واحدة</h2>
-      <p>تطبيقات مترابطة محاسبياً ومخزنياً تعمل بسلاسة على الكمبيوتر، الكاشير، والهاتف</p>
-    </div>
+  <section id="modules" class="section section-alt">
+    <h2 class="sec-title">كل ما يحتاجه نشاطك في منصة سحابية واحدة</h2>
+    <p class="sec-sub">تطبيقات مترابطة محاسبياً ومخزنياً تعمل بسلاسة على الكمبيوتر، الكاشير، والهاتف</p>
     <div class="grid-4">
-      <div class="feat-card"><div class="feat-ico">🧾</div><h3>المبيعات ونقاط البيع (POS)</h3><p>إصدار الفواتير وعروض الأسعار والأقساط وكاشير سريع مع طباعة A4 وحراري 80mm.</p></div>
-      <div class="feat-card"><div class="feat-ico">📦</div><h3>المخزون والتصنيع (BOM)</h3><p>الأذون المخزنية، التلفيات، الجرد، قوائم مواد الإنتاج، وأوامر التصنيع بالتكلفة الفعلية.</p></div>
-      <div class="feat-card"><div class="feat-ico">📒</div><h3>الحسابات العامة والشيكات</h3><p>قيود يومية آلية، دليل حسابات، مراكز تكلفة، مقاصة الشيكات وتنبيه الاستحقاق قبلها بـ 5 أيام.</p></div>
-      <div class="feat-card"><div class="feat-ico">🚛</div><h3>الأسطول والقطاعات المتخصصة</h3><p>إدارة السيارات والرحلات، بالإضافة لموديولات المدارس، المستشفيات والعيادات، والمقاولات.</p></div>
+      <div class="feat-card"><div class="feat-ico">🧾</div><h3>المبيعات ونقاط البيع POS</h3><p>فواتير سريعة، شاشة كاشير بالباركود، عروض أسعار، ومرتجعات مترابطة لحظياً.</p></div>
+      <div class="feat-card"><div class="feat-ico">📦</div><h3>المخزون والمستودعات</h3><p>تعدد المخازن، التحويلات المخزنية، كارت الصنف، الجرد بالباركود، وتنبيهات النواقص.</p></div>
+      <div class="feat-card"><div class="feat-ico">📒</div><h3>الحسابات العامة والقيود</h3><p>شجرة حسابات حية، قيود يومية تلقائية، دفتر أستاذ، ميزان مراجعة، وقائمة دخل وميزانية.</p></div>
+      <div class="feat-card"><div class="feat-ico">📑</div><h3>دورة الشيكات والمقاصة</h3><p>حافظة شيكات مستلمة ومدفوعة، دفاتر شيكات، وتنبيهات استحقاق قبل الموعد بـ 5 أيام.</p></div>
+      <div class="feat-card"><div class="feat-ico">👥</div><h3>العملاء والموردون والأسعار</h3><p>قوائم أسعار مخصصة لكل عميل، تعدد العناوين، وبوابة دخول مستقلة للعميل والمورد.</p></div>
+      <div class="feat-card"><div class="feat-ico">🏭</div><h3>التصنيع والإنتاج (BOM)</h3><p>قوائم مواد خام، أوامر تشغيل، وحساب تكلفة المنتج التام وتحديث المخزون آلياً.</p></div>
+      <div class="feat-card"><div class="feat-ico">👔</div><h3>الموارد البشرية والرواتب</h3><p>ملفات الموظفين والعقود، الحضور والغياب، الإجازات، السلف، ومسير الرواتب الآلي.</p></div>
+      <div class="feat-card"><div class="feat-ico">🚚</div><h3>السيارات والقطاعات المتخصصة</h3><p>إدارة أسطول النقل، بالإضافة إلى قطاعات المدارس، المستشفيات، والمقاولات.</p></div>
     </div>
   </section>
 
-  <!-- مجالات العمل -->
-  <section class="section" id="sectors">
-    <div class="sec-head">
-      <h2>مصمم ليناسب أكثر من 50 مجالاً ونشاطاً</h2>
-      <p>يتم تفعيل الموديولات الخاصة بنشاطك تلقائياً بمجرد التسجيل</p>
-    </div>
-    <div class="grid-4">
-      <div class="feat-card"><h3>🏭 المصانع وورش الإنتاج</h3><p>معادلات التصنيع BOM، خامات تحت التشغيل، وحساب تكلفة المنتج التام.</p></div>
-      <div class="feat-card"><h3>🛒 المحلات والسوبر ماركت</h3><p>كاشير POS سريع بالباركود، صلاحيات الكاشير، وجرد الأصناف.</p></div>
-      <div class="feat-card"><h3>🚛 شركات النقل والسيارات</h3><p>متابعة المركبات، السائقين، مصروفات الوقود والصيانة، وربحية كل سيارة.</p></div>
-      <div class="feat-card"><h3>🏥 المدارس والعيادات والمقاولات</h3><p>شؤون الطلاب والمصروفات، ملفات المرضى والكشوفات، والمستخلصات الهندسية.</p></div>
-    </div>
-  </section>
-
-  <!-- خطط الاشتراك والأسعار -->
-  <section class="section section-alt" id="pricing">
-    <div class="sec-head">
-      <h2>باقات مرنة تكبر مع حجم أعمالك</h2>
-      <p>ابدأ بتجربة مجانية كاملة لمدة 21 يوماً، واختر الباقة التي تناسب فريقك</p>
-    </div>
-
+  <section id="why" class="section">
+    <h2 class="sec-title">لماذا تختار الشركات Korvexa Cloud ERP؟</h2>
+    <p class="sec-sub">مصمم خصيصاً لرواد الأعمال والمحاسبين في مصر والوطن العربي</p>
     <div class="grid-3">
-      <!-- الباقة التجريبية -->
-      <div class="plan-card">
-        <div>
-          <span style="background:#f1f5f9;padding:4px 12px;border-radius:99px;font-size:.8rem;font-weight:800;">للبدء السريع</span>
-          <h3 style="margin:10px 0 0;font-size:1.3rem;">الباقة التجريبية</h3>
-          <div class="plan-price">0 ج.م <small>/ 21 يوم</small></div>
-          <ul class="plan-list">
-            <li>جميع تطبيقات النظام مفتوحة للتجربة</li>
-            <li>مزامنة سحابية فورية</li>
-            <li>حساب مدير + مستخدم إضافي</li>
-            <li>دعم فني مجاني للتهيئة</li>
-          </ul>
-        </div>
-        <a href="admin.html?plan=trial" class="btn btn-ghost" style="width:100%;">ابدأ التجربة المجانية (21 يوم)</a>
-      </div>
-
-      <!-- باقة الأعمال (المرنة حسب المستخدمين) -->
-      <div class="plan-card popular">
-        <div class="pop-tag">الأكثر طلباً ومرونة</div>
-        <div>
-          <span style="background:#ecfdf5;color:#059669;padding:4px 12px;border-radius:99px;font-size:.8rem;font-weight:800;">باقة الأعمال</span>
-          <h3 style="margin:10px 0 0;font-size:1.3rem;">باقة الأعمال المتكاملة</h3>
-          <div class="plan-price"><span id="calcPrice">300</span> ج.م <small>/ شهرياً</small></div>
-          <div class="user-counter">
-            <span style="font-size:.82rem;font-weight:700;">مستخدمون إضافيون:</span>
-            <button type="button" id="btnMinusU">-</button>
-            <b id="extraUsersCnt">0</b>
-            <button type="button" id="btnPlusU">+</button>
-          </div>
-          <div style="text-align:center;font-size:.78rem;color:#64748b;">المدير الأساسي: 300 ج.م | كل مستخدم إضافي: 50 ج.م</div>
-          <ul class="plan-list">
-            <li>فواتير ومنتجات وقيود غير محدودة</li>
-            <li>صلاحيات مخصصة (كاشير / مخزن / محاسب)</li>
-            <li>مقاصة الشيكات وتنبيهات الاستحقاق</li>
-            <li>120 تقرير مالي وتحليلي + AI</li>
-          </ul>
-        </div>
-        <a id="btnSubBiz" href="admin.html?plan=business&users=1" class="btn btn-green" style="width:100%;">اشترك الآن (1 مستخدم)</a>
-      </div>
-
-      <!-- باقة المؤسسات والقطاعات -->
-      <div class="plan-card">
-        <div>
-          <span style="background:#eff6ff;color:#2563eb;padding:4px 12px;border-radius:99px;font-size:.8rem;font-weight:800;">للشركات والمصانع</span>
-          <h3 style="margin:10px 0 0;font-size:1.3rem;">باقة المؤسسات والقطاعات</h3>
-          <div class="plan-price">650 ج.م <small>/ شهرياً</small></div>
-          <ul class="plan-list">
-            <li>تشمل 5 مستخدمين بصلاحيات كاملة</li>
-            <li>تفعيل التصنيع + الأسطول والسيارات</li>
-            <li>تفعيل المدارس / المستشفيات / المقاولات</li>
-            <li>أولوية الدعم الفني والنسخ الاحتياطي</li>
-          </ul>
-        </div>
-        <a href="admin.html?plan=enterprise&users=5" class="btn btn-blue" style="width:100%;">اشترك في باقة المؤسسات</a>
-      </div>
+      <div class="feat-card"><div class="feat-ico">🧩</div><h3>ادفع فقط مقابل ما تحتاجه</h3><p>مرونة كاملة في اختيار البرامج وعدد المستخدمين مع خصم 15% وموديول هدية في الاشتراك السنوي.</p></div>
+      <div class="feat-card"><div class="feat-ico">📱</div><h3>يعمل على الهاتف والتابلت (PWA)</h3><p>تطبيق ويب متقدم مع QR Code للربط السريع وفاحص الأسعار وماسح المصروفات.</p></div>
+      <div class="feat-card"><div class="feat-ico">🛡️</div><h3>أمان وعزل تام للبيانات</h3><p>قاعدة بيانات مستقلة لكل شركة، نسخ احتياطي بنقرة واحدة، وسجل مراقبة لحركات المستخدمين.</p></div>
     </div>
   </section>
 
-  <footer class="footer">
-    جميع الحقوق محفوظة © 2026 منصة <strong>Korvexa Cloud ERP</strong> لإدارة الأعمال والمؤسسات السحابية
+  <footer>
+    <div style="font-weight:900;color:#fff;font-size:1.1rem;margin-bottom:6px;">Korvexa Cloud ERP — الذكاء التشغيلي، في أنقى صوره.</div>
+    <div>© 2026 جميع الحقوق محفوظة لمنصة Korvexa السحابية لإدارة الأعمال.</div>
   </footer>
-
-  <script>
-    (function () {
-      var extra = 0;
-      function updateCalc() {
-        var total = 300 + (extra * 50);
-        document.getElementById('extraUsersCnt').textContent = extra;
-        document.getElementById('calcPrice').textContent = total;
-        var totalUsers = 1 + extra;
-        var btn = document.getElementById('btnSubBiz');
-        btn.textContent = 'اشترك الآن (' + totalUsers + ' مستخدم)';
-        btn.href = 'admin.html?plan=business&users=' + totalUsers;
-      }
-      document.getElementById('btnPlusU').onclick = function () { extra++; updateCalc(); };
-      document.getElementById('btnMinusU').onclick = function () { if (extra > 0) { extra--; updateCalc(); } };
-    })();
-  </script>
 </body>
 </html>

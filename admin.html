@@ -3,293 +3,385 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>إنشاء حساب جديد — Korvexa Cloud ERP (21 يوم مجاناً)</title>
+  <title>إنشاء حساب واختيار الموديولات — Korvexa Cloud ERP</title>
   <link href="https://googleapis.com" rel="stylesheet" />
   <style>
     :root {
       --primary: #10b981;
       --primary-dark: #059669;
       --primary-soft: #ecfdf5;
+      --secondary: #2563eb;
       --dark: #0f172a;
       --text: #1e293b;
       --muted: #64748b;
       --border: #e2e8f0;
     }
     * { box-sizing: border-box; }
-    body, html { margin: 0; padding: 0; font-family: 'Cairo', sans-serif; background: #f8fafc; color: var(--text); min-height: 100vh; }
+    body, html { margin: 0; padding: 0; font-family: 'Cairo', sans-serif; background: #f1f5f9; color: var(--text); }
 
-    .reg-container {
-      max-width: 1120px; margin: 28px auto; padding: 0 16px;
-      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 0;
-      background: #fff; border: 1px solid var(--border); border-radius: 20px;
-      overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,0.08);
+    .reg-wrap {
+      max-width: 1200px; margin: 24px auto; padding: 0 16px;
+      display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 20px; align-items: start;
     }
 
-    .form-side { padding: 34px 38px; }
-    .form-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-    .form-top h2 { margin: 0; font-size: 1.65rem; font-weight: 900; color: var(--dark); }
-    .home-link { text-decoration: none; color: #2563eb; font-weight: 700; font-size: 0.9rem; }
-
-    .form-group { margin-bottom: 14px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 26px 28px; box-shadow: 0 10px 30px rgba(15,23,42,0.05); }
+    .form-group { margin-bottom: 13px; }
     .form-group label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
-    .form-control {
-      width: 100%; padding: 10px 13px; border: 1px solid #cbd5e1; border-radius: 9px;
-      font-family: 'Cairo', sans-serif; font-size: 0.9rem; background: #fff;
-    }
+    .form-control { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-family: 'Cairo', sans-serif; font-size: 0.9rem; }
     .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(16,185,129,0.15); }
 
-    .phone-row { display: grid; grid-template-columns: 125px 1fr; gap: 8px; }
-    .domain-row { display: flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 9px; overflow: hidden; }
-    .domain-row input { border: none; flex: 1; padding: 10px 12px; font-family: 'Cairo', sans-serif; font-size: 0.9rem; direction: ltr; text-align: right; }
-    .domain-row input:focus { outline: none; }
-    .domain-suffix { background: #f1f5f9; color: #475569; padding: 10px 12px; font-weight: 700; font-size: 0.85rem; border-right: 1px solid #cbd5e1; direction: ltr; }
+    .phone-row { display: grid; grid-template-columns: 120px 1fr; gap: 8px; }
+
+    /* شبكة اختيار الموديولات */
+    .mods-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 8px; }
+    .mod-item {
+      border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 11px;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+      transition: 0.15s; background: #fff; font-size: 0.83rem; font-weight: 700;
+    }
+    .mod-item.checked { border-color: var(--primary); background: var(--primary-soft); color: #065f46; }
+    .mod-price { font-size: 0.78rem; color: #059669; font-weight: 800; }
+
+    .bonus-box {
+      background: linear-gradient(135deg, #fef3c7, #ecfdf5); border: 1px dashed #10b981;
+      border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: none;
+    }
 
     .btn-submit {
       width: 100%; padding: 13px; background: var(--primary); color: #fff; border: none;
       border-radius: 10px; font-family: 'Cairo', sans-serif; font-size: 1.02rem; font-weight: 800;
-      cursor: pointer; margin-top: 8px; box-shadow: 0 8px 20px rgba(16,185,129,0.25); transition: 0.18s;
+      cursor: pointer; margin-top: 12px; box-shadow: 0 8px 20px rgba(16,185,129,0.25);
     }
     .btn-submit:hover { background: var(--primary-dark); }
 
-    /* الجانب التعريفي بشعار Korvexa */
-    .brand-side {
-      background: linear-gradient(155deg, #ecfdf5 0%, #eff6ff 100%);
-      padding: 40px 34px; border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; justify-content: center;
-    }
-    .brand-logo { display: flex; align-items: center; gap: 12px; font-size: 1.7rem; font-weight: 900; color: var(--dark); margin-bottom: 18px; }
-    .brand-side h3 { font-size: 1.3rem; font-weight: 800; color: var(--dark); margin: 0 0 10px; line-height: 1.5; }
-    .brand-side p { color: #475569; font-size: 0.92rem; line-height: 1.7; margin: 0 0 22px; }
-
-    .feat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .feat-pill {
-      background: rgba(255,255,255,0.85); border: 1px solid #d1fae5; border-radius: 10px;
-      padding: 10px 12px; font-weight: 700; font-size: 0.85rem; color: #065f46;
-      display: flex; align-items: center; gap: 8px;
-    }
-
-    @media (max-width: 900px) {
-      .reg-container { grid-template-columns: 1fr; margin: 12px auto; }
-      .brand-side { order: -1; padding: 26px; }
-    }
+    @media (max-width: 920px) { .reg-wrap { grid-template-columns: 1fr; } .mods-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
 
-  <div class="reg-container">
-    <!-- عمود نموذج التسجيل -->
-    <div class="form-side">
-      <div class="form-top">
-        <h2>إنشاء حساب جديد</h2>
-        <a href="index.html" class="home-link">الرئيسية 🏠</a>
+  <div class="reg-wrap">
+    <!-- العمود الأيمن: بيانات الشركة واختيار الموديولات -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 style="margin:0;font-size:1.5rem;font-weight:900;">🚀 إنشاء حساب وتخصيص الباقة</h2>
+        <a href="index.html" style="text-decoration:none;color:#2563eb;font-weight:700;font-size:.88rem;">الرئيسية 🏠</a>
       </div>
 
-      <div class="form-group">
-        <label>الاسم التجاري / اسم الشركة أو المؤسسة *</label>
-        <input id="regCompany" class="form-control" placeholder="مثال: شركة النور للتجارة والمقاولات" required />
-      </div>
-
-      <div class="form-group">
-        <label>البريد الإلكتروني *</label>
-        <input id="regEmail" type="email" class="form-control" placeholder="name@company.com" required />
-      </div>
-
-      <div class="form-group">
-        <label>رقم الجوال (واتساب) *</label>
-        <div class="phone-row">
-          <select id="regDial" class="form-control">
-            <option value="+20">🇪🇬 +20</option>
-            <option value="+966">🇸🇦 +966</option>
-            <option value="+971">🇦🇪 +971</option>
-            <option value="+965">🇰🇼 +965</option>
-            <option value="+974">🇶🇦 +974</option>
-            <option value="+962">🇯🇴 +962</option>
-            <option value="+964">🇮🇶 +964</option>
-          </select>
-          <input id="regPhone" type="tel" class="form-control" placeholder="010xxxxxxxx" required />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>رابط صفحة الدخول الخاصة بشركتك *</label>
-        <div class="domain-row">
-          <input id="regSlug" placeholder="company-name" />
-          <span class="domain-suffix">.korvexa.cloud</span>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>مجال النشاط (لتفعيل التطبيقات المناسبة تلقائياً) *</label>
-        <select id="regSector" class="form-control">
-          <option value="commercial">محلات تجارية وتوزيع وجملة</option>
-          <option value="mfg">التصنيع والإنتاج والمصانع</option>
-          <option value="fleet">السيارات والنقل والخدمات اللوجستية</option>
-          <option value="education">المدارس والأكاديميات التعليمية</option>
-          <option value="medical">المستشفيات والمراكز الطبية والعيادات</option>
-          <option value="contracting">المقاولات والإنشاءات والعقارات</option>
-          <option value="all">نشاط متعدد / جميع التطبيقات</option>
-        </select>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-group">
-          <label>الباقة المطلوبة</label>
-          <select id="regPlan" class="form-control">
-            <option value="trial">تجربة مجانية شاملة (21 يوم)</option>
-            <option value="business">باقة الأعمال (300 ج.م / شهرياً)</option>
-            <option value="enterprise">باقة المؤسسات (650 ج.م / شهرياً)</option>
+          <label>الاسم التجاري / اسم الشركة *</label>
+          <input id="regCompany" class="form-control" placeholder="مثال: شركة النور للتجارة" required />
+        </div>
+        <div class="form-group">
+          <label>مجال النشاط التجاري *</label>
+          <select id="regSector" class="form-control">
+            <option value="commercial">محلات تجارية وتوزيع وجملة</option>
+            <option value="mfg">التصنيع والإنتاج والمصانع</option>
+            <option value="fleet">السيارات والنقل والأسطول</option>
+            <option value="education">المدارس والأكاديميات التعليمية</option>
+            <option value="medical">المستشفيات والمراكز الطبية</option>
+            <option value="contracting">المقاولات والإنشاءات</option>
+            <option value="all">نشاط متعدد / شامل</option>
           </select>
         </div>
         <div class="form-group">
-          <label>عدد المستخدمين</label>
+          <label>رقم الواتساب للتواصل والتفعيل *</label>
+          <div class="phone-row">
+            <select id="regDial" class="form-control">
+              <option value="+20">🇪🇬 +20</option>
+              <option value="+966">🇸🇦 +966</option>
+              <option value="+971">🇦🇪 +971</option>
+              <option value="+965">🇰🇼 +965</option>
+              <option value="+962">🇯🇴 +962</option>
+            </select>
+            <input id="regPhone" type="tel" class="form-control" placeholder="010xxxxxxxx" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>البريد الإلكتروني *</label>
+          <input id="regEmail" type="email" class="form-control" placeholder="owner@company.com" required />
+        </div>
+        <div class="form-group">
+          <label>كلمة مرور المدير العام *</label>
+          <input id="regPass" type="password" class="form-control" placeholder="••••••••" required />
+        </div>
+        <div class="form-group">
+          <label>عدد المستخدمين (المدير + الموظفين)</label>
           <input id="regUsersCount" type="number" class="form-control" value="2" min="1" />
         </div>
       </div>
 
-      <div class="form-group">
-        <label>كلمة مرور المدير العام *</label>
-        <input id="regPass" type="password" class="form-control" placeholder="••••••••" required />
+      <!-- اختيار الموديولات حسب الحاجة -->
+      <div style="margin-top:8px;">
+        <label style="font-size:.9rem;font-weight:800;color:#0f172a;">🧩 اختر البرامج والموديولات التي تحتاجها في نظامك:</label>
+        <div class="mods-grid" id="modsSelectorGrid"></div>
       </div>
 
-      <button type="button" id="btnRegisterNow" class="btn-submit">✨ ابدأ الاستخدام مجاناً (21 يوماً)</button>
-
-      <div style="text-align:center;margin-top:14px;font-size:.86rem;color:#64748b;">
-        بتسجيلك، فإنك تحصل على فترة تجريبية مجانية كاملة لمدة <strong>21 يوماً</strong>.<br>
-        هل لديك حساب بالفعل؟ <a href="app.html" style="color:#2563eb;font-weight:800;text-decoration:none;">تسجيل الدخول</a>
+      <!-- خيار مدة الاشتراك + مكافأة السنة الكاملة -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;">
+        <div class="form-group" style="margin:0;">
+          <label>نظام الاشتراك</label>
+          <select id="regBillingCycle" class="form-control">
+            <option value="trial">تجربة مجانية شاملة لمدة 21 يوماً (0 ج.م)</option>
+            <option value="monthly">اشتراك شهري حسب الموديولات المختارة</option>
+            <option value="yearly">اشتراك سنوي (12 شهر — بونص موديول مجاني!)</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>كود ترشيح / كوبون خصم (اختياري)</label>
+          <input id="regPromo" class="form-control" placeholder="KORVEXA21" />
+        </div>
       </div>
+
+      <!-- صندوق اختيار موديول البونص المجاني عند الاشتراك السنوي -->
+      <div class="bonus-box" id="annualBonusBox">
+        <div style="font-weight:800;color:#065f46;font-size:.88rem;margin-bottom:6px;">
+          🎁 مبروك! لاختيارك الاشتراك السنوي، اختر موديول بونص إضافي مجاناً طوال العام:
+        </div>
+        <select id="bonusModuleSelect" class="form-control"></select>
+      </div>
+
+      <button type="button" id="btnRegisterNow" class="btn-submit">✨ إنشاء الحساب وتفعيل التجربة (21 يوماً مجاناً)</button>
     </div>
 
-    <!-- العمود التعريفي الجانبي -->
-    <div class="brand-side">
-      <div class="brand-logo">
-        <svg width="42" height="42" viewBox="0 0 40 40" fill="none">
-          <rect width="40" height="40" rx="11" fill="#10b981"/>
-          <path d="M12 10V30M12 20L26 10M18 16L28 30" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="29" cy="11" r="3" fill="#fde047"/>
+    <!-- العمود الأيسر: ملخص التكلفة ورقم الدعم الفني -->
+    <div class="card" style="background:linear-gradient(160deg,#ffffff 0%,#ecfdf5 100%);position:sticky;top:20px;">
+      <div style="display:flex;align-items:center;gap:10px;font-size:1.4rem;font-weight:900;margin-bottom:14px;">
+        <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="10" fill="#10b981"/>
+          <path d="M12 10V30M12 20L26 10M18 16L28 30" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span>Korvexa <span style="color:#10b981;">Cloud</span></span>
       </div>
 
-      <h3>كل ما تحتاجه لإدارة أعمالك في منصة سحابية واحدة!</h3>
-      <p>
-        يدعم أكثر من 50 مجالاً مختلفاً وأكثر من 20 تطبيقاً مترابطاً لإدارة الأعمال باحترافية، مع صلاحيات مخصصة لكل موظف ومزامنة سحابية فورية.
-      </p>
+      <div style="background:#fff;border:1px solid #d1fae5;border-radius:12px;padding:14px;margin-bottom:14px;">
+        <div style="font-size:.82rem;color:#64748b;">ملخص الباقة المختارة:</div>
+        <div id="summaryModsList" style="font-size:.84rem;font-weight:700;margin:8px 0;color:#1e293b;"></div>
+        <div style="border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-weight:700;">الإجمالي بعد التجربة:</span>
+          <b id="summaryTotalCost" style="font-size:1.35rem;color:#059669;">0 ج.م</b>
+        </div>
+        <div id="summaryNote" style="font-size:.78rem;color:#059669;font-weight:700;margin-top:4px;">✔ تبدأ بفترة تجريبية مجانية 21 يوماً بالكامل</div>
+      </div>
 
-      <div class="feat-grid">
-        <div class="feat-pill">🧾 المبيعات ونقاط البيع</div>
-        <div class="feat-pill">📦 المخزون والتصنيع</div>
-        <div class="feat-pill">📒 الحسابات العامة</div>
-        <div class="feat-pill">📑 مقاصة الشيكات</div>
-        <div class="feat-pill">🚛 السيارات والأسطول</div>
-        <div class="feat-pill">🏥 مدارس وعيادات ومقاولات</div>
-        <div class="feat-pill">👔 الموظفون والمرتبات</div>
-        <div class="feat-pill">📊 120 تقرير تحليلي + AI</div>
+      <div style="background:#0f172a;color:#fff;border-radius:12px;padding:14px;font-size:.84rem;">
+        <div style="font-weight:800;color:#34d399;margin-bottom:4px;">🎧 منظومة الدعم الفني والضمان</div>
+        <div>يحصل حسابك فور التسجيل على <b>رقم دعم فني ثابت</b> وكود تحقق متغير، مع مكتبة فيديوهات تعليمية وتواصل مباشر عبر واتساب.</div>
       </div>
     </div>
   </div>
 
   <script>
     (function () {
-      var params = new URLSearchParams(location.search);
-      if (params.get('plan')) document.getElementById('regPlan').value = params.get('plan');
-      if (params.get('users')) document.getElementById('regUsersCount').value = params.get('users');
+      var CATALOG_MODS = [
+        { key: 'sales_core', name: 'المبيعات والفواتير الأساسية', price: 120, required: true },
+        { key: 'pos', name: 'نقاط البيع والكاشير (POS)', price: 60 },
+        { key: 'inv_core', name: 'المخزون والأذون والجرد', price: 70, required: true },
+        { key: 'mfg', name: 'التصنيع والإنتاج (BOM)', price: 100 },
+        { key: 'acc_core', name: 'الحسابات العامة والقيود', price: 80, required: true },
+        { key: 'checks', name: 'دورة الشيكات والمقاصة', price: 50 },
+        { key: 'fleet', name: 'السيارات والحركة والأسطول', price: 90 },
+        { key: 'hr', name: 'الموظفون والهيكل التنظيمي', price: 50 },
+        { key: 'payroll', name: 'المرتبات والسلف والعقود', price: 50 },
+        { key: 'education', name: 'قطاع المدارس والأكاديميات', price: 120 },
+        { key: 'medical', name: 'قطاع المستشفيات والعيادات', price: 120 },
+        { key: 'contracting', name: 'قطاع المقاولات والمستخلصات', price: 120 }
+      ];
+
+      var selectedKeys = ['sales_core', 'pos', 'inv_core', 'acc_core', 'checks'];
+
+      // تسجيل زيارة جديدة فورية للأدمن الرئيسي في السحابة/المحلي
+      function trackVisitorLead() {
+        var leads = JSON.parse(localStorage.getItem('korvexa_visitor_leads') || '[]');
+        leads.unshift({
+          type: 'زيارة صفحة التسجيل',
+          time: new Date().toLocaleString('ar-EG'),
+          referrer: document.referrer || 'دخول مباشر',
+          status: 'تصفح الباقات'
+        });
+        localStorage.setItem('korvexa_visitor_leads', JSON.stringify(leads.slice(0, 50)));
+      }
+      trackVisitorLead();
+
+      function renderModsUI() {
+        var grid = document.getElementById('modsSelectorGrid');
+        grid.innerHTML = CATALOG_MODS.map(function (m) {
+          var isSel = selectedKeys.indexOf(m.key) !== -1;
+          return '<div class="mod-item ' + (isSel ? 'checked' : '') + '" data-mkey="' + m.key + '">' +
+            '<span>' + (isSel ? '☑ ' : '☐ ') + m.name + '</span>' +
+            '<span class="mod-price">' + m.price + ' ج.م</span>' +
+          '</div>';
+        }).join('');
+
+        grid.querySelectorAll('.mod-item').forEach(function (el) {
+          el.onclick = function () {
+            var k = el.getAttribute('data-mkey');
+            var meta = CATALOG_MODS.find(function (x) { return x.key === k; });
+            if (meta && meta.required) return;
+            var idx = selectedKeys.indexOf(k);
+            if (idx !== -1) selectedKeys.splice(idx, 1);
+            else selectedKeys.push(k);
+            renderModsUI();
+            recalcSummary();
+          };
+        });
+
+        // تعبئة خيارات موديول البونص المجاني (من الموديولات غير المختارة)
+        var bonusSel = document.getElementById('bonusModuleSelect');
+        var unselected = CATALOG_MODS.filter(function (m) { return selectedKeys.indexOf(m.key) === -1; });
+        bonusSel.innerHTML = '<option value="">-- اختر موديول البونص المجاني --</option>' +
+          unselected.map(function (m) { return '<option value="' + m.key + '">🎁 ' + m.name + ' (مجاني بدل ' + m.price + ' ج.م)</option>'; }).join('');
+      }
+
+      function recalcSummary() {
+        var cycle = document.getElementById('regBillingCycle').value;
+        var users = Math.max(1, Number(document.getElementById('regUsersCount').value || 1));
+        var extraUsersCost = Math.max(0, users - 1) * 40;
+
+        var modsSum = selectedKeys.reduce(function (s, k) {
+          var m = CATALOG_MODS.find(function (x) { return x.key === k; });
+          return s + (m ? m.price : 0);
+        }, 0);
+
+        var monthlyTotal = modsSum + extraUsersCost;
+        var bonusBox = document.getElementById('annualBonusBox');
+        bonusBox.style.display = (cycle === 'yearly') ? 'block' : 'none';
+
+        document.getElementById('summaryModsList').innerHTML =
+          '• عدد البرامج المختارة: <b>' + selectedKeys.length + ' موديول</b><br>' +
+          '• عدد المستخدمين: <b>' + users + ' مستخدم</b>';
+
+        if (cycle === 'yearly') {
+          var yearlyTotal = monthlyTotal * 10; // شهرين مجاناً + موديول بونص
+          document.getElementById('summaryTotalCost').textContent = yearlyTotal + ' ج.م / سنوياً';
+          document.getElementById('summaryNote').textContent = '🎁 يشمل موديول بونص مجاني + توفير شهرين كاملين!';
+        } else if (cycle === 'monthly') {
+          document.getElementById('summaryTotalCost').textContent = monthlyTotal + ' ج.م / شهرياً';
+          document.getElementById('summaryNote').textContent = '✔ يبدأ بفترة تجريبية 21 يوماً مجاناً';
+        } else {
+          document.getElementById('summaryTotalCost').textContent = '0 ج.م (تجربة 21 يوم)';
+          document.getElementById('summaryNote').textContent = '✔ قيمة الباقة بعد التجربة: ' + monthlyTotal + ' ج.م / شهرياً';
+        }
+      }
+
+      document.getElementById('regBillingCycle').onchange = recalcSummary;
+      document.getElementById('regUsersCount').oninput = recalcSummary;
 
       document.getElementById('btnRegisterNow').onclick = async function () {
         var company = document.getElementById('regCompany').value.trim();
-        var email = document.getElementById('regEmail').value.trim();
-        var phone = document.getElementById('regDial').value + document.getElementById('regPhone').value.trim();
-        var slug = document.getElementById('regSlug').value.trim() || ('kv-' + Date.now().toString(36));
         var sector = document.getElementById('regSector').value;
-        var plan = document.getElementById('regPlan').value;
-        var usersCount = Number(document.getElementById('regUsersCount').value || 1);
+        var phoneRaw = document.getElementById('regPhone').value.trim();
+        var phone = document.getElementById('regDial').value + phoneRaw;
+        var email = document.getElementById('regEmail').value.trim();
         var pass = document.getElementById('regPass').value.trim();
+        var users = Math.max(1, Number(document.getElementById('regUsersCount').value || 1));
+        var cycle = document.getElementById('regBillingCycle').value;
+        var bonusKey = (cycle === 'yearly') ? document.getElementById('bonusModuleSelect').value : '';
 
-        if (!company || !email || !pass) {
-          alert('يرجى إدخال الاسم التجاري والبريد الإلكتروني وكلمة المرور');
-          return;
-        }
+        // إجبار إدخال بيانات التواصل الحقيقية
+        if (!company || company.length < 3) { alert('يرجى إدخال الاسم التجاري للشركة بشكل صحيح'); return; }
+        if (!phoneRaw || phoneRaw.length < 8) { alert('يرجى إدخال رقم واتساب صحيح للتواصل وتفعيل الحساب'); return; }
+        if (!email || email.indexOf('@') === -1) { alert('يرجى إدخال بريد إلكتروني صحيح'); return; }
+        if (!pass || pass.length < 3) { alert('يرجى إدخال كلمة مرور لا تقل عن 3 أحرف'); return; }
 
-        // حساب تاريخ الانتهاء: 21 يوم للباقة التجريبية أو 30 يوم للباقات المدفوعة
-        var startDt = new Date();
-        var endDt = new Date(startDt);
-        var trialDays = 21;
-        endDt.setDate(startDt.getDate() + (plan === 'trial' ? trialDays : 30));
-
-        var basePrice = plan === 'enterprise' ? 650 : (plan === 'business' ? (300 + Math.max(0, usersCount - 1) * 50) : 0);
+        var finalKeys = selectedKeys.slice();
+        if (bonusKey && finalKeys.indexOf(bonusKey) === -1) finalKeys.push(bonusKey);
 
         var enabledApps = {
-          pos: true,
-          mfg: (sector === 'mfg' || sector === 'commercial' || sector === 'all'),
-          checks: true,
-          hr: true,
-          payroll: true,
-          fleet: (sector === 'fleet' || sector === 'commercial' || sector === 'all'),
-          education: (sector === 'education' || sector === 'all'),
-          medical: (sector === 'medical' || sector === 'all'),
-          contracting: (sector === 'contracting' || sector === 'all')
+          pos: finalKeys.indexOf('pos') !== -1,
+          mfg: finalKeys.indexOf('mfg') !== -1,
+          checks: finalKeys.indexOf('checks') !== -1,
+          fleet: finalKeys.indexOf('fleet') !== -1,
+          hr: finalKeys.indexOf('hr') !== -1,
+          payroll: finalKeys.indexOf('payroll') !== -1,
+          education: finalKeys.indexOf('education') !== -1,
+          medical: finalKeys.indexOf('medical') !== -1,
+          contracting: finalKeys.indexOf('contracting') !== -1
         };
+
+        var modsSum = selectedKeys.reduce(function (s, k) {
+          var m = CATALOG_MODS.find(function (x) { return x.key === k; });
+          return s + (m ? m.price : 0);
+        }, 0);
+        var monthlyPrice = modsSum + Math.max(0, users - 1) * 40;
+
+        var startDt = new Date();
+        var endDt = new Date(startDt);
+        endDt.setDate(startDt.getDate() + (cycle === 'yearly' ? 365 : 21));
+
+        // رقم دعم فني ثابت لكل عميل
+        var supportId = 'SUP-' + Math.floor(100000 + Math.random() * 900000);
 
         var tenantRecord = {
           id: 'ten_' + Date.now().toString(36),
           code: 'KV-' + Math.floor(1000 + Math.random() * 9000),
+          supportId: supportId,
           company: company,
-          slug: slug,
           email: email,
           phone: phone,
           sector: sector,
-          plan: plan,
-          status: plan === 'trial' ? 'trial' : 'active',
-          paidStatus: plan === 'trial' ? 'trial' : 'unpaid',
-          usersCount: usersCount,
-          monthlyPrice: basePrice,
+          plan: cycle === 'yearly' ? 'annual_custom' : (cycle === 'monthly' ? 'monthly_custom' : 'trial'),
+          billingCycle: cycle,
+          bonusModule: bonusKey,
+          status: cycle === 'yearly' ? 'active' : 'trial',
+          usersCount: users,
+          monthlyPrice: monthlyPrice,
           startDate: startDt.toISOString().slice(0, 10),
           endDate: endDt.toISOString().slice(0, 10),
           enabledApps: enabledApps,
-          adminUser: 'admin',
-          adminPass: pass
+          registeredAt: new Date().toLocaleString('ar-EG'),
+          isNewAlert: true
         };
 
-        // 1. حفظ المشترك في سجل المنصة المركزي (ليظهر فوراً في portal.html للأدمن الرئيسي)
+        // حفظ في سجل المشتركين وإشعارات الأدمن الفورية
         var tenants = JSON.parse(localStorage.getItem('korvexa_platform_tenants') || '[]');
         tenants.unshift(tenantRecord);
         localStorage.setItem('korvexa_platform_tenants', JSON.stringify(tenants));
 
-        // 2. المزامنة مع Supabase إذا كانت مفاتيح المنصة محفوظة
+        var leads = JSON.parse(localStorage.getItem('korvexa_visitor_leads') || '[]');
+        leads.unshift({
+          type: 'تسجيل حساب جديد (' + (cycle === 'yearly' ? 'سنوي + بونص' : 'تجريبي 21 يوم') + ')',
+          company: company,
+          phone: phone,
+          email: email,
+          sector: sector,
+          supportId: supportId,
+          time: new Date().toLocaleString('ar-EG'),
+          status: 'جديد — جاهز للتواصل'
+        });
+        localStorage.setItem('korvexa_visitor_leads', JSON.stringify(leads));
+
+        // مزامنة فورية مع Supabase في جدول korvexa_documents ليراه الأدمن من أي جهاز
         var platformCfg = JSON.parse(localStorage.getItem('korvexa_platform_supabase') || '{}');
         if (platformCfg.url && platformCfg.key) {
           try {
-            await fetch(platformCfg.url.replace(/\/$/, '') + '/rest/v1/korvexa_tenants', {
+            await fetch(platformCfg.url.replace(/\/$/, '') + '/rest/v1/korvexa_documents', {
               method: 'POST',
               headers: { 'apikey': platformCfg.key, 'Authorization': 'Bearer ' + platformCfg.key, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
-              body: JSON.stringify(tenantRecord)
+              body: JSON.stringify({ id: 'korvexa_platform_registry', data: { tenants: tenants, leads: leads }, updated_at: new Date().toISOString() })
             });
           } catch (e) {}
         }
 
-        // 3. تهيئة قاعدة بيانات الشركة وفتح النظام مباشرة للمشترك
+        // تهيئة قاعدة بيانات الشركة وفتح البرنامج فوراً
         var dbKey = 'korvexa_v5_db_' + company;
-        var initDB = {
+        localStorage.setItem(dbKey, JSON.stringify({
           settings: {
-            companyName: company,
-            sector: sector,
-            phone: phone,
-            email: email,
-            currency: 'ج.م',
-            taxRate: 14,
-            enabledApps: enabledApps,
-            supabaseUrl: platformCfg.url || '',
-            supabaseKey: platformCfg.key || ''
+            companyName: company, sector: sector, phone: phone, email: email,
+            supportId: supportId, bonusModule: bonusKey,
+            currency: 'ج.م', taxRate: 14, enabledApps: enabledApps,
+            supabaseUrl: platformCfg.url || '', supabaseKey: platformCfg.key || ''
           },
-          rbacUsers: [
-            { id: 'u_admin', username: 'admin', password: pass, fullName: 'المدير العام', roleKey: 'admin' }
-          ]
-        };
-        localStorage.setItem(dbKey, JSON.stringify(initDB));
-        localStorage.setItem('kv_cloud_session', JSON.stringify({ tenant: company, sector: sector, user: 'admin', fullName: 'المدير العام', roleKey: 'admin' }));
+          rbacUsers: [{ id: 'u_admin', username: 'admin', password: pass, fullName: 'المدير العام', roleKey: 'admin' }]
+        }));
 
-        alert('🎉 تم إنشاء حساب (' + company + ') بنجاح وتفعيل الفترة التجريبية المجانية لمدة 21 يوماً حتى ' + tenantRecord.endDate);
+        localStorage.setItem('kv_cloud_session', JSON.stringify({ tenant: company, sector: sector, user: 'admin', fullName: 'المدير العام', roleKey: 'admin' }));
+        alert('🎉 تم تفعيل حساب (' + company + ') بنجاح!\nرقم الدعم الفني الخاص بك: ' + supportId + '\nتنتهي الفترة الحالية في: ' + tenantRecord.endDate);
         location.href = 'app.html';
       };
+
+      renderModsUI();
+      recalcSummary();
     })();
   </script>
 </body>

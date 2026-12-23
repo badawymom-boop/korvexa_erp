@@ -305,6 +305,156 @@
     };
   }
   setTimeout(patchSystemSettingsPages, 200);
+  // إدارة طرق الدفع مع خيار المرونة للمستخدم (ربط تلقائي بخزينة/بنك أو اختيار حر عند كل حركة)
+  function initPaymentTreasuryMapping() {
+    var app = window.Korvexa;
+    if (!app || app._payMapPatched) return;
+    app._payMapPatched = true;
+
+    function getMappedPayments(s) {
+      var list = s.paymentMethods || [];
+      if (!list.length || typeof list[0] === 'string') {
+        s.paymentMethods = [
+          { name: 'نقدي (Cash)', autoLink: true, accountCode: '1101', treasuryName: 'الخزينة الرئيسية' },
+          { name: 'تحويل بنكي', autoLink: false, accountCode: '', treasuryName: 'يُحدد عند الحركة' },
+          { name: 'فيزا / ماستركارد', autoLink: true, accountCode: '1102', treasuryName: 'البنك والحسابات الجارية' },
+          { name: 'إنستاباي / محفظة إلكترونية', autoLink: false, accountCode: '', treasuryName: 'يُحدد عند الحركة' },
+          { name: 'آجل على الحساب', autoLink: true, accountCode: '1103', treasuryName: 'ذمم العملاء' }
+        ];
+      }
+      return s.paymentMethods;
+    }
+
+    // 1. شاشة إدارة طرق الدفع (يختار المستخدم هل يربطها تلقائياً أم يتركها حرة)
+    var prevSys = app.renderSystemSettingsPage.bind(app);
+    app.renderSystemSettingsPage = function (container, routeId) {
+      if (routeId !== 'sys_payment_methods') {
+        prevSys(container, routeId);
+        return;
+      }
+      var s = app.db.settings;
+      var methods = getMappedPayments(s);
+
+      container.innerHTML =
+        '<div class="page-header"><h2 class="page-title">💳 إدارة طرق الدفع وخيارات الربط بالخزائن</h2></div>' +
+        '<div class="card">' +
+          '<div style="display:grid;grid-template-columns:1.4fr 1.2fr 1.4fr auto;gap:10px;margin-bottom:14px;align-items:end;">' +
+            '<div><label style="font-size:.8rem;font-weight:700;">اسم طريقة الدفع</label><input id="pmNameInp" class="form-control" placeholder="مثال: شيك / فودافون كاش"></div>' +
+            '<div><label style="font-size:.8rem;font-weight:700;">نوع التوجيه</label>' +
+              '<select id="pmModeSel" class="form-control">' +
+                '<option value="manual">غير مربوطة (يختار المستخدم الخزينة/البنك عند الحركة)</option>' +
+                '<option value="auto">ربط تلقائي بخزينة / بنك محدد</option>' +
+              '</select>' +
+            '</div>' +
+            '<div id="pmTargetWrap" style="display:none;"><label style="font-size:.8rem;font-weight:700;">الخزينة / الحساب المرتبط</label>' +
+              '<select id="pmAccSel" class="form-control">' +
+                '<option value="1101|الخزينة الرئيسية">1101 — الخزينة الرئيسية</option>' +
+                '<option value="1102|البنك والحسابات الجارية">1102 — البنك والحسابات الجارية</option>' +
+                '<option value="1103|ذمم العملاء">1103 — آجل على حساب العميل</option>' +
+              '</select>' +
+            '</div>' +
+            '<button type="button" id="pmSaveBtn" class="btn btn-primary">+ إضافة</button>' +
+          '</div>' +
+          '<table class="kv-table"><thead><tr><th>طريقة الدفع</th><th>وضع الربط</th><th>الخزينة / الحساب</th><th>حذف</th></tr></thead><tbody>' +
+            methods.map(function (m, i) {
+              var badge = m.autoLink
+                ? '<span class="badge badge-green">ربط تلقائي</span>'
+                : '<span class="badge badge-amber">اختيار حر عند الحركة</span>';
+              return '<tr><td><b>' + m.name + '</b></td><td>' + badge + '</td><td>' + (m.autoLink ? m.treasuryName + ' (<code>' + m.accountCode + '</code>)' : 'يحدده المستخدم في الفاتورة/السند') + '</td>' +
+                '<td><button type="button" class="btn btn-danger" style="padding:3px 9px;" data-rmpm="' + i + '">🗑️</button></td></tr>';
+            }).join('') +
+          '</tbody></table>' +
+        '</div>';
+
+      document.getElementById('pmModeSel').onchange = function () {
+        document.getElementById('pmTargetWrap').style.display = (this.value === 'auto') ? 'block' : 'none';
+      };
+
+      document.getElementById('pmSaveBtn').onclick = function () {
+        var nm = document.getElementById('pmNameInp').value.trim();
+        if (!nm) return;
+        var isAuto = (document.getElementById('pmModeSel').value === 'auto');
+        var parts = document.getElementById('pmAccSel').value.split('|');
+        methods.push({
+          name: nm,
+          autoLink: isAuto,
+          accountCode: isAuto ? parts[0] : '',
+          treasuryName: isAuto ? parts[1] : 'يُحدد عند الحركة'
+        });
+        app.saveDB();
+        app.navigate('sys_payment_methods');
+      };
+
+      container.querySelectorAll('[data-rmpm]').forEach(function (b) {
+        b.onclick = function () {
+          methods.splice(Number(b.getAttribute('data-rmpm')), 1);
+          app.saveDB();
+          app.navigate('sys_payment_methods');
+        };
+      });
+    };
+
+    // 2. في شاشة الفاتورة: إذا كانت طريقة الدفع غير مربوطة، يظهر للمستخدم اختيار الخزينة/البنك يدوياً
+    var origNewInv = app.modules.new_invoice;
+    if (typeof origNewInv === 'function') {
+      app.modules.new_invoice = function (container, appRef) {
+        origNewInv(container, appRef);
+        var methods = getMappedPayments(appRef.db.settings);
+        var paySel = document.getElementById('docPayType');
+        if (!paySel) return;
+
+        paySel.innerHTML = methods.map(function (m, idx) {
+          return '<option value="' + (m.accountCode === '1103' ? 'credit' : 'cash') + '" data-midx="' + idx + '">' +
+            m.name + (m.autoLink ? ' (تلقائي: ' + m.treasuryName + ')' : ' (اختر الخزينة/البنك)') + '</option>';
+        }).join('');
+
+        var manualBox = document.createElement('div');
+        manualBox.id = 'manualTreasuryWrap';
+        manualBox.className = 'form-group';
+        manualBox.style.cssText = 'margin:0;grid-column:span 2;display:none;';
+        manualBox.innerHTML =
+          '<label style="color:#2563eb;">🏦 اختر الخزينة أو البنك لاستلام المبلغ:</label>' +
+          '<select id="docManualAcc" class="form-control">' +
+            '<option value="1101">1101 — النقدية بالخزينة الرئيسية</option>' +
+            '<option value="1102">1102 — البنك والحسابات الجارية</option>' +
+          '</select>';
+        paySel.closest('.card').appendChild(manualBox);
+
+        function syncManualVisibility() {
+          var opt = paySel.options[paySel.selectedIndex];
+          var m = methods[Number(opt.getAttribute('data-midx'))];
+          manualBox.style.display = (m && !m.autoLink) ? 'block' : 'none';
+        }
+        paySel.addEventListener('change', syncManualVisibility);
+        syncManualVisibility();
+
+        var attachHook = function (btnId) {
+          var btn = document.getElementById(btnId);
+          if (!btn) return;
+          var oldClick = btn.onclick;
+          btn.onclick = function () {
+            var opt = paySel.options[paySel.selectedIndex];
+            var m = methods[Number(opt.getAttribute('data-midx'))];
+            var targetCode = (m && m.autoLink) ? m.accountCode : document.getElementById('docManualAcc').value;
+            if (oldClick) oldClick();
+            var lastJr = appRef.db.journal && appRef.db.journal[0];
+            if (lastJr && Array.isArray(lastJr.lines)) {
+              lastJr.lines.forEach(function (l) {
+                if (l.code === '1101' && targetCode && targetCode !== '1103') {
+                  l.code = targetCode;
+                  l.memo = (l.memo || '') + ' [' + (m ? m.name : '') + ']';
+                }
+              });
+              appRef.saveDB(true);
+            }
+          };
+        };
+        attachHook('docSaveOnly');
+        attachHook('docSavePrint');
+      };
+    }
+  }
+  setTimeout(initPaymentTreasuryMapping, 250);
 
 })();
 

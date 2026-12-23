@@ -346,4 +346,18 @@
   }
 
   initFullEntityPages();
+    // إزالة كبسولة رقم الدعم المكررة من الشريط العلوي نهائياً لإبقائه داخل قائمة الحساب فقط
+  function removeHeaderSupportPill() {
+    var topbar = document.querySelector('.topbar');
+    if (!topbar) return;
+    topbar.querySelectorAll('button, a, span, div').forEach(function (el) {
+      if (el.id === 'btnHeaderSupport' || (el.classList && el.classList.contains('top-pill') && el.textContent.indexOf('SUP-') !== -1)) {
+        el.remove();
+      }
+    });
+  }
+  removeHeaderSupportPill();
+  var topbarObs = new MutationObserver(removeHeaderSupportPill);
+  if (document.body) topbarObs.observe(document.body, { childList: true, subtree: true });
+
 })();

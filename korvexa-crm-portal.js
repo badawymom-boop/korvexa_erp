@@ -323,20 +323,42 @@
       container.querySelectorAll('[data-mapp]').forEach(function (card) { card.onclick = function () { appRef.navigate(card.getAttribute('data-mapp')); }; });
     };
 
-    app.modules.mobile_general = function (container, appRef) {
+        app.modules.mobile_general = function (container, appRef) {
       var s = appRef.db.settings || {};
       var appUrl = location.origin + location.pathname;
-      var qrApi = 'https://qrserver.com' + encodeURIComponent(appUrl);
-
       container.innerHTML =
         '<div class="page-header"><h2 class="page-title">📱 الوصول إلى نظامك من خلال الهاتف (PWA + QR)</h2><button class="btn btn-light" onclick="Korvexa.navigate(\'mobile_apps\')">← رجوع للتطبيقات</button></div>' +
         '<div class="card" style="text-align:center;max-width:760px;margin:10px auto;padding:32px;">' +
           '<h1 style="color:#10b981;font-weight:900;margin:0 0 8px;">Korvexa Cloud ERP</h1>' +
           '<h3 style="margin:0 0 22px;color:#334155;">الوصول السريع لحساب (' + (s.companyName || 'شركتك') + ') من الهاتف</h3>' +
           '<div style="font-weight:800;margin-bottom:14px;">1- افتح كاميرا الهاتف وامسح رمز الاستجابة السريعة (QR Code) التالي:</div>' +
-          '<div style="display:inline-block;padding:14px;border:2px solid #e2e8f0;border-radius:14px;background:#fff;margin-bottom:16px;"><img src="' + qrApi + '" alt="QR Code" style="width:200px;height:200px;display:block;"></div>' +
+          '<div id="kvQrRenderBox" style="display:inline-flex;align-items:center;justify-content:center;padding:16px;border:2px solid #e2e8f0;border-radius:14px;background:#fff;margin-bottom:14px;min-width:210px;min-height:210px;"></div>' +
+          '<div style="margin-bottom:16px;"><button type="button" id="btnCopyAppUrl" class="btn btn-info" style="padding:6px 16px;">📋 نسخ رابط الدخول المباشر للموبايل</button></div>' +
           '<div style="font-weight:800;margin-bottom:8px;">2- اضغط على "إضافة إلى الشاشة الرئيسية (Add to Home Screen)" لتثبيته كتطبيق على Android أو iPhone</div>' +
         '</div>';
+
+      document.getElementById('btnCopyAppUrl').onclick = function () {
+        navigator.clipboard.writeText(appUrl);
+        appRef.toast('📋 تم نسخ الرابط: ' + appUrl);
+      };
+
+      function drawQR() {
+        var box = document.getElementById('kvQrRenderBox');
+        if (!box) return;
+        box.innerHTML = '';
+        if (window.QRCode) {
+          new window.QRCode(box, { text: appUrl, width: 190, height: 190, colorDark: '#0f172a', colorLight: '#ffffff' });
+        }
+      }
+
+      if (window.QRCode) {
+        drawQR();
+      } else {
+        var sc = document.createElement('script');
+        sc.src = 'https://cloudflare.com';
+        sc.onload = drawQR;
+        document.head.appendChild(sc);
+      }
     };
 
     app.modules.quick_expense_app = function (container, appRef) {

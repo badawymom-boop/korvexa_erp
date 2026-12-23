@@ -702,4 +702,209 @@
     buildModernTopbar();
   }
   setTimeout(applyFlatModernHeader, 150);
+    // لوحة الأوامر والإجراءات السريعة الاحترافية (Command Palette + تثبيت الاختصارات) عند الضغط على + أو Ctrl+K
+  function initProCommandPalette() {
+    var app = window.Korvexa;
+    if (!app || app._cmdPaletteInstalled) return;
+    app._cmdPaletteInstalled = true;
+
+    var COMMAND_GROUPS = [
+      {
+        id: 'quick', label: '⚡ الإجراءات السريعة',
+        items: [
+          { title: 'إنشاء فاتورة مبيعات', route: 'new_invoice', pinned: true },
+          { title: 'فتح شاشة الكاشير POS', route: 'pos_screen', pinned: true },
+          { title: 'إدارة المنتجات والمخزون', route: 'products', pinned: true },
+          { title: 'إدارة العملاء والعناوين', route: 'customers', pinned: true },
+          { title: 'استلام شيك جديد', route: 'checks_received', pinned: true },
+          { title: 'تقرير مقاصة الشيكات', route: 'checks_clearing', pinned: true },
+          { title: 'إضافة إذن مخزني', route: 'vouchers' },
+          { title: 'إنشاء فاتورة شراء', route: 'new_purchase' },
+          { title: 'إضافة قيد يومية', route: 'new_journal' },
+          { title: 'إضافة مصروف', route: 'expenses' },
+          { title: 'إضافة سند قبض', route: 'receipts' },
+          { title: 'قائمة التقارير (120 تقرير)', route: 'reports' }
+        ]
+      },
+      {
+        id: 'sales', label: '🧾 المبيعات والعملاء',
+        items: [
+          { title: 'إنشاء فاتورة مبيعات', route: 'new_invoice' },
+          { title: 'إدارة الفواتير', route: 'invoices' },
+          { title: 'عروض الأسعار', route: 'quotes' },
+          { title: 'إدارة العملاء', route: 'customers' },
+          { title: 'كشف حساب عميل تفصيلي', route: 'customer_statement' },
+          { title: 'قوائم الأسعار الخاصة', route: 'price_lists' },
+          { title: 'التحليلات المالية للعملاء', route: 'crm_analytics' }
+        ]
+      },
+      {
+        id: 'inv', label: '📦 المخزون والتصنيع',
+        items: [
+          { title: 'إدارة المنتجات', route: 'products' },
+          { title: 'كارت الصنف وحركة المخزون', route: 'stock_card' },
+          { title: 'الأذون المخزنية', route: 'vouchers' },
+          { title: 'أوامر التصنيع', route: 'mfg_orders' },
+          { title: 'قوائم مواد الإنتاج (BOM)', route: 'bom' },
+          { title: 'الجرد والتسويات', route: 'stocktaking' }
+        ]
+      },
+      {
+        id: 'fin', label: '💰 المالية والشيكات والمحاسبة',
+        items: [
+          { title: 'الشيكات المستلمة', route: 'checks_received' },
+          { title: 'الشيكات المدفوعة', route: 'checks_paid' },
+          { title: 'تقرير مقاصة الشيكات', route: 'checks_clearing' },
+          { title: 'تحليلات الشيكات والرسوم', route: 'checks_analytics' },
+          { title: 'دليل الحسابات (الشجرة)', route: 'coa' },
+          { title: 'القيود اليومية', route: 'journal' },
+          { title: 'الأصول الثابتة والإهلاك', route: 'assets' },
+          { title: 'الخزائن والبنوك', route: 'treasury' }
+        ]
+      },
+      {
+        id: 'hr', label: '👔 الموارد البشرية والإعدادات',
+        items: [
+          { title: 'ملفات الموظفين والعقود', route: 'employees' },
+          { title: 'الحضور والانصراف والغياب', route: 'attendance' },
+          { title: 'مسير الرواتب الشهري', route: 'payroll' },
+          { title: 'إدارة أدوار وصلاحيات الدخول', route: 'roles' },
+          { title: 'الإعدادات العامة', route: 'sys_general' },
+          { title: 'طرق الدفع والخزائن', route: 'sys_payment_methods' }
+        ]
+      }
+    ];
+
+    function openCommandPalette() {
+      var existing = document.getElementById('kvCommandModal');
+      if (existing) { existing.remove(); return; }
+
+      var customPinned = (app.db && app.db.settings && app.db.settings.customPinnedShortcuts) || [];
+      var activeCat = 'quick';
+
+      var overlay = document.createElement('div');
+      overlay.id = 'kvCommandModal';
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.55);backdrop-filter:blur(3px);z-index:999999;display:flex;align-items:flex-start;justify-content:center;padding:45px 16px;direction:rtl;';
+
+      overlay.innerHTML =
+        '<div style="background:#fff;width:100%;max-width:1020px;border-radius:16px;box-shadow:0 25px 60px rgba(0,0,0,0.28);overflow:hidden;border:1px solid #e2e8f0;">' +
+          /* شريط البحث العلوي */
+          '<div style="display:flex;align-items:center;padding:14px 20px;border-bottom:1px solid #e2e8f0;background:#f8fafc;gap:12px;">' +
+            '<span style="font-size:1.25rem;color:#64748b;">🔍</span>' +
+            '<input id="kvCmdSearchInp" style="border:none;background:transparent;flex:1;font-family:Cairo,sans-serif;font-size:1.05rem;font-weight:700;outline:none;color:#0f172a;" placeholder="اكتب أمراً أو ابحث عن أي شاشة في البرنامج... (Esc للإغلاق)">' +
+            '<button type="button" id="kvCmdCloseBtn" style="background:#e2e8f0;border:none;border-radius:8px;padding:5px 11px;font-weight:800;cursor:pointer;">✖</button>' +
+          '</div>' +
+
+          /* الجسم: قائمة جانبية + شبكة الإجراءات */
+          '<div style="display:grid;grid-template-columns:220px 1fr;min-height:410px;max-height:72vh;">' +
+            '<div id="kvCmdSideCats" style="background:#f8fafc;border-left:1px solid #e2e8f0;padding:12px 8px;display:flex;flex-direction:column;gap:4px;"></div>' +
+            '<div style="padding:18px 22px;overflow-y:auto;display:flex;flex-direction:column;justify-content:space-between;">' +
+              '<div id="kvCmdGridWrap"></div>' +
+              '<div style="border-top:1px dashed #cbd5e1;padding-top:12px;margin-top:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
+                '<button type="button" id="kvPinCurrentPageBtn" style="background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:8px;padding:7px 14px;font-family:Cairo,sans-serif;font-weight:800;font-size:.84rem;cursor:pointer;">📌 تثبيت الصفحة الحالية كاختصار سريع</button>' +
+                '<span style="font-size:.78rem;color:#64748b;">اختصار لوحة المفاتيح: <b>Ctrl + K</b></span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(overlay);
+
+      function renderPaletteContent() {
+        var q = (document.getElementById('kvCmdSearchInp').value || '').trim().toLowerCase();
+
+        // رسم التصنيفات الجانبية
+        document.getElementById('kvCmdSideCats').innerHTML = COMMAND_GROUPS.map(function (g) {
+          var isAct = (!q && g.id === activeCat);
+          return '<button type="button" data-cmdcat="' + g.id + '" style="text-align:right;padding:10px 12px;border:none;border-radius:9px;font-family:Cairo,sans-serif;font-weight:800;font-size:.85rem;cursor:pointer;background:' + (isAct ? '#e0f2fe' : 'transparent') + ';color:' + (isAct ? '#0284c7' : '#334155') + ';">' + g.label + '</button>';
+        }).join('');
+
+        document.querySelectorAll('[data-cmdcat]').forEach(function (b) {
+          b.onclick = function () {
+            activeCat = b.getAttribute('data-cmdcat');
+            document.getElementById('kvCmdSearchInp').value = '';
+            renderPaletteContent();
+          };
+        });
+
+        var itemsToShow = [];
+        if (q) {
+          COMMAND_GROUPS.forEach(function (g) {
+            g.items.forEach(function (it) {
+              if (it.title.toLowerCase().indexOf(q) !== -1 && !itemsToShow.some(function (x) { return x.route === it.route && x.title === it.title; })) {
+                itemsToShow.push(it);
+              }
+            });
+          });
+        } else if (activeCat === 'quick') {
+          itemsToShow = customPinned.concat(COMMAND_GROUPS[0].items);
+        } else {
+          var grp = COMMAND_GROUPS.find(function (g) { return g.id === activeCat; });
+          itemsToShow = grp ? grp.items : [];
+        }
+
+        document.getElementById('kvCmdGridWrap').innerHTML =
+          '<div style="font-size:.8rem;font-weight:800;color:#64748b;margin-bottom:10px;">' + (q ? 'نتائج البحث الفوري:' : 'الإجراءات المتاحة:') + '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">' +
+            (itemsToShow.length ? itemsToShow.map(function (it) {
+              return '<button type="button" class="kv-cmd-item" data-goroute="' + it.route + '" style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:11px 14px;text-align:right;font-family:Cairo,sans-serif;font-weight:700;font-size:.86rem;color:#1e293b;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:0.15s;">' +
+                '<span>' + it.title + '</span>' +
+                (it.pinned ? '<span style="color:#0ea5e9;font-size:.85rem;">📌</span>' : '<span style="color:#cbd5e1;">←</span>') +
+              '</button>';
+            }).join('') : '<div style="grid-column:span 3;text-align:center;padding:30px;color:#64748b;">لا توجد أوامر مطابقة لبحثك.</div>') +
+          '</div>';
+
+        document.querySelectorAll('.kv-cmd-item').forEach(function (btn) {
+          btn.onmouseover = function () { btn.style.borderColor = '#0ea5e9'; btn.style.background = '#f0f9ff'; };
+          btn.onmouseout = function () { btn.style.borderColor = '#e2e8f0'; btn.style.background = '#fff'; };
+          btn.onclick = function () {
+            overlay.remove();
+            app.navigate(btn.getAttribute('data-goroute'));
+          };
+        });
+      }
+
+      document.getElementById('kvCmdSearchInp').oninput = renderPaletteContent;
+      document.getElementById('kvCmdCloseBtn').onclick = function () { overlay.remove(); };
+      overlay.onclick = function (e) { if (e.target === overlay) overlay.remove(); };
+
+      document.getElementById('kvPinCurrentPageBtn').onclick = function () {
+        var curRoute = localStorage.getItem('kv_last_route') || 'dashboard';
+        var pageTitleEl = document.querySelector('#mainContent .page-title');
+        var titleTxt = pageTitleEl ? pageTitleEl.textContent.replace(/[^\u0600-\u06FFa-zA-Z0-9\s()]/g, '').trim() : curRoute;
+        app.db.settings.customPinnedShortcuts = app.db.settings.customPinnedShortcuts || [];
+        if (!app.db.settings.customPinnedShortcuts.some(function (x) { return x.route === curRoute; })) {
+          app.db.settings.customPinnedShortcuts.unshift({ title: titleTxt, route: curRoute, pinned: true });
+          app.saveDB();
+          app.toast('📌 تم تثبيت (' + titleTxt + ') في اختصاراتك السريعة');
+          overlay.remove();
+        }
+      };
+
+      renderPaletteContent();
+      setTimeout(function () { document.getElementById('kvCmdSearchInp').focus(); }, 30);
+    }
+
+    // ربط زر + في الهيدر واختصار Ctrl+K بلوحة الأوامر السريعة
+    document.addEventListener('click', function (e) {
+      if (e.target && (e.target.id === 'mhPlusBtn' || e.target.id === 'kvQuickPlusBtn')) {
+        e.stopImmediatePropagation();
+        var oldDrop = document.getElementById('mhPlusDrop');
+        if (oldDrop) oldDrop.remove();
+        openCommandPalette();
+      }
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCommandPalette();
+      } else if (e.key === 'Escape') {
+        var m = document.getElementById('kvCommandModal');
+        if (m) m.remove();
+      }
+    });
+  }
+  setTimeout(initProCommandPalette, 200);
+
 })();

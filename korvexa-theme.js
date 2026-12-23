@@ -700,8 +700,20 @@
     }
     if (!dashHeader) return;
 
-    var host = dashHeader.parentElement;
-    if (!host || G('kv-modern-dash')) return;
+    // البحث عن الحاوية العريضة للصفحة الرئيسية (عرضها أكبر من 600px)
+    var wideHost = dashHeader.parentElement;
+    while (wideHost && wideHost.offsetWidth < 650 && wideHost.parentElement) {
+      wideHost = wideHost.parentElement;
+    }
+    if (!wideHost || G('kv-modern-dash')) return;
+
+    // إخفاء العناصر القديمة المكررة في لوحة التحكم (شريط صباح الخير والبطاقات القديمة)
+    Array.prototype.slice.call(wideHost.children).forEach(function (child) {
+      var txt = (child.textContent || '');
+      if (txt.indexOf('صباح الخير') !== -1 || txt.indexOf('مبيعات اليوم') !== -1 || txt.indexOf('مبيعات آخر 14 يوم') !== -1) {
+        child.style.display = 'none';
+      }
+    });
 
     var stats = getStoreStats();
     var userName = (typeof session !== 'undefined' && session && session.name) || 'محمد بدوي';
@@ -709,6 +721,7 @@
 
     var dash = document.createElement('div');
     dash.id = 'kv-modern-dash';
+    dash.style.cssText = 'width:100%;max-width:100%;box-sizing:border-box;direction:rtl;margin:10px 0 24px;';
     dash.innerHTML =
       '<div class="kv-dash-welcome">' +
         '<div class="kv-dash-date">' + todayStr + '</div>' +
@@ -720,7 +733,7 @@
       '</div>' +
       '<div class="kv-quick-grid">' +
         '<div class="kv-qcard" data-go="pos"><div class="kv-qcard-icon">🛒</div><div class="kv-qcard-label">بدء البيع</div></div>' +
-        '<div class="kv-qcard" data-go="pos"><div class="kv-qcard-icon">🧾</div><div class="kv-qcard-label">إنشاء فاتورة</div></div>' +
+        '<div class="kv-qcard" data-action="newInvoice"><div class="kv-qcard-icon">🧾</div><div class="kv-qcard-label">إنشاء فاتورة</div></div>' +
         '<div class="kv-qcard" data-go="vouchers"><div class="kv-qcard-icon">📦</div><div class="kv-qcard-label">الأذون المخزنية</div></div>' +
         '<div class="kv-qcard" data-go="invoices"><div class="kv-qcard-icon">📑</div><div class="kv-qcard-label">الفواتير</div></div>' +
         '<div class="kv-qcard" data-go="customers"><div class="kv-qcard-icon">👥</div><div class="kv-qcard-label">العملاء</div></div>' +
@@ -740,10 +753,15 @@
         '<div id="kvTabBody">' + buildChartsHTML(stats) + '</div>' +
       '</div>';
 
-    host.insertBefore(dash, dashHeader.nextSibling);
+    // إدراجها في أعلى الحاوية العريضة مباشرة بعد شريط العنوان
+    wideHost.insertBefore(dash, wideHost.children[1] || null);
 
     dash.querySelectorAll('.kv-qcard').forEach(function (card) {
       card.onclick = function () {
+        if (card.getAttribute('data-action') === 'newInvoice' && typeof window.openKorvexaInvoiceDesigner === 'function') {
+          window.openKorvexaInvoiceDesigner('invoice');
+          return;
+        }
         var page = card.getAttribute('data-go');
         if (typeof go === 'function') go(page);
         else location.hash = '#' + page;

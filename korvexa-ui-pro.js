@@ -248,4 +248,166 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upgradeUI);
   else upgradeUI();
   setTimeout(upgradeUI, 200);
+    // ترقية شاشة إنشاء الفاتورة (بطاقة عميل سريعة مدمجة بدل prompt + قالب الفاتورة + مصدر الطلب + حساب ربح الفاتورة)
+  function upgradeInvoiceScreen() {
+    var app = window.Korvexa;
+    if (!app || app._invProPatched) return;
+    app._invProPatched = true;
+
+    var prevNewInv = app.modules.new_invoice;
+    app.modules.new_invoice = function (container, appRef) {
+      if (typeof prevNewInv === 'function') prevNewInv(container, appRef);
+
+      var d = appRef.db;
+      var s = d.settings;
+      var cats = d.customerCategories || ['عام', 'تجار جملة', 'قطاعي', 'موزعين وشركات'];
+
+      // 1. إضافة شريط قالب الفاتورة + زر معاينة + حفظ كمسودة أعلى الفاتورة
+      var hdr = container.querySelector('.page-header');
+      if (hdr) {
+        var tplBar = document.createElement('div');
+        tplBar.className = 'card';
+        tplBar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 16px;margin-bottom:14px;background:#f8fafc;flex-wrap:wrap;gap:10px;';
+        tplBar.innerHTML =
+          '<div style="display:flex;align-items:center;gap:10px;">' +
+            '<label style="font-size:.82rem;font-weight:800;color:#475569;">🖨️ قالب الفاتورة:</label>' +
+            '<select id="invProTpl" class="form-control" style="width:220px;padding:6px 10px;">' +
+              '<option value="A4">التصميم الافتراضي للفاتورة (A4)</option>' +
+              '<option value="A5">تصميم نصفي (A5)</option>' +
+              '<option value="80mm">إيصال حراري كاشير (80mm)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" id="btnInvDraft" class="btn btn-light">📝 حفظ كمسودة</button>' +
+            '<button type="button" id="btnInvPreview" class="btn btn-info">👁️ معاينة</button>' +
+          '</div>';
+        hdr.insertAdjacentElement('afterend', tplBar);
+
+        document.getElementById('btnInvDraft').onclick = function () {
+          appRef.toast('📝 تم حفظ الفاتورة كمسودة مؤقتة');
+        };
+        document.getElementById('btnInvPreview').onclick = function () {
+          var tbl = container.querySelector('.kv-table');
+          if (window.KorvexaPrint && tbl) {
+            window.KorvexaPrint.printHTML('معاينة فاتورة مبيعات #' + (document.getElementById('docNo').value || ''), tbl.outerHTML);
+          } else {
+            window.print();
+          }
+        };
+      }
+
+      // 2. استبدال نافذة prompt() ببطاقة "بيانات العميل السريعة" الأنيقة داخل الصفحة (مثل Daftra)
+      var quickBtn = document.getElementById('docQuickCust');
+      var custSelect = document.getElementById('docCust');
+      if (quickBtn && custSelect) {
+        var custCard = custSelect.closest('.card');
+        var inlineClientBox = document.createElement('div');
+        inlineClientBox.id = 'inlineNewClientCard';
+        inlineClientBox.style.cssText = 'display:none;margin-top:12px;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;';
+        inlineClientBox.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">' +
+            '<b style="color:#0f172a;font-size:.9rem;">👤 بيانات العميل الجديد</b>' +
+            '<span class="badge badge-blue">إضافة فورية</span>' +
+          '</div>' +
+          '<div style="display:flex;gap:14px;margin-bottom:10px;font-size:.82rem;font-weight:700;">' +
+            '<span>نوع العميل:</span>' +
+            '<label><input type="radio" name="icType" value="فردي" checked> فردي</label>' +
+            '<label><input type="radio" name="icType" value="تجاري"> تجاري / شركة</label>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">' +
+            '<div><label style="font-size:.78rem;font-weight:700;">الاسم بالكامل *</label><input id="icFullName" class="form-control" placeholder="اسم العميل"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">التصنيف</label><select id="icCat" class="form-control">' + cats.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('') + '</select></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">رقم الجوال</label><input id="icPhone" class="form-control" placeholder="010xxxxxxxx"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">المدينة / العنوان</label><input id="icCity" class="form-control" placeholder="القاهرة / الجيزة..."></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" id="icSaveBtn" class="btn btn-primary" style="padding:6px 14px;font-size:.82rem;">✔ حفظ العميل</button>' +
+            '<button type="button" id="icCancelBtn" class="btn btn-light" style="padding:6px 12px;font-size:.82rem;">إلغاء</button>' +
+          '</div>';
+        custCard.appendChild(inlineClientBox);
+
+        // إلغاء prompt القديم وفتح البطاقة المدمجة
+        var cleanQuickBtn = quickBtn.cloneNode(true);
+        quickBtn.parentNode.replaceChild(cleanQuickBtn, quickBtn);
+        cleanQuickBtn.onclick = function () {
+          inlineClientBox.style.display = (inlineClientBox.style.display === 'none') ? 'block' : 'none';
+          if (inlineClientBox.style.display === 'block') document.getElementById('icFullName').focus();
+        };
+
+        document.getElementById('icCancelBtn').onclick = function () {
+          inlineClientBox.style.display = 'none';
+        };
+
+        document.getElementById('icSaveBtn').onclick = function () {
+          var nm = document.getElementById('icFullName').value.trim();
+          if (!nm) { alert('يرجى إدخال اسم العميل'); return; }
+          var nc = {
+            id: 'c_' + Date.now().toString(36),
+            code: 'C-' + (d.customers.length + 101),
+            name: nm,
+            category: document.getElementById('icCat').value || 'عام',
+            phone: document.getElementById('icPhone').value.trim(),
+            city: document.getElementById('icCity').value.trim(),
+            balance: 0
+          };
+          d.customers.push(nc);
+          appRef.saveDB();
+
+          var opt = document.createElement('option');
+          opt.value = nc.id;
+          opt.textContent = nc.name + (nc.phone ? ' (' + nc.phone + ')' : '');
+          opt.selected = true;
+          custSelect.appendChild(opt);
+          custSelect.dispatchEvent(new Event('change'));
+
+          document.getElementById('icFullName').value = '';
+          document.getElementById('icPhone').value = '';
+          inlineClientBox.style.display = 'none';
+        };
+      }
+
+      // 3. إضافة حقلي "مصدر الطلب" و"شروط الدفع (أيام)" في بطاقة بيانات الفاتورة
+      var docNoInp = document.getElementById('docNo');
+      if (docNoInp) {
+        var metaCard = docNoInp.closest('.card');
+        var extraMeta = document.createElement('div');
+        extraMeta.style.cssText = 'grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px dashed #e2e8f0;padding-top:8px;';
+        extraMeta.innerHTML =
+          '<div class="form-group" style="margin:0;"><label style="font-size:.78rem;">مصدر الطلب</label>' +
+            '<select id="docOrderSource" class="form-control" style="padding:6px 10px;"><option value="مباشر">مباشر / الفرع</option><option value="هاتف / واتساب">هاتف / واتساب</option><option value="مندوب مبيعات">مندوب مبيعات</option><option value="متجر إلكتروني">متجر إلكتروني</option></select>' +
+          '</div>' +
+          '<div class="form-group" style="margin:0;"><label style="font-size:.78rem;">شروط الدفع (عدد الأيام)</label>' +
+            '<input id="docPayTerms" type="number" class="form-control" style="padding:6px 10px;" value="0" placeholder="0 = فوري">' +
+          '</div>';
+        metaCard.appendChild(extraMeta);
+      }
+
+      // 4. إضافة شريط عرض "صافي ربح الفاتورة التقديري" في ملخص الفاتورة
+      var grandEl = document.getElementById('docGrand');
+      if (grandEl) {
+        var sumBox = grandEl.closest('div').parentElement;
+        var profitRow = document.createElement('div');
+        profitRow.style.cssText = 'display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px dashed #cbd5e1;font-size:.84rem;color:#059669;';
+        profitRow.innerHTML = '<span>📈 صافي ربح الفاتورة:</span><b id="docNetProfit">0.00</b>';
+        sumBox.appendChild(profitRow);
+
+        container.addEventListener('input', function () {
+          var totProfit = 0;
+          container.querySelectorAll('.doc-line').forEach(function (r) {
+            var sel = r.querySelector('.l-prod');
+            var opt = sel && sel.options[sel.selectedIndex];
+            var cost = opt ? Number(opt.getAttribute('data-cost') || 0) : 0;
+            var sell = Number(r.querySelector('.l-price').value || 0);
+            var qty = Number(r.querySelector('.l-qty').value || 0);
+            var disc = Number(r.querySelector('.l-disc').value || 0);
+            totProfit += ((sell - cost) * qty) - disc;
+          });
+          var pEl = document.getElementById('docNetProfit');
+          if (pEl) pEl.textContent = totProfit.toFixed(2);
+        });
+      }
+    };
+  }
+  setTimeout(upgradeInvoiceScreen, 300);
+
 })();

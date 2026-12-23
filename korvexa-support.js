@@ -219,5 +219,92 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSupportSystem);
   else initSupportSystem();
   setTimeout(initSupportSystem, 150);
+    // تفعيل شاشات الإعدادات المتقدمة (طرق الدفع + SMTP + سجل الدخول للمستخدمين)
+  function patchSystemSettingsPages() {
+    var app = window.Korvexa;
+    if (!app || app._sysPagesPatched) return;
+    app._sysPagesPatched = true;
+
+    var origSys = app.renderSystemSettingsPage.bind(app);
+    app.renderSystemSettingsPage = function (container, routeId) {
+      var s = app.db.settings;
+
+      if (routeId === 'sys_payment_methods') {
+        s.paymentMethods = s.paymentMethods || ['نقدي (Cash)', 'تحويل بنكي', 'فيزا / ماستركارد', 'شيك بنكي', 'آجل على الحساب'];
+        container.innerHTML =
+          '<div class="page-header"><h2 class="page-title">💳 إدارة طرق الدفع المعتمدة</h2></div>' +
+          '<div class="card">' +
+            '<div style="display:flex;gap:8px;margin-bottom:14px;">' +
+              '<input id="pmNewInp" class="form-control" placeholder="أضف طريقة دفع جديدة (مثال: إنستاباي / فودافون كاش)">' +
+              '<button type="button" id="pmAddBtn" class="btn btn-primary">+ إضافة طريقة دفع</button>' +
+            '</div>' +
+            '<table class="kv-table"><thead><tr><th>م</th><th>طريقة الدفع</th><th>الحالة</th><th>حذف</th></tr></thead><tbody>' +
+              s.paymentMethods.map(function (m, i) {
+                return '<tr><td>' + (i + 1) + '</td><td><b>' + m + '</b></td><td><span class="badge badge-green">مفعّلة</span></td>' +
+                  '<td><button type="button" class="btn btn-danger" style="padding:3px 9px;" data-delpm="' + i + '">🗑️</button></td></tr>';
+              }).join('') +
+            '</tbody></table>' +
+          '</div>';
+        document.getElementById('pmAddBtn').onclick = function () {
+          var v = document.getElementById('pmNewInp').value.trim();
+          if (!v) return;
+          s.paymentMethods.push(v);
+          app.saveDB();
+          app.navigate('sys_payment_methods');
+        };
+        container.querySelectorAll('[data-delpm]').forEach(function (b) {
+          b.onclick = function () {
+            s.paymentMethods.splice(Number(b.getAttribute('data-delpm')), 1);
+            app.saveDB();
+            app.navigate('sys_payment_methods');
+          };
+        });
+        return;
+      }
+
+      if (routeId === 'sys_smtp') {
+        var sm = s.smtp || { host: '', port: '587', user: '', pass: '' };
+        container.innerHTML =
+          '<div class="page-header"><h2 class="page-title">✉️ إعدادات خادم البريد الإلكتروني (SMTP)</h2></div>' +
+          '<div class="card">' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">' +
+              '<div class="form-group"><label>خادم البريد (SMTP Host)</label><input id="smHost" class="form-control" value="' + (sm.host || '') + '" placeholder="gmail.com"></div>' +
+              '<div class="form-group"><label>المنفذ (Port)</label><input id="smPort" class="form-control" value="' + (sm.port || '587') + '"></div>' +
+              '<div class="form-group"><label>البريد الإلكتروني المرسل</label><input id="smUser" class="form-control" value="' + (sm.user || '') + '"></div>' +
+              '<div class="form-group"><label>كلمة مرور التطبيق (App Password)</label><input id="smPass" type="password" class="form-control" value="' + (sm.pass || '') + '"></div>' +
+            '</div>' +
+            '<button type="button" id="btnSaveSmtp" class="btn btn-primary">💾 حفظ إعدادات SMTP</button>' +
+          '</div>';
+        document.getElementById('btnSaveSmtp').onclick = function () {
+          s.smtp = {
+            host: document.getElementById('smHost').value.trim(),
+            port: document.getElementById('smPort').value.trim(),
+            user: document.getElementById('smUser').value.trim(),
+            pass: document.getElementById('smPass').value.trim()
+          };
+          app.saveDB();
+        };
+        return;
+      }
+
+      if (routeId === 'sys_login_logs') {
+        var logs = app.db.loginLogs || [];
+        container.innerHTML =
+          '<div class="page-header"><h2 class="page-title">🛡️ سجل دخول المستخدمين للنظام</h2></div>' +
+          '<div class="card">' +
+            '<table class="kv-table"><thead><tr><th>المستخدم</th><th>الشركة</th><th>تاريخ ووقت الدخول</th></tr></thead><tbody>' +
+              (logs.length ? logs.map(function (l) {
+                return '<tr><td><b>' + l.user + '</b></td><td>' + l.tenant + '</td><td>' + l.time + '</td></tr>';
+              }).join('') : '<tr><td colspan="3" style="text-align:center;color:#64748b;padding:20px;">لا توجد سجلات دخول سابقة.</td></tr>') +
+            '</tbody></table>' +
+          '</div>';
+        return;
+      }
+
+      origSys(container, routeId);
+    };
+  }
+  setTimeout(patchSystemSettingsPages, 200);
+
 })();
 

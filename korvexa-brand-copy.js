@@ -121,4 +121,23 @@
 
   applyBrandIdentityAndCopy();
   setTimeout(applyBrandIdentityAndCopy, 150);
+    // ربط مباشر ومضمون للقائمة المطوية (130 تقرير) تحت عنصر "التقارير" في السايدبار
+  document.addEventListener('click', function (e) {
+    var sb = document.getElementById('appSidebar');
+    if (!sb || !sb.contains(e.target)) return;
+    var item = e.target.closest('.nav-item, .nav-group-title, div');
+    if (!item || item.textContent.trim().indexOf('التقارير') !== 0 && item.textContent.trim() !== '📊 التقارير' && item.textContent.trim() !== 'التقارير') return;
+
+    var tree = document.getElementById('kvReports130Tree');
+    if (!tree) {
+      if (window.Korvexa && window.Korvexa.buildSidebar) window.Korvexa.buildSidebar();
+      tree = document.getElementById('kvReports130Tree');
+    }
+    if (tree) {
+      if (tree.parentNode !== item.parentNode) {
+        item.parentNode.insertBefore(tree, item.nextSibling);
+      }
+      tree.style.display = (tree.style.display === 'none') ? 'block' : 'none';
+    }
+  }, true);
 })();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Korvexa Super Admin — لوحة إدارة المنصة والمشتركين والفواتير</title>
+  <title>Korvexa Super Admin — إدارة المنصة، المشتركين، المبيعات، والدعم الفني</title>
   <link href="https://googleapis.com" rel="stylesheet" />
   <style>
     :root {
@@ -23,16 +23,24 @@
     .sa-login-card { background: #fff; width: 100%; max-width: 420px; border-radius: 16px; padding: 32px; box-shadow: 0 25px 50px rgba(0,0,0,0.35); text-align: center; }
 
     .topbar { background: var(--dark); color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .container { max-width: 1320px; margin: 22px auto; padding: 0 18px 50px; }
+    .container { max-width: 1360px; margin: 20px auto; padding: 0 18px 50px; }
 
-    .stats-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .tabs-bar { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab-btn {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 18px;
+      font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 0.9rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px; color: #334155;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .stats-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
     .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
     .stat-lbl { font-size: 0.84rem; color: #64748b; font-weight: 700; }
     .stat-val { font-size: 1.65rem; font-weight: 900; margin-top: 4px; color: var(--dark); }
 
     .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
     .form-control { padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Cairo', sans-serif; font-size: 0.86rem; width: 100%; }
-    .btn { font-family: 'Cairo', sans-serif; border: none; border-radius: 8px; padding: 7px 14px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn { font-family: 'Cairo', sans-serif; border: none; border-radius: 8px; padding: 7px 14px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-info { background: var(--info); color: #fff; }
     .btn-danger { background: #fee2e2; color: var(--danger); }
@@ -50,17 +58,17 @@
     .b-blue { background: #dbeafe; color: #1d4ed8; }
 
     .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 16px; }
-    .modal-box { background: #fff; width: 100%; max-width: 620px; border-radius: 14px; padding: 22px; max-height: 90vh; overflow-y: auto; }
+    .modal-box { background: #fff; width: 100%; max-width: 650px; border-radius: 14px; padding: 22px; max-height: 90vh; overflow-y: auto; }
 
     @media (max-width: 900px) { .stats-4 { grid-template-columns: repeat(2, 1fr); } }
   </style>
 </head>
 <body>
 
-  <!-- شاشة دخول المشرف العام للمنصة -->
+  <!-- شاشة دخول المشرف العام -->
   <div id="saLoginBox">
     <div class="sa-login-card">
-      <div style="font-size:2rem;margin-bottom:6px;">👑</div>
+      <div style="font-size:2.2rem;margin-bottom:6px;">👑</div>
       <h2 style="margin:0 0 6px;font-weight:900;">إدارة منصة Korvexa</h2>
       <p style="color:#64748b;font-size:.85rem;margin-bottom:20px;">لوحة تحكم الأدمن الرئيسي (Super Admin)</p>
       <div style="text-align:right;margin-bottom:12px;">
@@ -80,80 +88,112 @@
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:12px;">
         <span style="font-size:1.3rem;font-weight:900;">👑 Korvexa Super Admin</span>
-        <span style="font-size:.8rem;color:#94a3b8;">إدارة المشتركين، الباقات، البرامج، والفواتير</span>
+        <span style="font-size:.8rem;color:#94a3b8;">إدارة المشتركين، الموديولات، المبيعات والزوار، والدعم الفني</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-info" onclick="openModal('modalNewTenant')">+ إضافة مشترك جديد</button>
-        <button type="button" class="btn btn-light" onclick="openModal('modalPlans')">💎 خطط الاشتراك والأسعار</button>
-        <button type="button" class="btn btn-light" onclick="openModal('modalSupabase')">☁️ إعدادات السحابة</button>
-        <button type="button" class="btn btn-light" id="btnRefreshTenants">🔄 تحديث</button>
+        <button type="button" class="btn btn-info" onclick="openModal('modalNewTenant')">+ مشترك جديد</button>
+        <button type="button" class="btn btn-light" onclick="openModal('modalSupabase')">☁️ السحابة Supabase</button>
+        <button type="button" class="btn btn-light" id="btnRefreshAll">🔄 تحديث ومزامنة</button>
         <button type="button" class="btn btn-danger" id="btnSaLogout">🚪 خروج</button>
       </div>
     </header>
 
     <div class="container">
-      <!-- مؤشرات الأداء للمنصة -->
+      <!-- مؤشرات الأداء -->
       <div class="stats-4">
-        <div class="stat-card"><div class="stat-lbl">إجمالي الشركات والمشتركين</div><div class="stat-val" id="stTotal">0</div></div>
-        <div class="stat-card"><div class="stat-lbl">الاشتراكات النشطة والمدفوعة</div><div class="stat-val" style="color:#059669;" id="stActive">0</div></div>
-        <div class="stat-card"><div class="stat-lbl">فترة تجريبية (21 يوم) / مستحق</div><div class="stat-val" style="color:#f59e0b;" id="stTrial">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">إجمالي المشتركين المسجلين</div><div class="stat-val" id="stTotal">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">الاشتراكات النشطة (Active)</div><div class="stat-val" style="color:#059669;" id="stActive">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">عملاء جدد / زوار للتواصل</div><div class="stat-val" style="color:#f59e0b;" id="stLeads">0</div></div>
         <div class="stat-card"><div class="stat-lbl">الإيراد الشهري المتوقع</div><div class="stat-val" style="color:#2563eb;" id="stRev">0 ج.م</div></div>
       </div>
 
-      <!-- فلاتر البحث والتصفية -->
-      <div class="card" style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;">
-        <input id="fltSearch" class="form-control" placeholder="🔍 بحث باسم الشركة، الكود، الهاتف، أو البريد..." />
-        <select id="fltStatus" class="form-control">
-          <option value="ALL">كل الحالات</option>
-          <option value="active">نشط ومدفوع (Active)</option>
-          <option value="trial">تجريبي 21 يوم (Trial)</option>
-          <option value="suspended">موقوف / منتهي</option>
-        </select>
-        <select id="fltPlan" class="form-control">
-          <option value="ALL">كل الباقات</option>
-          <option value="trial">الباقة التجريبية (21 يوم)</option>
-          <option value="business">باقة الأعمال</option>
-          <option value="enterprise">باقة المؤسسات</option>
-        </select>
+      <!-- تبويبات لوحة الأدمن -->
+      <div class="tabs-bar">
+        <button type="button" class="tab-btn active" data-satab="tenants">🏢 الشركات والمشتركون</button>
+        <button type="button" class="tab-btn" data-satab="leads">🔔 إشعارات الزوار والتسجيلات الجديدة (<span id="leadsBadgeCnt">0</span>)</button>
+        <button type="button" class="tab-btn" data-satab="tickets">🎧 تذاكر الدعم الفني (<span id="ticketsBadgeCnt">0</span>)</button>
       </div>
 
-      <!-- جدول المشتركين والتحكم الكامل -->
-      <div class="card" style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>المشترك والكود</th>
-              <th>النشاط والتواصل</th>
-              <th>الباقة والحالة</th>
-              <th>المستخدمون</th>
-              <th>الاشتراك الشهري</th>
-              <th>تاريخ الانتهاء والمتبقي</th>
-              <th>البرامج والمدد</th>
-              <th>فواتير وعروض</th>
-            </tr>
-          </thead>
-          <tbody id="tenantsTableBody"></tbody>
-        </table>
+      <!-- التبويب 1: جدول المشتركين -->
+      <div id="tab_tenants">
+        <div class="card" style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;">
+          <input id="fltSearch" class="form-control" placeholder="🔍 بحث باسم الشركة، رقم الدعم SUP، الهاتف، أو البريد..." />
+          <select id="fltStatus" class="form-control">
+            <option value="ALL">كل الحالات</option>
+            <option value="active">نشط ومدفوع (Active)</option>
+            <option value="trial">تجريبي 21 يوم (Trial)</option>
+            <option value="suspended">موقوف / منتهي</option>
+          </select>
+          <select id="fltPlan" class="form-control">
+            <option value="ALL">كل الباقات</option>
+            <option value="trial">تجريبي 21 يوم</option>
+            <option value="monthly_custom">شهري حسب الموديولات</option>
+            <option value="annual_custom">سنوي + موديول بونص</option>
+          </select>
+        </div>
+
+        <div class="card" style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الشركة ورقم الدعم</th>
+                <th>التواصل والنشاط</th>
+                <th>الباقة والحالة</th>
+                <th>المستخدمون</th>
+                <th>الاشتراك</th>
+                <th>الانتهاء والمتبقي</th>
+                <th>التحكم في الموديولات</th>
+                <th>فواتير ودعم</th>
+              </tr>
+            </thead>
+            <tbody id="tenantsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- التبويب 2: إشعارات الزوار والمسجلين الجدد -->
+      <div id="tab_leads" style="display:none;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;">🔔 سجل الزوار والمسجلين الجدد (جاهزون للتواصل عبر واتساب)</h3>
+            <button type="button" class="btn btn-light" onclick="localStorage.removeItem('korvexa_visitor_leads');renderAll();">مسح السجل</button>
+          </div>
+          <table>
+            <thead><tr><th>الوقت</th><th>نوع الحدث</th><th>الشركة</th><th>النشاط</th><th>رقم الواتساب</th><th>رقم الدعم</th><th>تواصل فوري</th></tr></thead>
+            <tbody id="leadsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- التبويب 3: تذاكر الدعم الفني -->
+      <div id="tab_tickets" style="display:none;">
+        <div class="card">
+          <h3 style="margin:0 0 12px;">🎧 تذاكر الدعم الفني الواردة من العملاء</h3>
+          <table>
+            <thead><tr><th>رقم التذكرة</th><th>التاريخ</th><th>الشركة (رقم الدعم)</th><th>القسم</th><th>وصف المشكلة</th><th>الحالة</th><th>إجراء</th></tr></thead>
+            <tbody id="ticketsTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- نافذة: تحديد برامج وموديولات اشتراك المشترك + المدة والحالة -->
+  <!-- نافذة: التحكم في موديولات اشتراك المشترك + موديول البونص + المدة -->
   <div id="modalApps" class="modal-bg">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h3 style="margin:0;">🧩 التحكم في برامج ومدة اشتراك المشترك</h3>
+        <h3 style="margin:0;">🧩 فتح وإغلاق الموديولات ومدة الاشتراك</h3>
         <button type="button" class="btn btn-light" onclick="closeModal('modalApps')">✖</button>
       </div>
       <div id="maTenantTitle" style="font-weight:800;color:#2563eb;margin-bottom:12px;"></div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;">
         <div>
-          <label style="font-size:.8rem;font-weight:700;">الباقة</label>
+          <label style="font-size:.8rem;font-weight:700;">نظام الاشتراك</label>
           <select id="maPlan" class="form-control">
-            <option value="trial">تجريبية (21 يوم)</option>
-            <option value="business">باقة الأعمال</option>
-            <option value="enterprise">باقة المؤسسات</option>
+            <option value="trial">تجريبي (21 يوم)</option>
+            <option value="monthly_custom">شهري (حسب الموديولات)</option>
+            <option value="annual_custom">سنوي (12 شهر + بونص)</option>
           </select>
         </div>
         <div>
@@ -173,17 +213,22 @@
       <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
         <button type="button" class="btn btn-light" onclick="extendDays(21)">+ 21 يوم تجريبي</button>
         <button type="button" class="btn btn-light" onclick="extendDays(30)">+ شهر (30 يوم)</button>
-        <button type="button" class="btn btn-light" onclick="extendDays(365)">+ سنة (365 يوم)</button>
+        <button type="button" class="btn btn-light" onclick="extendDays(365)">+ سنة كاملة (365 يوم)</button>
       </div>
 
-      <div style="font-weight:800;font-size:.88rem;margin-bottom:8px;">البرامج والموديولات المفعّلة لهذا المشترك حسب خطة الدفع:</div>
+      <div style="font-weight:800;font-size:.88rem;margin-bottom:8px;">تحديد البرامج المفتوحة والمغلقة لهذا المشترك:</div>
       <div id="maAppsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f8fafc;padding:12px;border-radius:10px;margin-bottom:14px;"></div>
 
-      <button type="button" id="btnSaveTenantApps" class="btn btn-primary" style="width:100%;justify-content:center;">💾 حفظ التعديلات وتطبيقها على حساب المشترك</button>
+      <div style="background:#fef3c7;padding:10px 12px;border-radius:10px;margin-bottom:14px;">
+        <label style="font-size:.82rem;font-weight:800;color:#92400e;">🎁 منح موديول بونص مجاني (للاشتراك السنوي):</label>
+        <select id="maBonusMod" class="form-control" style="margin-top:5px;"></select>
+      </div>
+
+      <button type="button" id="btnSaveTenantApps" class="btn btn-primary" style="width:100%;justify-content:center;">💾 حفظ التعديلات وتطبيقها على المشترك</button>
     </div>
   </div>
 
-  <!-- نافذة: إصدار فاتورة أو عرض سعر للمشترك -->
+  <!-- نافذة: إصدار فاتورة أو عرض سعر -->
   <div id="modalDoc" class="modal-bg">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
@@ -191,83 +236,45 @@
         <button type="button" class="btn btn-light" onclick="closeModal('modalDoc')">✖</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
-        <div>
-          <label style="font-size:.8rem;font-weight:700;">نوع المستند</label>
-          <select id="mdType" class="form-control">
-            <option value="فاتورة اشتراك ضريبية">فاتورة اشتراك ضريبية</option>
-            <option value="عرض سعر اشتراك سنوي / شهري">عرض سعر اشتراك</option>
-          </select>
-        </div>
-        <div>
-          <label style="font-size:.8rem;font-weight:700;">المدة (بالأشهر)</label>
-          <select id="mdMonths" class="form-control">
-            <option value="1">شهر واحد (1)</option>
-            <option value="3">3 أشهر</option>
-            <option value="6">6 أشهر</option>
-            <option value="12">سنة كاملة (12 شهر)</option>
-          </select>
-        </div>
-        <div>
-          <label style="font-size:.8rem;font-weight:700;">خصم إضافي (ج.م)</label>
-          <input id="mdDisc" type="number" class="form-control" value="0" />
-        </div>
-        <div>
-          <label style="font-size:.8rem;font-weight:700;">طريقة الدفع / ملاحظات</label>
-          <input id="mdPayRef" class="form-control" placeholder="تحويل بنكي / فودافون كاش / إنستاباي" />
-        </div>
+        <div><label style="font-size:.8rem;font-weight:700;">نوع المستند</label><select id="mdType" class="form-control"><option value="فاتورة اشتراك ضريبية">فاتورة اشتراك ضريبية</option><option value="عرض سعر اشتراك">عرض سعر اشتراك</option></select></div>
+        <div><label style="font-size:.8rem;font-weight:700;">المدة (بالأشهر)</label><select id="mdMonths" class="form-control"><option value="1">شهر واحد (1)</option><option value="3">3 أشهر</option><option value="6">6 أشهر</option><option value="12">سنة كاملة (12 شهر — خصم شهرين)</option></select></div>
+        <div><label style="font-size:.8rem;font-weight:700;">خصم إضافي (ج.م)</label><input id="mdDisc" type="number" class="form-control" value="0" /></div>
+        <div><label style="font-size:.8rem;font-weight:700;">طريقة الدفع</label><input id="mdPayRef" class="form-control" placeholder="تحويل بنكي / إنستاباي / فودافون كاش" /></div>
       </div>
       <div id="mdSummaryBox" style="background:#f8fafc;padding:12px;border-radius:10px;margin-bottom:14px;font-weight:700;"></div>
       <button type="button" id="btnPrintSaDoc" class="btn btn-primary" style="width:100%;justify-content:center;">🖨️ طباعة المستند / حفظ PDF</button>
     </div>
   </div>
 
-  <!-- نافذة: إضافة مشترك جديد من لوحة الأدمن -->
+  <!-- نافذة: إضافة مشترك جديد -->
   <div id="modalNewTenant" class="modal-bg">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h3 style="margin:0;">+ إضافة مشترك جديد للمنصة</h3>
+        <h3 style="margin:0;">+ إضافة مشترك جديد</h3>
         <button type="button" class="btn btn-light" onclick="closeModal('modalNewTenant')">✖</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
         <div><label style="font-size:.8rem;font-weight:700;">اسم الشركة</label><input id="ntComp" class="form-control" /></div>
-        <div><label style="font-size:.8rem;font-weight:700;">رقم الجوال</label><input id="ntPhone" class="form-control" /></div>
+        <div><label style="font-size:.8rem;font-weight:700;">رقم الواتساب</label><input id="ntPhone" class="form-control" placeholder="2010xxxxxxxx" /></div>
         <div><label style="font-size:.8rem;font-weight:700;">البريد الإلكتروني</label><input id="ntEmail" class="form-control" /></div>
-        <div><label style="font-size:.8rem;font-weight:700;">الباقة</label><select id="ntPlan" class="form-control"><option value="trial">تجريبية (21 يوم مجاناً)</option><option value="business">باقة الأعمال (300 ج.م)</option><option value="enterprise">باقة المؤسسات (650 ج.م)</option></select></div>
+        <div><label style="font-size:.8rem;font-weight:700;">المدة</label><select id="ntPlan" class="form-control"><option value="trial">تجريبي 21 يوم مجاناً</option><option value="monthly_custom">شهري (30 يوم)</option><option value="annual_custom">سنوي (365 يوم + بونص)</option></select></div>
         <div><label style="font-size:.8rem;font-weight:700;">عدد المستخدمين</label><input id="ntUsers" type="number" class="form-control" value="2" /></div>
-        <div><label style="font-size:.8rem;font-weight:700;">كلمة مرور المدير</label><input id="ntPass" class="form-control" value="123" /></div>
+        <div><label style="font-size:.8rem;font-weight:700;">القيمة الشهرية</label><input id="ntPrice" type="number" class="form-control" value="300" /></div>
       </div>
-      <button type="button" id="btnCreateTenant" class="btn btn-primary" style="width:100%;justify-content:center;">✅ إنشاء وتفعيل الحساب</button>
+      <button type="button" id="btnCreateTenant" class="btn btn-primary" style="width:100%;justify-content:center;">✅ إنشاء الحساب وتوليد رقم الدعم</button>
     </div>
   </div>
 
-  <!-- نافذة: إعدادات السحابة Supabase للمنصة -->
+  <!-- نافذة: إعدادات السحابة -->
   <div id="modalSupabase" class="modal-bg">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h3 style="margin:0;">☁️ إعدادات قاعدة البيانات السحابية (Supabase)</h3>
+        <h3 style="margin:0;">☁️ إعدادات الربط السحابي (Supabase)</h3>
         <button type="button" class="btn btn-light" onclick="closeModal('modalSupabase')">✖</button>
       </div>
       <div style="margin-bottom:10px;"><label style="font-size:.82rem;font-weight:700;">Supabase Project URL</label><input id="sbPlatformUrl" class="form-control" /></div>
       <div style="margin-bottom:14px;"><label style="font-size:.82rem;font-weight:700;">Supabase Anon Public Key</label><input id="sbPlatformKey" class="form-control" /></div>
-      <button type="button" id="btnSavePlatformSb" class="btn btn-primary" style="width:100%;justify-content:center;">💾 حفظ الربط السحابي</button>
-    </div>
-  </div>
-
-  <!-- نافذة: خطط الاشتراك والأسعار -->
-  <div id="modalPlans" class="modal-bg">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h3 style="margin:0;">💎 خطط الاشتراك والمدد المعتمدة في المنصة</h3>
-        <button type="button" class="btn btn-light" onclick="closeModal('modalPlans')">✖</button>
-      </div>
-      <table>
-        <thead><tr><th>الباقة</th><th>السعر الشهري</th><th>المدة الافتراضية</th><th>المميزات</th></tr></thead>
-        <tbody>
-          <tr><td><b>الباقة التجريبية</b></td><td>0 ج.م</td><td><b>21 يوماً مجاناً</b></td><td>كامل التطبيقات للتجربة</td></tr>
-          <tr><td><b>باقة الأعمال</b></td><td>300 ج.م + 50/مستخدم</td><td>شهري / سنوي</td><td>المبيعات، المخزون، الحسابات، الشيكات</td></tr>
-          <tr><td><b>باقة المؤسسات</b></td><td>650 ج.م (5 مستخدمين)</td><td>شهري / سنوي</td><td>التصنيع + الأسطول + المدارس/العيادات/المقاولات</td></tr>
-        </tbody>
-      </table>
+      <button type="button" id="btnSavePlatformSb" class="btn btn-primary" style="width:100%;justify-content:center;">💾 حفظ ومزامنة السحابة</button>
     </div>
   </div>
 
@@ -291,9 +298,37 @@
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
+    async function syncFromSupabase() {
+      var cfg = JSON.parse(localStorage.getItem('korvexa_platform_supabase') || '{}');
+      if (!cfg.url || !cfg.key) return;
+      try {
+        var res = await fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/korvexa_documents?id=eq.korvexa_platform_registry', {
+          headers: { 'apikey': cfg.key, 'Authorization': 'Bearer ' + cfg.key }
+        });
+        var rows = await res.json();
+        if (Array.isArray(rows) && rows[0] && rows[0].data) {
+          if (Array.isArray(rows[0].data.tenants)) localStorage.setItem('korvexa_platform_tenants', JSON.stringify(rows[0].data.tenants));
+          if (Array.isArray(rows[0].data.leads)) localStorage.setItem('korvexa_visitor_leads', JSON.stringify(rows[0].data.leads));
+        }
+      } catch (e) {}
+    }
+
+    async function pushToSupabase() {
+      var cfg = JSON.parse(localStorage.getItem('korvexa_platform_supabase') || '{}');
+      if (!cfg.url || !cfg.key) return;
+      var tenants = JSON.parse(localStorage.getItem('korvexa_platform_tenants') || '[]');
+      var leads = JSON.parse(localStorage.getItem('korvexa_visitor_leads') || '[]');
+      try {
+        await fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/korvexa_documents', {
+          method: 'POST',
+          headers: { 'apikey': cfg.key, 'Authorization': 'Bearer ' + cfg.key, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+          body: JSON.stringify({ id: 'korvexa_platform_registry', data: { tenants: tenants, leads: leads }, updated_at: new Date().toISOString() })
+        });
+      } catch (e) {}
+    }
+
     function getTenants() {
       var list = JSON.parse(localStorage.getItem('korvexa_platform_tenants') || '[]');
-      // استكشاف أي شركات مسجلة محلياً وإضافتها تلقائياً
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
         if (k && k.indexOf('korvexa_v5_db_') === 0) {
@@ -303,8 +338,8 @@
             var s = dbObj.settings || {};
             var end = new Date(); end.setDate(end.getDate() + 21);
             list.push({
-              id: 'ten_' + i, code: 'KV-' + (1000 + i), company: compName,
-              email: s.email || '-', phone: s.phone || '-', sector: s.sector || 'commercial',
+              id: 'ten_' + i, code: 'KV-' + (1000 + i), supportId: s.supportId || ('SUP-' + (100000 + i)),
+              company: compName, email: s.email || '-', phone: s.phone || '-', sector: s.sector || 'commercial',
               plan: 'trial', status: 'trial', usersCount: 2, monthlyPrice: 300,
               startDate: new Date().toISOString().slice(0, 10), endDate: end.toISOString().slice(0, 10),
               enabledApps: s.enabledApps || { pos: true, mfg: true, fleet: true, checks: true, hr: true, payroll: true }
@@ -316,63 +351,84 @@
       return list;
     }
 
-    function saveTenants(list) {
-      tenantsList = list;
-      localStorage.setItem('korvexa_platform_tenants', JSON.stringify(list));
-    }
-
-    function renderTenants() {
+    async function renderAll() {
+      await syncFromSupabase();
       tenantsList = getTenants();
+      var leads = JSON.parse(localStorage.getItem('korvexa_visitor_leads') || '[]');
+      var tickets = JSON.parse(localStorage.getItem('korvexa_platform_tickets') || '[]');
+
       var q = (document.getElementById('fltSearch').value || '').toLowerCase();
       var fSt = document.getElementById('fltStatus').value;
       var fPl = document.getElementById('fltPlan').value;
 
-      var activeCnt = 0, trialCnt = 0, totalRev = 0;
+      var activeCnt = 0, totalRev = 0;
       tenantsList.forEach(function (t) {
         if (t.status === 'active') { activeCnt++; totalRev += Number(t.monthlyPrice || 0); }
-        else if (t.status === 'trial') trialCnt++;
       });
 
       document.getElementById('stTotal').textContent = tenantsList.length;
       document.getElementById('stActive').textContent = activeCnt;
-      document.getElementById('stTrial').textContent = trialCnt;
+      document.getElementById('stLeads').textContent = leads.length;
       document.getElementById('stRev').textContent = totalRev.toLocaleString('en-US') + ' ج.م';
+      document.getElementById('leadsBadgeCnt').textContent = leads.length;
+      document.getElementById('ticketsBadgeCnt').textContent = tickets.length;
 
       var filtered = tenantsList.filter(function (t) {
         if (fSt !== 'ALL' && t.status !== fSt) return false;
         if (fPl !== 'ALL' && t.plan !== fPl) return false;
-        if (q && (t.company + ' ' + t.code + ' ' + t.phone + ' ' + t.email).toLowerCase().indexOf(q) === -1) return false;
+        if (q && (t.company + ' ' + (t.supportId || '') + ' ' + t.phone + ' ' + t.email).toLowerCase().indexOf(q) === -1) return false;
         return true;
       });
 
-      var tbody = document.getElementById('tenantsTableBody');
-      tbody.innerHTML = filtered.length ? filtered.map(function (t) {
+      document.getElementById('tenantsTableBody').innerHTML = filtered.length ? filtered.map(function (t) {
         var idx = tenantsList.indexOf(t);
         var now = new Date(); now.setHours(0,0,0,0);
         var daysLeft = Math.ceil((new Date(t.endDate + 'T00:00:00') - now) / 86400000);
         var stBadge = t.status === 'active' ? '<span class="badge b-green">نشط ومدفوع</span>'
-          : (t.status === 'trial' ? '<span class="badge b-amber">تجريبي (21 يوم)</span>' : '<span class="badge b-red">موقوف / منتهي</span>');
+          : (t.status === 'trial' ? '<span class="badge b-amber">تجريبي 21 يوم</span>' : '<span class="badge b-red">موقوف / منتهي</span>');
+        var waNum = String(t.phone || '').replace(/[^0-9]/g, '');
 
         return '<tr>' +
-          '<td><b>' + t.company + '</b><br><small style="color:#64748b;">' + t.code + '</small></td>' +
-          '<td>' + (t.phone || '-') + '<br><small style="color:#64748b;">' + (t.email || '-') + '</small></td>' +
-          '<td>' + stBadge + '<br><small>' + (t.plan === 'enterprise' ? 'المؤسسات' : (t.plan === 'business' ? 'الأعمال' : 'تجريبية')) + '</small></td>' +
-          '<td><b>' + (t.usersCount || 1) + '</b> مستخدم</td>' +
+          '<td><b>' + t.company + '</b><br><span class="badge b-blue">' + (t.supportId || 'SUP-100000') + '</span></td>' +
+          '<td>' + (t.phone || '-') + (waNum ? ' <a href="https://wa.me' + waNum + '" target="_blank" style="text-decoration:none;">💬</a>' : '') + '<br><small style="color:#64748b;">' + (t.email || '-') + '</small></td>' +
+          '<td>' + stBadge + '<br><small>' + (t.plan === 'annual_custom' ? 'سنوي + بونص 🎁' : (t.plan === 'monthly_custom' ? 'شهري مخصص' : 'تجريبي')) + '</small></td>' +
+          '<td><b>' + (t.usersCount || 1) + '</b></td>' +
           '<td><b>' + Number(t.monthlyPrice || 0).toFixed(0) + ' ج.م</b></td>' +
-          '<td>' + t.endDate + '<br><small style="color:' + (daysLeft <= 3 ? '#dc2626' : '#059669') + ';font-weight:700;">' + (daysLeft >= 0 ? 'باقي ' + daysLeft + ' يوم' : 'منتهي منذ ' + Math.abs(daysLeft) + ' يوم') + '</small></td>' +
-          '<td><button type="button" class="btn btn-info" style="padding:5px 10px;font-size:.78rem;" onclick="openTenantApps(' + idx + ')">🧩 البرامج والمدة</button></td>' +
+          '<td>' + t.endDate + '<br><small style="color:' + (daysLeft <= 3 ? '#dc2626' : '#059669') + ';font-weight:700;">' + (daysLeft >= 0 ? 'باقي ' + daysLeft + ' يوم' : 'منتهي') + '</small></td>' +
+          '<td><button type="button" class="btn btn-info" style="padding:5px 10px;font-size:.78rem;" onclick="openTenantApps(' + idx + ')">🧩 الموديولات والمدة</button></td>' +
           '<td>' +
-            '<button type="button" class="btn btn-light" style="padding:5px 9px;font-size:.78rem;" onclick="openDocModal(' + idx + ')">🧾 فاتورة / عرض</button> ' +
+            '<button type="button" class="btn btn-light" style="padding:5px 9px;font-size:.78rem;" onclick="openDocModal(' + idx + ')">🧾 فاتورة</button> ' +
             '<button type="button" class="btn btn-primary" style="padding:5px 9px;font-size:.78rem;" onclick="loginAsTenant(' + idx + ')">🔑 دخول</button>' +
           '</td>' +
         '</tr>';
       }).join('') : '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">لا يوجد مشتركون مطابقون.</td></tr>';
+
+      // عرض سجل الزوار والتسجيلات الجديدة
+      document.getElementById('leadsTableBody').innerHTML = leads.length ? leads.map(function (l) {
+        var wa = String(l.phone || '').replace(/[^0-9]/g, '');
+        var msg = encodeURIComponent('أهلاً بك أستاذ/ة ' + (l.company || '') + ' في منصة Korvexa Cloud ERP، معك فريق الدعم والتشغيل لمساعدتك في بدء التجربة المجانية 21 يوماً.');
+        return '<tr><td>' + l.time + '</td><td><span class="badge b-green">' + l.type + '</span></td><td><b>' + (l.company || 'زائر للموقع') + '</b></td><td>' + (l.sector || '-') + '</td><td><b>' + (l.phone || '-') + '</b></td><td>' + (l.supportId || '-') + '</td>' +
+          '<td>' + (wa ? '<a href="https://wa.me' + wa + '?text=' + msg + '" target="_blank" class="btn btn-primary" style="padding:4px 10px;font-size:.76rem;">💬 تواصل واتساب</a>' : '-') + '</td></tr>';
+      }).join('') : '<tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b;">لا توجد إشعارات جديدة حالياً.</td></tr>';
+
+      // عرض تذاكر الدعم الفني
+      document.getElementById('ticketsTableBody').innerHTML = tickets.length ? tickets.map(function (tk, i) {
+        return '<tr><td><b>' + tk.id + '</b></td><td>' + tk.date + '</td><td><b>' + tk.company + '</b> (' + tk.supportId + ')</td><td>' + tk.cat + '</td><td>' + tk.msg + '</td><td><span class="badge b-amber">' + tk.status + '</span></td>' +
+          '<td><button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:.76rem;" onclick="closeTicket(' + i + ')">✅ إغلاق التذكرة</button></td></tr>';
+      }).join('') : '<tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b;">لا توجد تذاكر دعم مفتوحة.</td></tr>';
+    }
+
+    function closeTicket(i) {
+      var tickets = JSON.parse(localStorage.getItem('korvexa_platform_tickets') || '[]');
+      if (tickets[i]) tickets[i].status = 'تم الحل';
+      localStorage.setItem('korvexa_platform_tickets', JSON.stringify(tickets));
+      renderAll();
     }
 
     function openTenantApps(idx) {
       activeEditIdx = idx;
       var t = tenantsList[idx];
-      document.getElementById('maTenantTitle').textContent = 'المشترك: ' + t.company + ' (' + t.code + ')';
+      document.getElementById('maTenantTitle').textContent = 'الشركة: ' + t.company + ' | رقم الدعم: ' + (t.supportId || '-');
       document.getElementById('maPlan').value = t.plan || 'trial';
       document.getElementById('maStatus').value = t.status || 'trial';
       document.getElementById('maEndDate').value = t.endDate;
@@ -383,6 +439,11 @@
           '<input type="checkbox" class="ma-app-chk" value="' + a.key + '" ' + (apps[a.key] !== false ? 'checked' : '') + '> ' + a.label +
         '</label>';
       }).join('');
+
+      var bSel = document.getElementById('maBonusMod');
+      bSel.innerHTML = '<option value="">-- بدون موديول بونص --</option>' +
+        PLATFORM_APPS.map(function (a) { return '<option value="' + a.key + '" ' + (t.bonusModule === a.key ? 'selected' : '') + '>🎁 ' + a.label + '</option>'; }).join('');
+
       openModal('modalApps');
     }
 
@@ -394,32 +455,35 @@
       document.getElementById('maEndDate').value = dt.toISOString().slice(0, 10);
     }
 
-    document.getElementById('btnSaveTenantApps').onclick = function () {
+    document.getElementById('btnSaveTenantApps').onclick = async function () {
       if (activeEditIdx < 0) return;
       var t = tenantsList[activeEditIdx];
       t.plan = document.getElementById('maPlan').value;
       t.status = document.getElementById('maStatus').value;
       t.endDate = document.getElementById('maEndDate').value;
+      t.bonusModule = document.getElementById('maBonusMod').value;
+
       var newApps = {};
       document.querySelectorAll('.ma-app-chk').forEach(function (c) { newApps[c.value] = c.checked; });
+      if (t.bonusModule) newApps[t.bonusModule] = true;
       t.enabledApps = newApps;
-      saveTenants(tenantsList);
 
-      // تطبيق البرامج والحالة فوراً على قاعدة بيانات الشركة في المتصفح
+      localStorage.setItem('korvexa_platform_tenants', JSON.stringify(tenantsList));
+
       var dbKey = 'korvexa_v5_db_' + t.company;
       var rawDb = localStorage.getItem(dbKey);
       if (rawDb) {
         var dbObj = JSON.parse(rawDb);
         dbObj.settings = dbObj.settings || {};
         dbObj.settings.enabledApps = newApps;
-        dbObj.settings.subscriptionStatus = t.status;
-        dbObj.settings.subscriptionEnd = t.endDate;
+        dbObj.settings.bonusModule = t.bonusModule;
         localStorage.setItem(dbKey, JSON.stringify(dbObj));
       }
 
+      await pushToSupabase();
       closeModal('modalApps');
-      renderTenants();
-      alert('✅ تم تحديث باقة وبرامج ومدة اشتراك (' + t.company + ') بنجاح!');
+      renderAll();
+      alert('✅ تم تحديث الموديولات والمدة بنجاح!');
     };
 
     function openDocModal(idx) {
@@ -433,10 +497,12 @@
       var months = Number(document.getElementById('mdMonths').value || 1);
       var disc = Number(document.getElementById('mdDisc').value || 0);
       var monthly = Number(activeDocTenant.monthlyPrice || 300);
-      var net = Math.max(0, (monthly * months) - disc);
+      var billableMonths = (months === 12) ? 10 : months; // خصم شهرين عند الدفع السنوي
+      var net = Math.max(0, (monthly * billableMonths) - disc);
       document.getElementById('mdSummaryBox').innerHTML =
-        'العميل: ' + activeDocTenant.company + ' | الاشتراك الشهري: ' + monthly + ' ج.م × ' + months + ' شهر<br>' +
-        'الإجمالي المطلوب بعد الخصم: <span style="color:#059669;font-size:1.15rem;">' + net.toFixed(2) + ' ج.م</span>';
+        'العميل: ' + activeDocTenant.company + ' (' + (activeDocTenant.supportId || '') + ')<br>' +
+        'الإجمالي المستحق: <span style="color:#059669;font-size:1.15rem;">' + net.toFixed(2) + ' ج.م</span>' +
+        (months === 12 ? ' <span class="badge b-green">شامل خصم شهرين + موديول بونص مجاني 🎁</span>' : '');
     }
     document.getElementById('mdMonths').onchange = updateDocSummary;
     document.getElementById('mdDisc').oninput = updateDocSummary;
@@ -448,7 +514,8 @@
       var disc = Number(document.getElementById('mdDisc').value || 0);
       var ref = document.getElementById('mdPayRef').value || 'تحويل بنكي / نقدي';
       var monthly = Number(activeDocTenant.monthlyPrice || 300);
-      var sub = monthly * months;
+      var billableMonths = (months === 12) ? 10 : months;
+      var sub = monthly * billableMonths;
       var net = Math.max(0, sub - disc);
 
       var win = window.open('', '_blank', 'width=850,height=700');
@@ -458,14 +525,13 @@
         '<style>body{font-family:"Cairo",sans-serif;padding:30px;color:#0f172a;}table{width:100%;border-collapse:collapse;margin:20px 0;}th,td{border:1px solid #cbd5e1;padding:10px;text-align:right;}th{background:#f1f5f9;}</style></head><body>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #10b981;padding-bottom:14px;">' +
           '<div><h1 style="margin:0;color:#10b981;">Korvexa Cloud ERP</h1><div>منصة إدارة الأعمال السحابية</div></div>' +
-          '<div style="text-align:left;"><h2>' + docType + '</h2><div>التاريخ: ' + new Date().toISOString().slice(0, 10) + '</div><div>رقم المستند: #SA-' + Math.floor(10000 + Math.random() * 90000) + '</div></div>' +
+          '<div style="text-align:left;"><h2>' + docType + '</h2><div>التاريخ: ' + new Date().toISOString().slice(0, 10) + '</div><div>رقم الدعم: ' + (activeDocTenant.supportId || '-') + '</div></div>' +
         '</div>' +
         '<div style="margin-top:18px;background:#f8fafc;padding:14px;border-radius:10px;">' +
-          '<b>بيانات العميل / المشترك:</b> ' + activeDocTenant.company + ' (' + activeDocTenant.code + ')<br>' +
-          '<b>الهاتف:</b> ' + (activeDocTenant.phone || '-') + ' | <b>البريد:</b> ' + (activeDocTenant.email || '-') +
+          '<b>العميل:</b> ' + activeDocTenant.company + ' | <b>الهاتف:</b> ' + (activeDocTenant.phone || '-') +
         '</div>' +
         '<table><thead><tr><th>البيان</th><th>المدة</th><th>القيمة الشهرية</th><th>الإجمالي</th></tr></thead><tbody>' +
-          '<tr><td>اشتراك منصة Korvexa Cloud ERP (' + (activeDocTenant.usersCount || 1) + ' مستخدم)</td><td>' + months + ' شهر</td><td>' + monthly.toFixed(2) + ' ج.م</td><td>' + sub.toFixed(2) + ' ج.م</td></tr>' +
+          '<tr><td>اشتراك منصة Korvexa Cloud ERP (' + (activeDocTenant.usersCount || 1) + ' مستخدم)' + (months === 12 ? ' + موديول بونص مجاني' : '') + '</td><td>' + months + ' شهر</td><td>' + monthly.toFixed(2) + ' ج.م</td><td>' + sub.toFixed(2) + ' ج.م</td></tr>' +
         '</tbody></table>' +
         '<div style="text-align:left;font-size:1.1rem;">' +
           '<div>الخصم: <b>' + disc.toFixed(2) + ' ج.م</b></div>' +
@@ -479,43 +545,58 @@
 
     function loginAsTenant(idx) {
       var t = tenantsList[idx];
-      localStorage.setItem('kv_cloud_session', JSON.stringify({ tenant: t.company, sector: t.sector || 'commercial', user: 'admin', fullName: 'الدعم الفني (Super Admin)', roleKey: 'admin' }));
+      localStorage.setItem('kv_cloud_session', JSON.stringify({ tenant: t.company, sector: t.sector || 'all', user: 'admin', fullName: 'المؤسس / الدعم الفني', roleKey: 'admin' }));
       window.open('app.html', '_blank');
     }
 
-    document.getElementById('btnCreateTenant').onclick = function () {
+    document.getElementById('btnCreateTenant').onclick = async function () {
       var comp = document.getElementById('ntComp').value.trim();
       if (!comp) return;
       var pl = document.getElementById('ntPlan').value;
       var users = Number(document.getElementById('ntUsers').value || 1);
-      var end = new Date(); end.setDate(end.getDate() + (pl === 'trial' ? 21 : 30));
-      var price = pl === 'enterprise' ? 650 : (pl === 'business' ? (300 + Math.max(0, users - 1) * 50) : 0);
+      var price = Number(document.getElementById('ntPrice').value || 300);
+      var end = new Date(); end.setDate(end.getDate() + (pl === 'annual_custom' ? 365 : (pl === 'monthly_custom' ? 30 : 21)));
+      var supId = 'SUP-' + Math.floor(100000 + Math.random() * 900000);
 
       tenantsList.unshift({
-        id: 'ten_' + Date.now().toString(36), code: 'KV-' + Math.floor(1000 + Math.random() * 9000),
+        id: 'ten_' + Date.now().toString(36), code: 'KV-' + Math.floor(1000 + Math.random() * 9000), supportId: supId,
         company: comp, phone: document.getElementById('ntPhone').value, email: document.getElementById('ntEmail').value,
         plan: pl, status: pl === 'trial' ? 'trial' : 'active', usersCount: users, monthlyPrice: price,
         startDate: new Date().toISOString().slice(0, 10), endDate: end.toISOString().slice(0, 10),
         enabledApps: { pos: true, mfg: true, fleet: true, checks: true, hr: true, payroll: true, education: true, medical: true, contracting: true }
       });
-      saveTenants(tenantsList);
+      localStorage.setItem('korvexa_platform_tenants', JSON.stringify(tenantsList));
+      await pushToSupabase();
       closeModal('modalNewTenant');
-      renderTenants();
+      renderAll();
     };
 
-    document.getElementById('btnSavePlatformSb').onclick = function () {
+    document.getElementById('btnSavePlatformSb').onclick = async function () {
       localStorage.setItem('korvexa_platform_supabase', JSON.stringify({
         url: document.getElementById('sbPlatformUrl').value.trim(),
         key: document.getElementById('sbPlatformKey').value.trim()
       }));
+      await pushToSupabase();
       closeModal('modalSupabase');
-      alert('✅ تم حفظ إعدادات الربط السحابي للمنصة');
+      alert('✅ تم حفظ ومزامنة الربط السحابي للمنصة');
     };
 
-    document.getElementById('fltSearch').oninput = renderTenants;
-    document.getElementById('fltStatus').onchange = renderTenants;
-    document.getElementById('fltPlan').onchange = renderTenants;
-    document.getElementById('btnRefreshTenants').onclick = renderTenants;
+    // التبديل بين تبويبات لوحة الأدمن
+    document.querySelectorAll('[data-satab]').forEach(function (btn) {
+      btn.onclick = function () {
+        document.querySelectorAll('[data-satab]').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var target = btn.getAttribute('data-satab');
+        document.getElementById('tab_tenants').style.display = (target === 'tenants') ? 'block' : 'none';
+        document.getElementById('tab_leads').style.display = (target === 'leads') ? 'block' : 'none';
+        document.getElementById('tab_tickets').style.display = (target === 'tickets') ? 'block' : 'none';
+      };
+    });
+
+    document.getElementById('fltSearch').oninput = renderAll;
+    document.getElementById('fltStatus').onchange = renderAll;
+    document.getElementById('fltPlan').onchange = renderAll;
+    document.getElementById('btnRefreshAll').onclick = renderAll;
 
     document.getElementById('btnSaLogin').onclick = function () {
       sessionStorage.setItem('kv_sa_logged', '1');
@@ -524,7 +605,7 @@
       var cfg = JSON.parse(localStorage.getItem('korvexa_platform_supabase') || '{}');
       document.getElementById('sbPlatformUrl').value = cfg.url || '';
       document.getElementById('sbPlatformKey').value = cfg.key || '';
-      renderTenants();
+      renderAll();
     };
 
     document.getElementById('btnSaLogout').onclick = function () {

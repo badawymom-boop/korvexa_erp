@@ -1,4 +1,4 @@
-/* korvexa-brand-copy.js v2.0 — الهوية البصرية والشعار ونصوص تجربة المستخدم */
+/* korvexa-brand-copy.js v3.0 — الشعار والجمل المعتمدة في شاشة الدخول ولوحة التحكم */
 (function () {
   'use strict';
 
@@ -14,31 +14,31 @@
     fav.href = 'logo-icon.png';
     document.head.appendChild(fav);
 
-    // حقن اللوجو والنصوص في شاشة تسجيل الدخول مهما كان اسم الكلاس
+    // 1. تحديث شاشة تسجيل الدخول بالجمل الثلاث المعتمدة وإخفاء النصوص القديمة
     var loginScreen = document.getElementById('loginScreen');
     if (loginScreen && !document.getElementById('kvBrandFullLogo')) {
       var card = loginScreen.firstElementChild;
       if (card) {
+        card.querySelectorAll('.login-logo, .login-sub, h1, h2, p').forEach(function (el) {
+          el.style.display = 'none';
+        });
+
         var logoWrap = document.createElement('div');
         logoWrap.id = 'kvBrandFullLogo';
-        logoWrap.style.cssText = 'text-align:center;margin-bottom:12px;';
+        logoWrap.style.cssText = 'text-align:center;margin-bottom:14px;';
         logoWrap.innerHTML =
-          '<img src="logo-full.png" alt="Korvexa Cloud ERP" style="max-width:240px;height:auto;margin:0 auto 8px;display:block;border-radius:12px;">' +
-          '<h2 style="margin:0 0 4px;color:#0a1931;font-size:1.3rem;font-weight:900;">مرحباً بك في Korvexa Cloud ERP</h2>' +
-          '<div style="color:#0284c7;font-size:.86rem;font-weight:700;">مساحتك السحابية الذكية لإدارة الحسابات، المخازن، والمبيعات بدقة متناهية.</div>';
-
-        var oldTitle = card.querySelector('.login-logo, h1, h2');
-        var oldSub = card.querySelector('p');
-        if (oldTitle) oldTitle.style.display = 'none';
-        if (oldSub) oldSub.style.display = 'none';
+          '<img src="logo-full.png" alt="Korvexa Cloud ERP" style="max-width:220px;height:auto;margin:0 auto 6px;display:block;border-radius:12px;">' +
+          '<h2 style="margin:0 0 4px;color:#0a1931;font-size:1.3rem;font-weight:900;">Korvexa Cloud ERP — الذكاء التشغيلي، في أنقى صوره.</h2>' +
+          '<div style="color:#059669;font-size:.9rem;font-weight:800;margin-bottom:2px;">عقلك السحابي لإدارة أعمالك</div>' +
+          '<div style="color:#0284c7;font-size:.84rem;font-weight:700;">حيث تتحول الفوضى إلى أرقام واضحة.</div>';
 
         card.insertBefore(logoWrap, card.firstChild);
       }
     }
 
     var app = window.Korvexa;
-    if (!app || app._brandV2Done) return;
-    app._brandV2Done = true;
+    if (!app || app._brandV3Done) return;
+    app._brandV3Done = true;
 
     function enhanceBrandHeader() {
       var topRight = document.querySelector('.topbar-right');

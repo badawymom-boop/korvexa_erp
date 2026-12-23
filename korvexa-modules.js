@@ -569,21 +569,245 @@
   M.con_subs = function (c, app) { app.navigate('suppliers'); };
 
   /* =========================================================
-     3. العملاء والموردين والمشتريات والمالية والموظفين
-     ========================================================= */
-  M.customers = function (container, app) {
+     M.customers = function (container, app) {
     var d = app.db;
+    d.customerCategories = d.customerCategories || ['عام', 'تجار جملة', 'قطاعي', 'موزعين وشركات'];
+
+    function buildCatOptions(selected) {
+      return d.customerCategories.map(function (cat) {
+        return '<option value="' + cat + '" ' + (selected === cat ? 'selected' : '') + '>' + cat + '</option>';
+      }).join('');
+    }
+
     container.innerHTML =
-      '<div class="page-header"><h2 class="page-title">👥 إدارة العملاء</h2><button class="btn btn-light" onclick="KorvexaPrint.printHTML(\'قائمة العملاء\', document.getElementById(\'cuTbl\').outerHTML)">🖨️ طباعة</button></div>' +
-      '<div class="card" style="display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:10px;"><input id="cuName" class="form-control" placeholder="اسم العميل"><input id="cuPhone" class="form-control" placeholder="الهاتف"><input id="cuBal" type="number" class="form-control" placeholder="رصيد افتتاحي" value="0"><button id="cuAdd" class="btn btn-primary">+ إضافة</button></div>' +
-      '<div class="card"><table class="kv-table" id="cuTbl"><thead><tr><th>العميل</th><th>الهاتف</th><th>الرصيد المستحق</th></tr></thead><tbody>' +
-      d.customers.map(function (c) { return '<tr><td><b>' + c.name + '</b></td><td>' + (c.phone || '-') + '</td><td><b>' + Number(c.balance || 0).toFixed(2) + '</b></td></tr>'; }).join('') +
-      '</tbody></table></div>';
-    document.getElementById('cuAdd').onclick = function () {
-      var nm = document.getElementById('cuName').value.trim(); if (!nm) return;
-      d.customers.push({ id: 'c_' + Date.now().toString(36), name: nm, phone: document.getElementById('cuPhone').value, balance: Number(document.getElementById('cuBal').value || 0) });
+      '<div class="page-header">' +
+        '<h2 class="page-title">👥 إدارة العملاء والتصنيفات</h2>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button type="button" id="btnCustGroupedReport" class="btn btn-info">📊 تقرير أرصدة العملاء بالتصنيف</button>' +
+          '<button type="button" id="btnManageCustCats" class="btn btn-light">🏷️ إدارة التصنيفات</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div id="custCatsBox" class="card" style="display:none;background:#f8fafc;border-color:#cbd5e1;">' +
+        '<h4 style="margin:0 0 10px;">🏷️ تصنيفات العملاء</h4>' +
+        '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
+          '<input id="newCustCatInp" class="form-control" placeholder="اسم التصنيف الجديد (مثال: عملاء VIP / مقاولين)">' +
+          '<button type="button" id="addCustCatBtn" class="btn btn-primary">+ إضافة تصنيف</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          d.customerCategories.map(function (c, idx) {
+            return '<span class="badge badge-blue" style="padding:5px 12px;font-size:.82rem;">' + c +
+              (idx > 0 ? ' <b style="cursor:pointer;color:#dc2626;margin-right:4px;" data-delcat="' + idx + '">×</b>' : '') + '</span>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="display:grid;grid-template-columns:1.5fr 1.2fr 1fr 1fr auto;gap:10px;">' +
+        '<input id="cuName" class="form-control" placeholder="اسم العميل">' +
+        '<select id="cuCat" class="form-control" title="تصنيف العميل">' + buildCatOptions('عام') + '</select>' +
+        '<input id="cuPhone" class="form-control" placeholder="رقم الهاتف">' +
+        '<input id="cuBal" type="number" class="form-control" placeholder="الرصيد الافتتاحي" value="0" step="0.01">' +
+        '<button type="button" id="cuAdd" class="btn btn-primary">+ إضافة عميل</button>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;">' +
+          '<input id="cuFilterSearch" class="form-control" style="max-width:280px;" placeholder="🔍 بحث باسم العميل أو الهاتف...">' +
+          '<select id="cuFilterCat" class="form-control" style="max-width:220px;"><option value="ALL">كل التصنيفات</option>' + buildCatOptions('') + '</select>' +
+        '</div>' +
+        '<div id="cuListTableWrap"></div>' +
+      '</div>' +
+
+      '<div id="custGroupedReportArea"></div>';
+
+    function renderCustomersTable() {
+      var q = (document.getElementById('cuFilterSearch').value || '').trim().toLowerCase();
+      var fCat = document.getElementById('cuFilterCat').value;
+      var filtered = d.customers.filter(function (c) {
+        var cCat = c.category || 'عام';
+        if (fCat !== 'ALL' && cCat !== fCat) return false;
+        if (q && ((c.name || '') + ' ' + (c.phone || '') + ' ' + (c.code || '')).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+
+      document.getElementById('cuListTableWrap').innerHTML =
+        '<table class="kv-table"><thead><tr><th>الكود</th><th>اسم العميل</th><th>التصنيف</th><th>الهاتف</th><th>الرصيد المستحق</th><th>حذف</th></tr></thead><tbody>' +
+        (filtered.length ? filtered.map(function (c) {
+          var realIdx = d.customers.indexOf(c);
+          return '<tr>' +
+            '<td>' + (c.code || ('C-' + (realIdx + 101))) + '</td>' +
+            '<td><b>' + c.name + '</b></td>' +
+            '<td><select class="form-control cu-change-cat" data-idx="' + realIdx + '" style="padding:4px 8px;font-size:.8rem;max-width:160px;">' + buildCatOptions(c.category || 'عام') + '</select></td>' +
+            '<td>' + (c.phone || '-') + '</td>' +
+            '<td><b style="color:' + (Number(c.balance || 0) > 0 ? '#dc2626' : '#059669') + ';">' + Number(c.balance || 0).toFixed(2) + '</b></td>' +
+            '<td><button type="button" class="btn btn-danger" style="padding:3px 8px;" data-delcu="' + realIdx + '">🗑️</button></td>' +
+          '</tr>';
+        }).join('') : '<tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b;">لا يوجد عملاء مطابقون.</td></tr>') +
+        '</tbody></table>';
+
+      document.querySelectorAll('.cu-change-cat').forEach(function (sel) {
+        sel.onchange = function () {
+          d.customers[Number(sel.getAttribute('data-idx'))].category = sel.value;
+          app.saveDB();
+        };
+      });
+      document.querySelectorAll('[data-delcu]').forEach(function (btn) {
+        btn.onclick = function () {
+          if (!confirm('حذف العميل؟')) return;
+          d.customers.splice(Number(btn.getAttribute('data-delcu')), 1);
+          app.saveDB(); renderCustomersTable();
+        };
+      });
+    }
+
+    document.getElementById('btnManageCustCats').onclick = function () {
+      var box = document.getElementById('custCatsBox');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    };
+
+    document.getElementById('addCustCatBtn').onclick = function () {
+      var v = document.getElementById('newCustCatInp').value.trim();
+      if (!v || d.customerCategories.indexOf(v) !== -1) return;
+      d.customerCategories.push(v);
       app.saveDB(); app.navigate('customers');
     };
+
+    document.querySelectorAll('[data-delcat]').forEach(function (b) {
+      b.onclick = function () {
+        d.customerCategories.splice(Number(b.getAttribute('data-delcat')), 1);
+        app.saveDB(); app.navigate('customers');
+      };
+    });
+
+    document.getElementById('cuAdd').onclick = function () {
+      var nm = document.getElementById('cuName').value.trim();
+      if (!nm) { alert('أدخل اسم العميل'); return; }
+      d.customers.push({
+        id: 'c_' + Date.now().toString(36),
+        code: 'C-' + (d.customers.length + 101),
+        name: nm,
+        category: document.getElementById('cuCat').value || 'عام',
+        phone: document.getElementById('cuPhone').value.trim(),
+        balance: Number(document.getElementById('cuBal').value || 0)
+      });
+      app.saveDB(); app.navigate('customers');
+    };
+
+    document.getElementById('cuFilterSearch').oninput = renderCustomersTable;
+    document.getElementById('cuFilterCat').onchange = renderCustomersTable;
+
+    document.getElementById('btnCustGroupedReport').onclick = function () {
+      var area = document.getElementById('custGroupedReportArea');
+      area.innerHTML =
+        '<div class="card" style="border:2px solid var(--primary);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">' +
+            '<h3 style="margin:0;color:var(--primary-dark);">📊 تقرير أرصدة العملاء مجمّع حسب التصنيف</h3>' +
+            '<div style="display:flex;gap:8px;align-items:center;">' +
+              '<select id="repCatSelect" class="form-control" style="min-width:200px;"><option value="ALL">طباعة كل التصنيفات مجمّعة</option>' + buildCatOptions('') + '</select>' +
+              '<button type="button" id="btnPrintGroupedCust" class="btn btn-primary">🖨️ طباعة التقرير المنسق</button>' +
+              '<button type="button" class="btn btn-danger" onclick="document.getElementById(\'custGroupedReportArea\').innerHTML=\'\'">✖</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="groupedCustPrintable"></div>' +
+        '</div>';
+
+      function buildGroupedHTML() {
+        var chosen = document.getElementById('repCatSelect').value;
+        var cur = d.settings.currency || 'ج.م';
+
+        var groupsMap = {};
+        d.customers.forEach(function (c, idx) {
+          var cat = c.category || 'عام';
+          if (chosen !== 'ALL' && cat !== chosen) return;
+          if (!groupsMap[cat]) groupsMap[cat] = [];
+          groupsMap[cat].push(Object.assign({ _autoCode: c.code || ('C-' + (idx + 101)) }, c));
+        });
+
+        var catNames = Object.keys(groupsMap);
+        if (!catNames.length) {
+          document.getElementById('groupedCustPrintable').innerHTML = '<div style="text-align:center;padding:24px;color:#64748b;">لا يوجد عملاء في هذا التصنيف.</div>';
+          return;
+        }
+
+        var grandTotal = 0;
+        var grandCount = 0;
+
+        var html =
+          '<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;direction:rtl;">' +
+            '<colgroup>' +
+              '<col style="width:8%;">' +
+              '<col style="width:14%;">' +
+              '<col style="width:36%;">' +
+              '<col style="width:20%;">' +
+              '<col style="width:22%;">' +
+            '</colgroup>' +
+            '<thead>' +
+              '<tr style="background:#0f172a;color:#ffffff;">' +
+                '<th style="border:1px solid #334155;padding:9px 6px;text-align:center;">م</th>' +
+                '<th style="border:1px solid #334155;padding:9px 8px;text-align:center;">كود العميل</th>' +
+                '<th style="border:1px solid #334155;padding:9px 10px;text-align:right;">اسم العميل</th>' +
+                '<th style="border:1px solid #334155;padding:9px 8px;text-align:center;">رقم الهاتف</th>' +
+                '<th style="border:1px solid #334155;padding:9px 10px;text-align:left;">الرصيد المستحق (' + cur + ')</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>';
+
+        catNames.forEach(function (catName) {
+          var list = groupsMap[catName];
+          var catSubTotal = 0;
+
+          html +=
+            '<tr style="background:#ecfdf5;">' +
+              '<td colspan="5" style="border:1px solid #cbd5e1;padding:8px 12px;font-weight:800;color:#065f46;font-size:14px;">' +
+                '🏷️ التصنيف: ' + catName + ' (' + list.length + ' عميل)' +
+              '</td>' +
+            '</tr>';
+
+          list.forEach(function (c, i) {
+            var bal = Number(c.balance || 0);
+            catSubTotal += bal;
+            grandTotal += bal;
+            grandCount++;
+
+            html +=
+              '<tr style="background:' + (i % 2 === 0 ? '#ffffff' : '#f8fafc') + ';">' +
+                '<td style="border:1px solid #cbd5e1;padding:7px 6px;text-align:center;">' + (i + 1) + '</td>' +
+                '<td style="border:1px solid #cbd5e1;padding:7px 8px;text-align:center;font-weight:600;">' + c._autoCode + '</td>' +
+                '<td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:right;font-weight:700;">' + c.name + '</td>' +
+                '<td style="border:1px solid #cbd5e1;padding:7px 8px;text-align:center;">' + (c.phone || '-') + '</td>' +
+                '<td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:left;font-weight:800;font-variant-numeric:tabular-nums;">' + bal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td>' +
+              '</tr>';
+          });
+
+          html +=
+            '<tr style="background:#eff6ff;font-weight:800;color:#1e40af;">' +
+              '<td colspan="4" style="border:1px solid #93c5fd;padding:8px 12px;text-align:left;">إجمالي تصنيف (' + catName + '):</td>' +
+              '<td style="border:1px solid #93c5fd;padding:8px 10px;text-align:left;font-variant-numeric:tabular-nums;">' + catSubTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td>' +
+            '</tr>';
+        });
+
+        html +=
+          '<tr style="background:#0f172a;color:#ffffff;font-weight:800;font-size:14px;">' +
+            '<td colspan="4" style="border:1px solid #0f172a;padding:11px 12px;text-align:left;">الإجمالي العام لجميع العملاء (' + grandCount + ' عميل):</td>' +
+            '<td style="border:1px solid #0f172a;padding:11px 10px;text-align:left;font-variant-numeric:tabular-nums;">' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + cur + '</td>' +
+          '</tr>' +
+          '</tbody></table>';
+
+        document.getElementById('groupedCustPrintable').innerHTML = html;
+      }
+
+      document.getElementById('repCatSelect').onchange = buildGroupedHTML;
+      document.getElementById('btnPrintGroupedCust').onclick = function () {
+        var chosen = document.getElementById('repCatSelect').value;
+        var title = chosen === 'ALL' ? 'كشف أرصدة العملاء مجمّع حسب التصنيف' : 'كشف أرصدة عملاء تصنيف: ' + chosen;
+        window.KorvexaPrint.printHTML(title, document.getElementById('groupedCustPrintable').innerHTML);
+      };
+
+      buildGroupedHTML();
+      area.scrollIntoView({ behavior: 'smooth' });
+    };
+
+    renderCustomersTable();
   };
 
   M.suppliers = function (container, app) {

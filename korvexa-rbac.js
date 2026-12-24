@@ -1,4 +1,4 @@
-/* korvexa-rbac.js v1.0 — نظام إدارة المستخدمين والصلاحيات المخصصة لكل دور (مدير / كاشير / أمين مخزن / محاسب / مخصص) */
+/* korvexa-rbac.js v2.0 — نظام إدارة المستخدمين والصلاحيات المخصصة (مدير / كاشير / أمين مخزن / محاسب) */
 (function () {
   'use strict';
 
@@ -64,16 +64,23 @@
     ensureRBACData(app);
     var uname = (app.session && app.session.user || 'admin').toLowerCase();
     var uObj = app.db.rbacUsers.find(function (u) { return u.username.toLowerCase() === uname; });
-    var rKey = (uObj && uObj.roleKey) || 'admin';
+    var rKey = (uObj && uObj.roleKey) || (app.session && app.session.roleKey) || 'admin';
     return app.db.rbacRoles[rKey] || DEFAULT_ROLES.admin;
   }
 
+  function isAdminUser(app) {
+    var uname = (app.session && app.session.user || '').toLowerCase();
+    var rKey = (app.session && app.session.roleKey || '').toLowerCase();
+    return uname === 'admin' || rKey === 'admin';
+  }
+
   function isRouteAllowed(app, routeId) {
+    if (isAdminUser(app)) return true;
+
     var role = getCurrentUserRole(app);
     if (!role || !Array.isArray(role.sections)) return true;
     if (role.sections.indexOf(routeId) !== -1) return true;
 
-    // البحث عن المجموعة الأب لهذه الصفحة في navTree
     var parentGroup = null;
     (app.navTree || []).forEach(function (node) {
       if (node.id === routeId) parentGroup = node.id;
@@ -95,7 +102,6 @@
     if (!app || app._rbacPatched) return;
     app._rbacPatched = true;
 
-    // 1. التحقق من بيانات المستخدم عند تسجيل الدخول
     var origEnter = app.enterApp.bind(app);
     app.enterApp = function (isNewLogin) {
       app.loadDB();
@@ -107,7 +113,7 @@
         var matched = app.db.rbacUsers.find(function (u) { return u.username.toLowerCase() === typedUser; });
 
         if (!matched) {
-          alert('❌ اسم المستخدم غير مسجل في هذه الشركة! (المتاح افتراضياً: admin / cashier / store / accountant بكلمة مرور 123)');
+          alert('❌ اسم المستخدم غير مسجل في هذه الشركة! (المتاح افتراضياً: admin / cashier / store / accountant)');
           localStorage.removeItem('kv_cloud_session');
           return;
         }
@@ -128,11 +134,10 @@
       if (sbUserEl) sbUserEl.innerHTML = (app.session.fullName || app.session.user) + ' <span class="badge badge-blue" style="font-size:.68rem;">' + role.name.split('(')[0].trim() + '</span>';
     };
 
-    // 2. إخفاء الأقسام غير المصرح بها من السايدبار تلقائياً
     var origBuildSb = app.buildSidebar.bind(app);
     app.buildSidebar = function () {
       origBuildSb();
-      var role = getCurrentUserRole(app);
+      if (isAdminUser(app)) return;
       document.querySelectorAll('#sidebarMenu [data-nav-id]').forEach(function (btn) {
         var navId = btn.getAttribute('data-nav-id');
         if (!isRouteAllowed(app, navId)) {
@@ -145,7 +150,6 @@
       });
     };
 
-    // 3. منع فتح أي شاشة غير مصرح بها حتى لو تم استدعاؤها من بطاقة اختصار
     var origNav = app.navigate.bind(app);
     app.navigate = function (routeId) {
       if (!isRouteAllowed(app, routeId)) {
@@ -163,7 +167,6 @@
       origNav(routeId);
     };
 
-    // 4. شاشة إدارة المستخدمين والأدوار والصلاحيات (تعمل في الموظفين -> إدارة أدوار الموظفين)
     app.modules.roles = function (container) {
       ensureRBACData(app);
       var d = app.db;
@@ -173,8 +176,6 @@
         '<div class="page-header">' +
           '<h2 class="page-title">🔐 إدارة المستخدمين والأدوار والصلاحيات (RBAC)</h2>' +
         '</div>' +
-
-        /* قسم إضافة مستخدم جديد للنظام */
         '<div class="card">' +
           '<h4 style="margin:0 0 12px;">👤 حسابات دخول الموظفين</h4>' +
           '<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1.3fr auto;gap:10px;margin-bottom:14px;">' +
@@ -195,8 +196,6 @@
             }).join('') +
           '</tbody></table>' +
         '</div>' +
-
-        /* قسم تخصيص صلاحيات كل دور بالـ Checkboxes */
         '<div class="card">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">' +
             '<h4 style="margin:0;">🛡️ تخصيص الأقسام المسموحة لكل دور وظيفي</h4>' +
@@ -237,7 +236,7 @@
       };
 
       document.getElementById('rbNewCustomRole').onclick = function () {
-        var rName = prompt('أدخل اسم الدور الوظيفي الجديد (مثال: مشرف حركة / مدير فرع):');
+        var rName = prompt('أدخل اسم الدور الوظيفي الجديد:');
         if (!rName || !rName.trim()) return;
         var newKey = 'role_' + Date.now().toString(36);
         d.rbacRoles[newKey] = { name: rName.trim(), sections: ['dashboard'], canDelete: false };
@@ -270,7 +269,6 @@
     };
   }
 
-  // تفعيل النظام فور تحميل الصفحة
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', patchAppWithRBAC);
   } else {

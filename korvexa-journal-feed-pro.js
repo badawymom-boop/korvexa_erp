@@ -1,4 +1,4 @@
-/* korvexa-journal-feed-pro.js v2.0 — دفتر القيود اليومية البصري + التعديل الكامل للقيد + النسخ والعكس والطباعة */
+/* korvexa-journal-feed-pro.js v3.0 — دفتر القيود اليومية البصري + التعديل الكامل للقيد + العكس والطباعة المستقلة */
 (function () {
   'use strict';
 
@@ -11,8 +11,8 @@
 
   function initVisualJournalFeed() {
     var app = window.Korvexa;
-    if (!app || app._visualJournalV2Done) return;
-    app._visualJournalV2Done = true;
+    if (!app || app._visualJournalV3Done) return;
+    app._visualJournalV3Done = true;
 
     app.modules.journal = function (container, appRef) {
       var d = appRef.db;
@@ -89,11 +89,15 @@
           '<div style="background:#fff;max-width:780px;width:100%;border-radius:14px;overflow:hidden;box-shadow:0 25px 50px rgba(0,0,0,0.4);">' +
             '<div style="background:#0f172a;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;">' +
               '<h3 id="jfModalTitle" style="margin:0;font-size:1rem;">تفاصيل القيد المحاسبي</h3>' +
-              '<button type="button" onclick="document.getElementById(\'jfDetailModal\').style.display=\'none\'" style="background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;">✖</button>' +
+              '<button type="button" id="jfModalCloseX" style="background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;">✖</button>' +
             '</div>' +
             '<div id="jfModalBody" style="padding:20px;max-height:82vh;overflow-y:auto;"></div>' +
           '</div>' +
         '</div>';
+
+      document.getElementById('jfModalCloseX').onclick = function () {
+        document.getElementById('jfDetailModal').style.display = 'none';
+      };
 
       function openJournalModal(entry, startInEditMode) {
         var modal = document.getElementById('jfDetailModal');
@@ -104,12 +108,12 @@
 
         if (!startInEditMode) {
           body.innerHTML =
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;background:#f8fafc;padding:12px;border-radius:8px;flex-wrap:wrap;gap:10px;">' +
+            '<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;background:#f8fafc;padding:12px;border-radius:8px;flex-wrap:wrap;gap:10px;">' +
               '<div><b>التاريخ:</b> ' + entry.date + ' | <b>المرجع:</b> ' + (entry.ref || '-') + '<br><b>البيان العام:</b> ' + (entry.memo || '-') + '</div>' +
               '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
                 (editable ? '<button type="button" id="jfBtnSwitchEdit" class="btn btn-info">✏️ تعديل القيد</button>' : '') +
                 '<button type="button" id="jfBtnReverse" class="btn btn-light">🔄 عكس القيد</button>' +
-                '<button type="button" class="btn btn-primary" onclick="KorvexaPrint.printHTML(\'قيد يومية #' + entry.no + '\', document.getElementById(\'jfModalBody\').innerHTML)">🖨️ طباعة</button>' +
+                '<button type="button" id="jfBtnPrintEntry" class="btn btn-primary">🖨️ طباعة</button>' +
               '</div>' +
             '</div>' +
             '<table class="kv-table"><thead><tr><th>كود الحساب</th><th>اسم الحساب</th><th>مدين (+)</th><th>دائن (-)</th><th>ملاحظة السطر</th></tr></thead><tbody>' +
@@ -119,24 +123,40 @@
             '</tbody></table>';
 
           if (document.getElementById('jfBtnSwitchEdit')) {
-            document.getElementById('jfBtnSwitchEdit').onclick = function () {
+            document.getElementById('jfBtnSwitchEdit').onclick = function (e) {
+              e.stopPropagation();
               openJournalModal(entry, true);
             };
           }
-          document.getElementById('jfBtnReverse').onclick = function () {
+          document.getElementById('jfBtnPrintEntry').onclick = function (e) {
+            e.stopPropagation();
+            if (window.KorvexaExportHub && typeof window.KorvexaExportHub.printNow === 'function') {
+              window.KorvexaExportHub.printNow(false, e);
+            } else {
+              window.print();
+            }
+          };
+          document.getElementById('jfBtnReverse').onclick = function (e) {
+            e.stopPropagation();
             var revLines = (entry.lines || []).map(function (l) {
               return { code: l.code, debit: Number(l.credit || 0), credit: Number(l.debit || 0), memo: 'عكس قيد #' + entry.no };
             });
             var no = (d.settings.jrPrefix || 'JR-') + String(d.settings.jrNext || (d.journal.length + 1));
             d.settings.jrNext = (d.settings.jrNext || d.journal.length + 1) + 1;
-            d.journal.unshift({ id: 'jr_' + Date.now().toString(36), no: no, date: new Date().toISOString().slice(0, 10), ref: 'REV-' + entry.no, memo: 'قيد عكسي للقيد #' + entry.no, lines: revLines });
+            d.journal.unshift({
+              id: 'jr_' + Date.now().toString(36),
+              no: no,
+              date: new Date().toISOString().slice(0, 10),
+              ref: 'REV-' + entry.no,
+              memo: 'قيد عكسي للقيد #' + entry.no,
+              lines: revLines
+            });
             appRef.saveDB();
             modal.style.display = 'none';
             appRef.toast('✅ تم إنشاء قيد عكسي متوازن #' + no);
             renderJournalFeed();
           };
         } else {
-          // وضع التعديل المباشر لأسطر القيد مع التحقق من التوازن
           var editLines = JSON.parse(JSON.stringify(entry.lines || []));
           body.innerHTML =
             '<div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-bottom:12px;">' +
@@ -191,9 +211,16 @@
           });
           checkEdBalance();
 
-          document.getElementById('edJrCancelBtn').onclick = function () { openJournalModal(entry, false); };
-          document.getElementById('edJrSaveBtn').onclick = function () {
-            if (!checkEdBalance()) { alert('⛔ يجب أن يتساوى إجمالي المدين مع إجمالي الدائن قبل الحفظ.'); return; }
+          document.getElementById('edJrCancelBtn').onclick = function (e) {
+            e.stopPropagation();
+            openJournalModal(entry, false);
+          };
+          document.getElementById('edJrSaveBtn').onclick = function (e) {
+            e.stopPropagation();
+            if (!checkEdBalance()) {
+              alert('⛔ يجب أن يتساوى إجمالي المدين مع إجمالي الدائن قبل الحفظ.');
+              return;
+            }
             entry.date = document.getElementById('edJrDate').value;
             entry.memo = document.getElementById('edJrMemo').value.trim();
             entry.lines = editLines;
@@ -281,13 +308,16 @@
         }).join('');
 
         box.querySelectorAll('.jf-entry-card').forEach(function (card) {
-          card.onclick = function () {
+          card.onclick = function (e) {
+            if (e.target && e.target.closest('.jf-quick-edit')) return;
             openJournalModal(list[Number(card.getAttribute('data-idx'))].raw, false);
           };
         });
         box.querySelectorAll('.jf-quick-edit').forEach(function (btn) {
           btn.onclick = function (e) {
+            e.preventDefault();
             e.stopPropagation();
+            e.stopImmediatePropagation();
             openJournalModal(list[Number(btn.getAttribute('data-idx'))].raw, true);
           };
         });

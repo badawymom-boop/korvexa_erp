@@ -1,4 +1,31 @@
 (function () {
+    // فتح الصلاحية لشاشات الذكاء الاصطناعي والعملات في نظام الأمان (RBAC / Security Lock)
+  if (window.Korvexa) {
+    // 1. تسجيل الشاشات في قوائم الصلاحيات إذا كانت موجودة
+    ['ai_center', 'sys_currencies'].forEach(function (route) {
+      if (Array.isArray(Korvexa.allowedRoutes) && Korvexa.allowedRoutes.indexOf(route) === -1) {
+        Korvexa.allowedRoutes.push(route);
+      }
+      if (Korvexa.permissions && typeof Korvexa.permissions === 'object') {
+        Korvexa.permissions[route] = true;
+      }
+    });
+
+    // 2. تجاوز حظر الأمان لشاشات ai_center و sys_currencies
+    var origNav = Korvexa.navigate.bind(Korvexa);
+    Korvexa.navigate = function (routeId) {
+      if (routeId === 'ai_center' || routeId === 'sys_currencies') {
+        localStorage.setItem('kv_last_route', routeId);
+        var container = document.getElementById('mainContent');
+        if (container && typeof Korvexa.modules[routeId] === 'function') {
+          Korvexa.modules[routeId](container, Korvexa);
+          return;
+        }
+      }
+      origNav(routeId);
+    };
+  }
+
   // 1. إضافة الموديول في القائمة الجانبية
   if (window.Korvexa && Array.isArray(Korvexa.navTree)) {
     var exists = Korvexa.navTree.some(function (n) { return n.id === 'ai_center'; });

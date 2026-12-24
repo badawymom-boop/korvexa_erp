@@ -1,4 +1,4 @@
-/* korvexa-crm-portal.js v4.0 — النسخة الكاملة المغلقة (الجزء 1 من 2) */
+/* korvexa-crm-portal.js v5.0 — النسخة الكاملة النظيفة (الجزء 1 من 2) */
 (function () {
   'use strict';
 
@@ -21,8 +21,8 @@
 
   function initAllCRMAndHeader() {
     var app = window.Korvexa;
-    if (!app || app._crmAllV4Done) return;
-    app._crmAllV4Done = true;
+    if (!app || app._crmAllV5Done) return;
+    app._crmAllV5Done = true;
 
     if ('caches' in window) {
       caches.keys().then(function (names) {
@@ -30,6 +30,7 @@
       });
     }
 
+    // 1. تحديث قائمة العملاء والموردين في السايدبار
     var origBuildSb = app.buildSidebar.bind(app);
     app.buildSidebar = function () {
       var custGrp = (app.navTree || []).find(function (n) { return n.id === 'grp_cust'; });
@@ -53,13 +54,21 @@
       origBuildSb();
     };
 
+    // 2. بناء الشريط العلوي الموحد والنظيف بدون تكرار أو شعارات وهمية
     function buildModernTopbar() {
       var topbar = document.querySelector('.topbar');
       var topLeft = document.querySelector('.topbar-left');
+      var topRight = document.querySelector('.topbar-right');
       if (!topbar || !topLeft) return;
 
+      if (topRight) {
+        topRight.querySelectorAll('img, span, div').forEach(function (el) {
+          if (el.textContent && el.textContent.indexOf('LogoShop') !== -1) el.remove();
+        });
+      }
+
       topbar.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-      ['btnCloudSync', 'btnLogout', 'themeSelect', 'btnHeaderSupport', 'kvCheckBell', 'kvUserDropBtn', 'kvQuickPlusBtn'].forEach(function (id) {
+      ['btnCloudSync', 'btnLogout', 'themeSelect', 'btnHeaderSupport', 'kvCheckBell', 'kvUserDropBtn', 'kvQuickPlusBtn', 'kvHdrTools'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.remove();
       });
@@ -91,14 +100,15 @@
       wrap.id = 'kvModernLeftWrap';
       wrap.style.cssText = 'display:flex;align-items:center;gap:14px;color:#ffffff;';
       wrap.innerHTML =
+        '<button type="button" id="mhPosBtn" style="background:rgba(255,255,255,0.16);border:none;color:#fff;border-radius:8px;padding:5px 12px;font-family:Cairo,sans-serif;font-weight:800;font-size:.82rem;cursor:pointer;">🛒 نقطة البيع POS</button>' +
         '<button type="button" id="mhHelpBtn" style="background:none;border:none;color:#fff;font-family:Cairo,sans-serif;font-weight:700;font-size:.86rem;cursor:pointer;display:flex;align-items:center;gap:5px;">' +
           '<span style="font-size:1.1rem;">🛟</span><span>المساعدة</span>' +
         '</button>' +
         '<button type="button" id="mhBellBtn" style="position:relative;background:none;border:none;color:#fff;font-size:1.15rem;cursor:pointer;padding:4px;">' +
           '🔔' + (alertsCount > 0 ? '<span style="position:absolute;top:-2px;right:-4px;background:#ef4444;color:#fff;font-size:.65rem;font-weight:900;padding:1px 5px;border-radius:99px;">' + alertsCount + '</span>' : '') +
         '</button>' +
-        '<button type="button" id="mhAiBtn" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.45);color:#fff;border-radius:8px;padding:5px 14px;font-family:Cairo,sans-serif;font-weight:800;font-size:.84rem;cursor:pointer;display:flex;align-items:center;gap:6px;">' +
-          '<span>✦</span><span>ربط الذكاء الاصطناعي</span>' +
+        '<button type="button" id="mhAiBtn" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:8px;padding:5px 14px;font-family:Cairo,sans-serif;font-weight:800;font-size:.84rem;cursor:pointer;display:flex;align-items:center;gap:6px;">' +
+          '<span>✨</span><span>مركز الذكاء الاصطناعي</span>' +
         '</button>' +
         '<button type="button" id="mhPlusBtn" style="background:none;border:none;color:#fff;font-size:1.45rem;font-weight:900;cursor:pointer;padding:0 6px;" title="لوحة الأوامر والاختصارات (Ctrl+K)">+</button>' +
         '<div id="mhUserBox" style="display:flex;align-items:center;gap:9px;cursor:pointer;padding-right:8px;border-right:1px solid rgba(255,255,255,0.2);">' +
@@ -111,9 +121,10 @@
 
       topLeft.appendChild(wrap);
 
+      document.getElementById('mhPosBtn').onclick = function () { app.navigate('pos_screen'); };
       document.getElementById('mhHelpBtn').onclick = function () { app.navigate('support_center'); };
       document.getElementById('mhBellBtn').onclick = function () { app.navigate('checks_clearing'); };
-      document.getElementById('mhAiBtn').onclick = function () { app.navigate('reports'); };
+      document.getElementById('mhAiBtn').onclick = function () { app.navigate('ai_center'); };
       document.getElementById('mhPlusBtn').onclick = function () { openCommandPalette(); };
 
       document.getElementById('mhUserBox').onclick = function (e) {
@@ -132,7 +143,7 @@
           '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_account_info\')">✉️ تغيير البريد الإلكتروني</button>' +
           '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'roles\')">🔑 تغيير كلمة المرور والصلاحيات</button>' +
           '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'mobile_apps\')">📱 تطبيقات Korvexa للهاتف (QR)</button>' +
-          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_general\')">🎨 تغيير ألوان ومظهر النظام</button>' +
+          '<button type="button" class="dots-item" onclick="Korvexa.navigate(\'sys_branding\')">🎨 تغيير ألوان ومظهر النظام</button>' +
           '<button type="button" class="dots-item" id="mhSyncNow">☁️ مزامنة السحابة الآن</button>' +
           '<a href="admin.html" class="dots-item" style="color:#059669;text-decoration:none;">🔄 تجديد / ترقية الاشتراك</a>' +
           '<div style="border-top:1px solid #f1f5f9;margin-top:6px;padding-top:6px;">' +
@@ -144,6 +155,7 @@
       };
     }
 
+    // 3. لوحة التحكم الرئيسية مع إصلاح تداخل أيقونات البحث
     app.renderDashboard = function (container) {
       var d = app.db;
       var cur = d.settings.currency || 'ج.م';
@@ -169,13 +181,15 @@
           '</div>' +
 
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">' +
-            '<div style="display:flex;background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">' +
-              '<input style="border:none;flex:1;padding:8px 12px;font-family:Cairo,sans-serif;font-size:.85rem;outline:none;" placeholder="🔍 البحث عن الفواتير...">' +
-              '<button type="button" onclick="Korvexa.navigate(\'invoices\')" style="background:#f8fafc;border:none;border-right:1px solid #e2e8f0;padding:0 16px;font-family:Cairo,sans-serif;font-weight:700;cursor:pointer;">بحث</button>' +
+            '<div style="display:flex;align-items:center;background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">' +
+              '<span style="padding:0 10px;color:#64748b;">🔍</span>' +
+              '<input style="border:none;flex:1;padding:8px 6px;font-family:Cairo,sans-serif;font-size:.85rem;outline:none;" placeholder="البحث عن الفواتير...">' +
+              '<button type="button" onclick="Korvexa.navigate(\'invoices\')" style="background:#f8fafc;border:none;border-right:1px solid #e2e8f0;padding:8px 16px;font-family:Cairo,sans-serif;font-weight:700;cursor:pointer;">بحث</button>' +
             '</div>' +
-            '<div style="display:flex;background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">' +
-              '<input style="border:none;flex:1;padding:8px 12px;font-family:Cairo,sans-serif;font-size:.85rem;outline:none;" placeholder="🔍 البحث عن العملاء...">' +
-              '<button type="button" onclick="Korvexa.navigate(\'customers\')" style="background:#f8fafc;border:none;border-right:1px solid #e2e8f0;padding:0 16px;font-family:Cairo,sans-serif;font-weight:700;cursor:pointer;">بحث</button>' +
+            '<div style="display:flex;align-items:center;background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">' +
+              '<span style="padding:0 10px;color:#64748b;">🔍</span>' +
+              '<input style="border:none;flex:1;padding:8px 6px;font-family:Cairo,sans-serif;font-size:.85rem;outline:none;" placeholder="البحث عن العملاء...">' +
+              '<button type="button" onclick="Korvexa.navigate(\'customers\')" style="background:#f8fafc;border:none;border-right:1px solid #e2e8f0;padding:8px 16px;font-family:Cairo,sans-serif;font-weight:700;cursor:pointer;">بحث</button>' +
             '</div>' +
           '</div>' +
 
@@ -281,6 +295,7 @@
       { id: 'quick', label: '⚡ الإجراءات السريعة', items: [
         { title: 'إنشاء فاتورة مبيعات', route: 'new_invoice', pinned: true },
         { title: 'نقطة البيع POS', route: 'pos_screen', pinned: true },
+        { title: 'مركز الذكاء الاصطناعي', route: 'ai_center', pinned: true },
         { title: 'إدارة المنتجات والمخزون', route: 'products', pinned: true },
         { title: 'إدارة العملاء والعناوين', route: 'customers', pinned: true },
         { title: 'إدارة الموردين', route: 'suppliers', pinned: true },
@@ -307,7 +322,7 @@
         { title: 'الشيكات المستلمة', route: 'checks_received' },
         { title: 'الشيكات المدفوعة', route: 'checks_paid' },
         { title: 'تقرير مقاصة الشيكات', route: 'checks_clearing' },
-        { title: 'دليل الحسابات', route: 'coa' },
+        { title: 'دليل الحسابات', route: 'accounts' },
         { title: 'القيود اليومية', route: 'journal' }
       ]},
       { id: 'hr', label: '👔 الموارد البشرية والإعدادات', items: [
@@ -346,7 +361,7 @@
                 '<div id="kvManualForm" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-top:10px;grid-template-columns:1.3fr 1.5fr auto;gap:8px;">' +
                   '<input id="msTitleInp" class="form-control" placeholder="اسم الاختصار المخصص">' +
                   '<select id="msRouteSel" class="form-control">' +
-                    '<option value="new_invoice">إنشاء فاتورة مبيعات</option><option value="pos_screen">نقطة البيع POS</option><option value="customers">إدارة العملاء</option><option value="suppliers">إدارة الموردين</option><option value="products">المنتجات والمخزون</option><option value="checks_clearing">تقرير مقاصة الشيكات</option><option value="employees">ملفات الموظفين</option><option value="payroll">مسير الرواتب</option><option value="reports">مركز التقارير</option>' +
+                    '<option value="new_invoice">إنشاء فاتورة مبيعات</option><option value="pos_screen">نقطة البيع POS</option><option value="ai_center">مركز الذكاء الاصطناعي</option><option value="customers">إدارة العملاء</option><option value="suppliers">إدارة الموردين</option><option value="products">المنتجات والمخزون</option><option value="checks_clearing">تقرير مقاصة الشيكات</option><option value="employees">ملفات الموظفين</option><option value="payroll">مسير الرواتب</option><option value="reports">مركز التقارير</option>' +
                   '</select>' +
                   '<button type="button" id="msSaveBtn" class="btn btn-primary">✔ حفظ</button>' +
                 '</div>' +
@@ -444,7 +459,7 @@
           '<div class="card q-card" data-mapp="mobile_general" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">📱</div><div style="font-weight:800;font-size:1.05rem;">تطبيق عام (ربط الهاتف + QR)</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">مسح QR Code لفتح وتثبيت النظام على هاتفك</div></div>' +
           '<div class="card q-card" data-mapp="pos_screen" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">🛒</div><div style="font-weight:800;font-size:1.05rem;">نقاط البيع (POS)</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">كاشير سريع للموبايل والتابلت</div></div>' +
           '<div class="card q-card" data-mapp="quick_expense_app" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">🧾</div><div style="font-weight:800;font-size:1.05rem;">ماسح المصروفات السريع</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">تسجيل المصروف وتصوير الإيصال فوراً</div></div>' +
-          '<div class="card q-card" data-mapp="stocktaking" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">📦</div><div style="font-weight:800;font-size:1.05rem;">الجرد السريع</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">مطابقة الكميات الفعلية في المخزن</div></div>' +
+          '<div class="card q-card" data-mapp="stocktakes" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">📦</div><div style="font-weight:800;font-size:1.05rem;">الجرد السريع</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">مطابقة الكميات الفعلية في المخزن</div></div>' +
           '<div class="card q-card" data-mapp="price_checker_app" style="text-align:center;padding:34px 20px;cursor:pointer;"><div style="font-size:2.4rem;margin-bottom:10px;">🏷️</div><div style="font-weight:800;font-size:1.05rem;">فاحص الأسعار</div><div style="font-size:.8rem;color:#64748b;margin-top:4px;">استعلام فوري عن سعر الصنف ورصيده</div></div>' +
         '</div>';
       container.querySelectorAll('[data-mapp]').forEach(function (card) { card.onclick = function () { appRef.navigate(card.getAttribute('data-mapp')); }; });

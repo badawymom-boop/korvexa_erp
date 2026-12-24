@@ -1,4 +1,4 @@
-/* korvexa-reports-pro.js v20.0 — منظومة التقارير التحليلية الشاملة (حسابات حقيقية لكل تقرير + VAT + الربحية + المخزون) */
+/* korvexa-reports-pro.js v21.0 — منظومة التقارير الشاملة (12 قسماً بالقائمة المنسدلة الأصلية + محرك التحليل الكامل) */
 (function () {
   'use strict';
 
@@ -18,21 +18,25 @@
           ]
         },
         {
-          title: 'تقارير مبيعات المنتجات والفواتير بالمدة الزمنية',
+          title: 'تقارير مبيعات المنتجات والمدفوعات',
           rows: [
-            { code: 'S07', name: 'المبيعات اليومية للمنتجات', icon: '📅', color: '#0284c7', type: 'sales_prod', dual: true },
-            { code: 'S08', name: 'المبيعات الأسبوعية للمنتجات', icon: '📆', color: '#6366f1', type: 'sales_prod', dual: true },
-            { code: 'S09', name: 'المبيعات الشهرية للمنتجات', icon: '🗓️', color: '#64748b', type: 'sales_prod', dual: true },
-            { code: 'S10', name: 'المبيعات السنوية للمنتجات', icon: '🏆', color: '#10b981', type: 'sales_prod', dual: true }
+            { code: 'S07', name: 'المبيعات اليومية والشهرية للمنتجات', icon: '📅', color: '#0284c7', type: 'sales_prod', dual: true },
+            { code: 'S08', name: 'المدفوعات والتحصيلات حسب العميل', icon: '💳', color: '#f59e0b', type: 'sales_paid', dual: true },
+            { code: 'S09', name: 'الفواتير الآجلة والمستحقة التحصيل', icon: '⏳', color: '#dc2626', type: 'sales_unpaid', dual: true },
+            { code: 'S10', name: 'إشعارات الدائن والخصومات الممنوحة', icon: '📑', color: '#6366f1', route: 'credit_notes', dual: false }
           ]
-        },
+        }
+      ]
+    },
+    {
+      id: 'pos', menuTitle: 'تقارير نقاط البيع (POS)', pageTitle: 'تقارير نقاط البيع والكاشير والورديات',
+      groups: [
         {
-          title: 'تقارير المدفوعات والتحصيلات المقسمة',
+          title: 'مبيعات الكاشير والورديات',
           rows: [
-            { code: 'S11', name: 'المدفوعات حسب العميل', icon: '💳', color: '#f59e0b', type: 'sales_paid', dual: true },
-            { code: 'S12', name: 'المدفوعات حسب تصنيف العملاء', icon: '📂', color: '#10b981', type: 'sales_paid_cat', dual: true },
-            { code: 'S13', name: 'الفواتير الآجلة والمستحقة التحصيل', icon: '⏳', color: '#dc2626', type: 'sales_unpaid', dual: true },
-            { code: 'S14', name: 'مبيعات نقاط البيع (POS) اليومية', icon: '🖥️', color: '#0284c7', type: 'sales_pos', dual: true }
+            { code: 'PS01', name: 'مبيعات نقاط البيع (POS) التفصيلية', icon: '🛒', color: '#10b981', type: 'sales_pos', dual: true },
+            { code: 'PS02', name: 'ملخص الجلسات والورديات المغلقة', icon: '🕒', color: '#0284c7', route: 'pos_sessions', dual: false },
+            { code: 'PS03', name: 'الأصناف الأكثر مبيعاً في الكاشير', icon: '🏆', color: '#f59e0b', type: 'sales_prod', dual: true }
           ]
         }
       ]
@@ -41,57 +45,31 @@
       id: 'purchases', menuTitle: 'تقارير المشتريات', pageTitle: 'تقارير المشتريات والموردين',
       groups: [
         {
-          title: 'تقارير متابعة فواتير الشراء والتصنيفات',
+          title: 'تقارير متابعة فواتير الشراء والموردين',
           rows: [
             { code: 'P01', name: 'المشتريات حسب المورد', icon: '🚚', color: '#0d9488', type: 'pur_supp', dual: true },
             { code: 'P02', name: 'المشتريات حسب الأصناف المشتراة', icon: '📦', color: '#8b5cf6', type: 'pur_prod', dual: true },
-            { code: 'P03', name: 'أرصدة الموردين والمستحقات الدائنة', icon: '💳', color: '#e11d48', type: 'supp_bal', dual: false },
-            { code: 'P04', name: 'أعمار ديون الموردين (AP Aging)', icon: '⏳', color: '#f59e0b', type: 'supp_bal', dual: false }
-          ]
-        },
-        {
-          title: 'تقارير المشتريات والضرائب',
-          rows: [
-            { code: 'P05', name: 'سجل فواتير الشراء التفصيلي', icon: '📅', color: '#6366f1', type: 'pur_list', dual: true },
-            { code: 'P06', name: 'إقرار ضريبة القيمة المضافة (VAT)', icon: '🏛️', color: '#10b981', type: 'vat_report', dual: false }
+            { code: 'P03', name: 'سجل فواتير الشراء التفصيلي', icon: '📅', color: '#6366f1', type: 'pur_list', dual: true },
+            { code: 'P04', name: 'أرصدة الموردين والمستحقات الدائنة', icon: '💳', color: '#e11d48', type: 'supp_bal', dual: false },
+            { code: 'P05', name: 'أعمار ديون الموردين (AP Aging)', icon: '⏳', color: '#f59e0b', type: 'supp_bal', dual: false },
+            { code: 'P06', name: 'ضرائب المشتريات القابلة للخصم', icon: '🏛️', color: '#10b981', type: 'vat_report', dual: false }
           ]
         }
       ]
     },
     {
-      id: 'accounting', menuTitle: 'تقارير الحسابات العامة', pageTitle: 'تقارير الحسابات العامة والقوائم المالية',
+      id: 'inventory', menuTitle: 'تقارير المخزون', pageTitle: 'تقارير المخزون والمستودعات والتصنيفات',
       groups: [
         {
-          title: 'القوائم المالية الختامية وموازين المراجعة',
+          title: 'تقييم المخزون وحركة الأصناف',
           rows: [
-            { code: 'A01', name: 'قائمة الدخل (الأرباح والخسائر)', icon: '📈', color: '#10b981', route: 'financial_statements', dual: false },
-            { code: 'A02', name: 'الميزانية العمومية (المركز المالي)', icon: '🏛️', color: '#0284c7', route: 'financial_statements', dual: false },
-            { code: 'A03', name: 'ميزان المراجعة بالأرصدة', icon: '⚖️', color: '#7c3aed', route: 'trial_balance', dual: false },
-            { code: 'A04', name: 'دفتر القيود اليومية التفصيلي', icon: '📒', color: '#d97706', route: 'journal', dual: false }
-          ]
-        },
-        {
-          title: 'الضرائب والأصول الثابتة والمصروفات',
-          rows: [
-            { code: 'A06', name: 'إقرار ضريبة القيمة المضافة (VAT)', icon: '🧾', color: '#e11d48', type: 'vat_report', dual: false },
-            { code: 'A07', name: 'تحليل المصروفات حسب البند والتاريخ', icon: '💸', color: '#f59e0b', type: 'exp_list', dual: true },
-            { code: 'A08', name: 'الأصول الثابتة ومجمع الإهلاك', icon: '🏢', color: '#6366f1', route: 'assets', dual: false },
-            { code: 'A09', name: 'فحص التوازن المحاسبي للنظام', icon: '🛡️', color: '#059669', route: 'system_diagnostics', dual: false }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'checks', menuTitle: 'تقارير الشيكات', pageTitle: 'تقارير الشيكات والمقاصة والخزينة',
-      groups: [
-        {
-          title: 'حافظة الشيكات والمقاصة',
-          rows: [
-            { code: 'F01', name: 'تقرير مقاصة الشيكات الشامل', icon: '📑', color: '#0284c7', route: 'checks_clearing', dual: false },
-            { code: 'F02', name: 'الشيكات المستلمة تحت التحصيل', icon: '📥', color: '#10b981', route: 'checks_received', dual: false },
-            { code: 'F03', name: 'الشيكات المدفوعة وأوراق الدفع', icon: '📤', color: '#e11d48', route: 'checks_paid', dual: false },
-            { code: 'F04', name: 'أرصدة الخزائن والحسابات البنكية', icon: '🏦', color: '#f59e0b', route: 'treasury', dual: false },
-            { code: 'F05', name: 'لوحة تحليلات الشيكات والرسوم', icon: '📊', color: '#6366f1', route: 'checks_analytics', dual: false }
+            { code: 'I01', name: 'أرصدة المخزون الحالية والكميات', icon: '📦', color: '#0284c7', type: 'inv_bal', dual: true },
+            { code: 'I02', name: 'تقييم المخزون بالتكلفة وسعر البيع', icon: '💰', color: '#10b981', type: 'inv_val', dual: true },
+            { code: 'I03', name: 'تحليل المخزون حسب التصنيف', icon: '🗂️', color: '#7c3aed', type: 'inv_by_cat', dual: true },
+            { code: 'I04', name: 'تحليل المخزون حسب الماركة', icon: '🔖', color: '#0d9488', type: 'inv_by_brand', dual: true },
+            { code: 'I05', name: 'نواقص المخزون (تحت حد الطلب)', icon: '⚠️', color: '#f59e0b', type: 'inv_low', dual: false },
+            { code: 'I06', name: 'حركة كارت الصنف التفصيلية', icon: '🔄', color: '#64748b', route: 'stock_card', dual: false },
+            { code: 'I07', name: 'سجل التحويلات بين المخازن', icon: '🏭', color: '#0284c7', route: 'warehouses_mgr', dual: false }
           ]
         }
       ]
@@ -110,14 +88,53 @@
       ]
     },
     {
-      id: 'hr', menuTitle: 'تقارير الموظفين', pageTitle: 'تقارير الموارد البشرية والرواتب',
+      id: 'finance', menuTitle: 'تقارير المالية والخزائن', pageTitle: 'تقارير المالية والخزائن والمصروفات والأقساط',
       groups: [
         {
-          title: 'شؤون العاملين ومسير الرواتب',
+          title: 'الخزائن وسندات القبض والصرف والأقساط',
           rows: [
-            { code: 'H01', name: 'كشف بيانات الموظفين الشامل', icon: '👔', color: '#0284c7', route: 'employees', dual: false },
-            { code: 'H02', name: 'مسير الرواتب الشهري والبدلات', icon: '💵', color: '#10b981', route: 'payroll', dual: true },
-            { code: 'H03', name: 'السلف والمكافآت والخصومات', icon: '📋', color: '#7c3aed', route: 'loans', dual: false }
+            { code: 'FN01', name: 'أرصدة الخزائن والحسابات البنكية', icon: '🏦', color: '#10b981', route: 'treasury', dual: false },
+            { code: 'FN02', name: 'تحليل المصروفات حسب البند والتاريخ', icon: '💸', color: '#dc2626', type: 'exp_list', dual: true },
+            { code: 'FN03', name: 'سجل سندات القبض والتحصيلات', icon: '💰', color: '#0284c7', route: 'receipts', dual: false },
+            { code: 'FN04', name: 'جدول الأقساط المستحقة والمتأخرة', icon: '📅', color: '#f59e0b', route: 'installments', dual: false }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'accounting', menuTitle: 'تقارير الحسابات العامة', pageTitle: 'تقارير الحسابات العامة والقوائم المالية',
+      groups: [
+        {
+          title: 'القوائم المالية الختامية وموازين المراجعة',
+          rows: [
+            { code: 'A01', name: 'قائمة الدخل (الأرباح والخسائر)', icon: '📈', color: '#10b981', route: 'financial_statements', dual: false },
+            { code: 'A02', name: 'الميزانية العمومية (المركز المالي)', icon: '🏛️', color: '#0284c7', route: 'financial_statements', dual: false },
+            { code: 'A03', name: 'ميزان المراجعة بالأرصدة', icon: '⚖️', color: '#7c3aed', route: 'trial_balance', dual: false },
+            { code: 'A04', name: 'دفتر القيود اليومية التفصيلي', icon: '📒', color: '#d97706', route: 'journal', dual: false },
+            { code: 'A05', name: 'تقرير مراكز التكلفة', icon: '🎯', color: '#0d9488', route: 'cost_centers', dual: false }
+          ]
+        },
+        {
+          title: 'الضرائب والأصول الثابتة والفحص المحاسبي',
+          rows: [
+            { code: 'A06', name: 'إقرار ضريبة القيمة المضافة (VAT)', icon: '🧾', color: '#e11d48', type: 'vat_report', dual: false },
+            { code: 'A08', name: 'الأصول الثابتة ومجمع الإهلاك', icon: '🏢', color: '#6366f1', route: 'assets', dual: false },
+            { code: 'A09', name: 'فحص التوازن المحاسبي للنظام', icon: '🛡️', color: '#059669', route: 'system_diagnostics', dual: false }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'checks', menuTitle: 'تقارير الشيكات', pageTitle: 'تقارير الشيكات والمقاصة',
+      groups: [
+        {
+          title: 'حافظة الشيكات والمقاصة والرسوم البيانية',
+          rows: [
+            { code: 'F01', name: 'تقرير مقاصة الشيكات الشامل', icon: '📑', color: '#0284c7', route: 'checks_clearing', dual: false },
+            { code: 'F02', name: 'الشيكات المستلمة تحت التحصيل', icon: '📥', color: '#10b981', route: 'checks_received', dual: false },
+            { code: 'F03', name: 'الشيكات المدفوعة وأوراق الدفع', icon: '📤', color: '#e11d48', route: 'checks_paid', dual: false },
+            { code: 'F04', name: 'دفاتر الشيكات البنكية', icon: '📒', color: '#f59e0b', route: 'cheque_books', dual: false },
+            { code: 'F05', name: 'لوحة تحليلات الشيكات والرسوم', icon: '📊', color: '#6366f1', route: 'checks_analytics', dual: false }
           ]
         }
       ]
@@ -130,23 +147,35 @@
           rows: [
             { code: 'C01', name: 'أرصدة العملاء ومديونياتهم الحالية', icon: '👥', color: '#0284c7', type: 'cust_bal', dual: true },
             { code: 'C02', name: 'تحليل العملاء حسب التصنيف والفئة', icon: '🏷️', color: '#10b981', type: 'cust_by_cat', dual: true },
-            { code: 'C03', name: 'أعمار الديون للعملاء (Aging Report)', icon: '⏳', color: '#e11d48', type: 'ar_aging', dual: false }
+            { code: 'C03', name: 'أعمار الديون للعملاء (Aging Report)', icon: '⏳', color: '#e11d48', type: 'ar_aging', dual: false },
+            { code: 'C04', name: 'كشف حساب عميل تفصيلي', icon: '📄', color: '#6366f1', route: 'customer_statement', dual: false }
           ]
         }
       ]
     },
     {
-      id: 'inventory', menuTitle: 'تقارير المخزون', pageTitle: 'تقارير المخزون والمستودعات والتصنيفات',
+      id: 'hr', menuTitle: 'تقارير الموظفين والرواتب', pageTitle: 'تقارير الموارد البشرية والرواتب والسلف',
       groups: [
         {
-          title: 'تقييم المخزون وحركة الأصناف حسب التصنيف والماركة',
+          title: 'شؤون العاملين ومسير الرواتب',
           rows: [
-            { code: 'I01', name: 'أرصدة المخزون الحالية والكميات', icon: '📦', color: '#0284c7', type: 'inv_bal', dual: true },
-            { code: 'I02', name: 'تقييم المخزون بالتكلفة وسعر البيع', icon: '💰', color: '#10b981', type: 'inv_val', dual: true },
-            { code: 'I03', name: 'تحليل المخزون حسب التصنيف', icon: '🗂️', color: '#7c3aed', type: 'inv_by_cat', dual: true },
-            { code: 'I04', name: 'تحليل المخزون حسب الماركة', icon: '🔖', color: '#0d9488', type: 'inv_by_brand', dual: true },
-            { code: 'I05', name: 'نواقص المخزون (تحت حد الطلب)', icon: '⚠️', color: '#f59e0b', type: 'inv_low', dual: false },
-            { code: 'I06', name: 'حركة كارت الصنف التفصيلية', icon: '🔄', color: '#64748b', route: 'stock_card', dual: false }
+            { code: 'H01', name: 'كشف بيانات الموظفين الشامل', icon: '👔', color: '#0284c7', route: 'employees', dual: false },
+            { code: 'H02', name: 'مسير الرواتب الشهري والبدلات', icon: '💵', color: '#10b981', route: 'payroll', dual: true },
+            { code: 'H03', name: 'السلف والمكافآت والخصومات', icon: '📋', color: '#7c3aed', route: 'loans', dual: false },
+            { code: 'H04', name: 'الأقسام والمسميات الوظيفية', icon: '🏢', color: '#f59e0b', route: 'departments', dual: false }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'fleet', menuTitle: 'تقارير السيارات والحركة', pageTitle: 'تقارير السيارات والأسطول والصيانة',
+      groups: [
+        {
+          title: 'إدارة المركبات والرحلات والتكاليف',
+          rows: [
+            { code: 'FL01', name: 'بيان المركبات والسائقين والعدادات', icon: '🚛', color: '#0284c7', route: 'fleet_vehicles', dual: false },
+            { code: 'FL02', name: 'تقرير ربحية كل سيارة', icon: '📈', color: '#10b981', route: 'fleet_profit', dual: false },
+            { code: 'FL03', name: 'الصيانة والوقود والمخالفات', icon: '⛽', color: '#e11d48', route: 'fleet_maint', dual: false }
           ]
         }
       ]
@@ -168,7 +197,6 @@
   var currentSectionId = 'sales';
   var activeSingleReport = null;
   var activeViewMode = 'details';
-  var sidebarExpanded = true;
 
   function buildReportTableAndKpis(d, item, mode, filters) {
     var cur = (d.settings && d.settings.currency) || 'ج.م';
@@ -215,7 +243,6 @@
         { lbl: 'المتبقي الآجل', val: totR.toFixed(2) + ' ' + cur, color: '#dc2626' }
       ];
 
-      // تقرير ربحية الفواتير ومجمل الربح
       if (type === 'sales_profit') {
         var grandCost = 0;
         var profRows = invs.map(function (iv) {
@@ -244,7 +271,6 @@
         };
       }
 
-      // تقرير المبيعات حسب الصنف والكميات
       if (type === 'sales_prod') {
         var prodMap = {};
         invs.forEach(function (iv) {
@@ -268,7 +294,6 @@
         };
       }
 
-      // تقرير مرتجعات المبيعات
       if (type === 'sales_returns_rep') {
         var rets = (d.salesReturns || []).concat(d.returns || []).filter(function (r) { return inRange(r.date); });
         var retTot = rets.reduce(function (s, r) { return s + Number(r.total || 0); }, 0);
@@ -497,62 +522,39 @@
     };
   }
 
-  function syncReportsSubmenuInSidebar() {
-    var sb = document.querySelector('.sidebar');
-    if (!sb) return;
-
-    var repRow = sb.querySelector('[data-nav-id="reports"]');
-    if (!repRow) return;
-
-    var subList = document.getElementById('kvDaftraReportsSubmenu');
-    if (!subList) {
-      subList = document.createElement('div');
-      subList.id = 'kvDaftraReportsSubmenu';
-      subList.className = 'sb-sub';
-      subList.style.display = sidebarExpanded ? 'flex' : 'none';
-
-      subList.innerHTML = DAF_REPORTS.map(function (sec) {
-        var isSel = (sec.id === currentSectionId && !activeSingleReport);
-        return '<button type="button" class="sb-sub-btn kv-rep-subitem ' + (isSel ? 'active-sub' : '') + '" data-secid="' + sec.id + '">• ' + sec.menuTitle + '</button>';
-      }).join('');
-
-      subList.querySelectorAll('.kv-rep-subitem').forEach(function (item) {
-        item.onclick = function (e) {
-          e.stopPropagation();
-          currentSectionId = item.getAttribute('data-secid');
-          activeSingleReport = null;
-          syncReportsSubmenuInSidebar();
-          if (window.Korvexa) window.Korvexa.navigate('reports');
-        };
-      });
-
-      repRow.parentNode.appendChild(subList);
-    } else {
-      subList.querySelectorAll('.kv-rep-subitem').forEach(function (item) {
-        var isSel = (item.getAttribute('data-secid') === currentSectionId && !activeSingleReport);
-        item.classList.toggle('active-sub', isSel);
-      });
-      subList.style.display = sidebarExpanded ? 'flex' : 'none';
-    }
-
-    if (!repRow.getAttribute('data-daf-rep-bound')) {
-      repRow.setAttribute('data-daf-rep-bound', '1');
-      repRow.addEventListener('click', function () {
-        sidebarExpanded = !sidebarExpanded;
-        subList.style.display = sidebarExpanded ? 'flex' : 'none';
+  // دمج أقسام التقارير في navTree كقائمة منسدلة أصلية بالسهم ▼
+  function attachReportsDropdownToNavTree(app) {
+    if (!Array.isArray(app.navTree)) return;
+    var repNode = app.navTree.find(function (n) { return n.id === 'reports' || n.id === 'grp_reports'; });
+    if (repNode) {
+      repNode.id = 'grp_reports';
+      repNode.title = 'التقارير';
+      repNode.icon = '📊';
+      repNode.children = DAF_REPORTS.map(function (sec) {
+        return { id: 'rep_sec_' + sec.id, title: sec.menuTitle };
       });
     }
+
+    DAF_REPORTS.forEach(function (sec) {
+      app.modules['rep_sec_' + sec.id] = function (container, appRef) {
+        currentSectionId = sec.id;
+        activeSingleReport = null;
+        appRef.modules.reports(container, appRef);
+      };
+    });
   }
 
   function initDaftraReportsSystem() {
     var app = window.Korvexa;
-    if (!app || app._daftraReportsV20Done) return;
-    app._daftraReportsV20Done = true;
+    if (!app || app._daftraReportsV21Done) return;
+    app._daftraReportsV21Done = true;
+
+    attachReportsDropdownToNavTree(app);
 
     var origBuildSb = app.buildSidebar.bind(app);
     app.buildSidebar = function () {
+      attachReportsDropdownToNavTree(app);
       origBuildSb();
-      syncReportsSubmenuInSidebar();
     };
 
     app.modules.reports = function (container, appRef) {
@@ -727,7 +729,7 @@
       refreshView();
     };
 
-    if (app.db) syncReportsSubmenuInSidebar();
+    if (app.db) app.buildSidebar();
   }
 
   initDaftraReportsSystem();

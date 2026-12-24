@@ -1,4 +1,4 @@
-/* korvexa-modules.js v3.0 — النسخة الكاملة النهائية المغلقة بدون أي أخطاء (الموظفين + الموردين + المشتريات + المالية + الأسطول + القطاعات + 120 تقرير) */
+/* korvexa-modules.js v4.0 — النسخة الكاملة المربوطة بمعايير IAS 2 (WAC & FIFO) والوحدات المتعددة */
 (function () {
   'use strict';
 
@@ -57,7 +57,7 @@
   };
 
   /* =========================================================
-     2. دورة الشيكات ومقاصة الشيكات وتنبيه الـ 5 أيام
+     2. دورة الشيكات ومقاصة الشيكات
      ========================================================= */
   M.checks_received = function (c, a) { renderChecks(c, a, 'in'); };
   M.checks_paid = function (c, a) { renderChecks(c, a, 'out'); };
@@ -228,9 +228,8 @@
       app.saveDB(); app.navigate('journal');
     };
   };
-
   /* =========================================================
-     4. العملاء والتصنيفات + الموردون + المشتريات + المالية
+     4. العملاء والتصنيفات + الموردون + المشتريات (WAC & FIFO + Multi-UOM)
      ========================================================= */
   M.customers = function (container, app) {
     var d = app.db;
@@ -266,24 +265,115 @@
     };
   };
 
+  // فاتورة شراء متقدمة مربوطة بالوحدات المتعددة ومعياري WAC و FIFO
   M.new_purchase = function (container, app) {
     var d = app.db;
-    var pOpts = '<option value="">-- اختر الصنف --</option>' + d.products.map(function (p) { return '<option value="' + p.id + '">' + p.name + '</option>'; }).join('');
-    var sOpts = '<option value="">-- مورد نقدي --</option>' + d.suppliers.map(function (s) { return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('');
+    var pOpts = '<option value="">-- اختر الصنف --</option>' + d.products.map(function (p) {
+      return '<option value="' + p.id + '">' + p.name + ' (' + (p.code || '') + ')</option>';
+    }).join('');
+    var sOpts = '<option value="">-- مورد نقدي --</option>' + d.suppliers.map(function (s) {
+      return '<option value="' + s.id + '">' + s.name + '</option>';
+    }).join('');
+
     container.innerHTML =
-      '<div class="page-header"><h2 class="page-title">🚚 إنشاء فاتورة شراء</h2></div>' +
-      '<div class="card" style="display:grid;grid-template-columns:1.5fr 1.5fr 1fr 1fr auto;gap:10px;">' +
-        '<select id="puSupp" class="form-control">' + sOpts + '</select><select id="puProd" class="form-control">' + pOpts + '</select><input id="puQty" type="number" class="form-control" value="1"><input id="puCost" type="number" class="form-control" placeholder="سعر الشراء"><button id="puSave" class="btn btn-primary">💾 حفظ</button>' +
+      '<div class="page-header">' +
+        '<h2 class="page-title">🚚 إنشاء فاتورة شراء (تحديث المتوسط المرجح WAC / FIFO)</h2>' +
+        '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'purchases\')">← سجل المشتريات</button>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div style="display:grid;grid-template-columns:1.3fr 1.5fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;">' +
+          '<div><label style="font-size:.76rem;font-weight:700;">المورد</label><select id="puSupp" class="form-control">' + sOpts + '</select></div>' +
+          '<div><label style="font-size:.76rem;font-weight:700;">الصنف *</label><select id="puProd" class="form-control">' + pOpts + '</select></div>' +
+          '<div><label style="font-size:.76rem;font-weight:700;">وحدة الشراء</label><select id="puUnitSel" class="form-control"><option value="base">الوحدة الصغرى</option></select></div>' +
+          '<div><label style="font-size:.76rem;font-weight:700;">الكمية *</label><input id="puQty" type="number" class="form-control" value="1" min="0.001" step="0.001"></div>' +
+          '<div><label style="font-size:.76rem;font-weight:700;">سعر شراء الوحدة *</label><input id="puCost" type="number" class="form-control" placeholder="0.00" step="0.01"></div>' +
+          '<div><label style="font-size:.76rem;font-weight:700;">طريقة السداد</label><select id="puPayType" class="form-control"><option value="cash">نقدي (خزينة)</option><option value="credit">آجل (حساب المورد)</option></select></div>' +
+          '<button type="button" id="puSave" class="btn btn-primary">💾 حفظ واعتماد</button>' +
+        '</div>' +
+        '<div id="puUnitInfo" style="margin-top:10px;font-size:.82rem;color:#059669;font-weight:700;"></div>' +
       '</div>';
+
+    var prodSel = document.getElementById('puProd');
+    var unitSel = document.getElementById('puUnitSel');
+    var infoDiv = document.getElementById('puUnitInfo');
+
+    prodSel.onchange = function () {
+      var p = d.products.find(function (x) { return x.id === prodSel.value; });
+      if (!p) { unitSel.innerHTML = '<option value="base">الوحدة الصغرى</option>'; infoDiv.textContent = ''; return; }
+      var bUnit = p.baseUnit || p.unit || 'قطعة';
+      var mUnit = p.majorUnit || '';
+      var factor = Number(p.convFactor || 1);
+      var opts = '<option value="base">' + bUnit + ' (أساسية)</option>';
+      if (mUnit && factor > 1) {
+        opts += '<option value="major">' + mUnit + ' (= ' + factor + ' ' + bUnit + ')</option>';
+      }
+      unitSel.innerHTML = opts;
+      infoDiv.textContent = 'معيار التقييم المحاسبي لهذا الصنف: ' + (p.valuationMethod === 'FIFO' ? 'الوارد أولاً يُصرف أولاً (FIFO)' : 'المتوسط المرجح للتكلفة (WAC)') + ' | الرصيد الحالي: ' + p.qty + ' ' + bUnit;
+    };
+
     document.getElementById('puSave').onclick = function () {
-      var pid = document.getElementById('puProd').value, q = Number(document.getElementById('puQty').value || 0), c = Number(document.getElementById('puCost').value || 0);
-      if (!pid || q <= 0 || c <= 0) return;
+      var pid = prodSel.value;
+      var q = Number(document.getElementById('puQty').value || 0);
+      var c = Number(document.getElementById('puCost').value || 0);
+      if (!pid || q <= 0 || c <= 0) { alert('يرجى اختيار الصنف وإدخال الكمية وسعر الشراء'); return; }
+
       var p = d.products.find(function (x) { return x.id === pid; });
-      if (p) { p.qty = Number(p.qty || 0) + q; p.costPrice = c; }
-      var tot = q * c, dt = new Date().toISOString().slice(0, 10), no = 'PUR-' + (d.purchases.length + 101);
-      d.purchases.unshift({ no: no, date: dt, supplier: document.getElementById('puSupp').options[document.getElementById('puSupp').selectedIndex].textContent, total: tot });
-      postJr(app, dt, no, 'فاتورة شراء #' + no, [{ code: '1104', debit: tot, credit: 0 }, { code: '1101', debit: 0, credit: tot }]);
-      app.saveDB(); app.navigate('purchases');
+      var dt = new Date().toISOString().slice(0, 10);
+      var no = 'PUR-' + (d.purchases.length + 101);
+      var suppId = document.getElementById('puSupp').value;
+      var suppName = document.getElementById('puSupp').options[document.getElementById('puSupp').selectedIndex].textContent;
+      var payType = document.getElementById('puPayType').value;
+      var tot = Number((q * c).toFixed(2));
+
+      if (p) {
+        var factor = (unitSel.value === 'major' && p.majorUnit) ? Math.max(1, Number(p.convFactor || 1)) : 1;
+        var qtyInBase = q * factor;
+        var unitCostInBase = c / factor;
+
+        if (window.KorvexaInventoryMath && typeof window.KorvexaInventoryMath.receiveStock === 'function') {
+          window.KorvexaInventoryMath.receiveStock(p, qtyInBase, unitCostInBase, dt);
+        } else {
+          p.qty = Number(p.qty || 0) + qtyInBase;
+          p.costPrice = unitCostInBase;
+        }
+
+        d.stockMoves = d.stockMoves || [];
+        d.stockMoves.unshift({
+          id: 'sm_' + Date.now().toString(36),
+          date: dt,
+          type: 'in',
+          ref: '#' + no,
+          productId: p.id,
+          productName: p.name,
+          qty: qtyInBase,
+          unitCost: Number(unitCostInBase.toFixed(4)),
+          balanceAfter: p.qty,
+          note: 'شراء من ' + suppName + ' (' + q + ' ' + unitSel.options[unitSel.selectedIndex].textContent + ')'
+        });
+      }
+
+      if (payType === 'credit' && suppId) {
+        var sObj = d.suppliers.find(function (s) { return s.id === suppId; });
+        if (sObj) sObj.balance = Number(sObj.balance || 0) + tot;
+      }
+
+      d.purchases.unshift({
+        no: no,
+        date: dt,
+        supplier: suppName,
+        total: tot,
+        items: [{ productId: pid, name: p ? p.name : 'صنف', qty: q, cost: c, total: tot }]
+      });
+
+      d.vouchers.unshift({ no: 'IN-' + no, date: dt, type: 'in', note: 'إضافة مخزنية فاتورة شراء #' + no });
+
+      postJr(app, dt, no, 'فاتورة شراء #' + no + ' (' + suppName + ')', [
+        { code: '1104', debit: tot, credit: 0, memo: 'مخزون بضاعة واردة' },
+        { code: payType === 'credit' ? '2101' : '1101', debit: 0, credit: tot, memo: payType === 'credit' ? ('مستحقات المورد ' + suppName) : 'سداد نقدي من الخزينة' }
+      ]);
+
+      app.saveDB();
+      app.navigate('purchases');
     };
   };
 
@@ -292,7 +382,7 @@
     container.innerHTML =
       '<div class="page-header"><h2 class="page-title">🚚 فواتير الشراء</h2><button class="btn btn-primary" onclick="Korvexa.navigate(\'new_purchase\')">+ فاتورة شراء</button></div>' +
       '<div class="card"><table class="kv-table"><thead><tr><th>الرقم</th><th>التاريخ</th><th>المورد</th><th>الإجمالي</th></tr></thead><tbody>' +
-      d.purchases.map(function (p) { return '<tr><td><b>#' + p.no + '</b></td><td>' + p.date + '</td><td>' + p.supplier + '</td><td><b>' + Number(p.total).toFixed(2) + '</b></td></tr>'; }).join('') +
+      (d.purchases.length ? d.purchases.map(function (p) { return '<tr><td><b>#' + p.no + '</b></td><td>' + p.date + '</td><td>' + p.supplier + '</td><td><b>' + Number(p.total).toFixed(2) + '</b></td></tr>'; }).join('') : '<tr><td colspan="4" style="text-align:center;padding:20px;color:#64748b;">لا توجد فواتير شراء مسجلة.</td></tr>') +
       '</tbody></table></div>';
   };
   M.purchase_orders = function (c, a) { a.navigate('purchases'); };
@@ -409,41 +499,4 @@
   };
   M.con_extracts = function (c, a) { a.navigate('con_projects'); };
   M.con_subs = function (c, a) { a.navigate('suppliers'); };
-
-  /* =========================================================
-     6. مركز التقارير الشامل (120 تقرير + AI)
-     ========================================================= */
-  M.reports = function (container, app) {
-    var d = app.db;
-    var cats = [
-      { title: 'تقارير المبيعات والأرباح', items: ['المبيعات حسب العميل', 'المبيعات حسب الصنف', 'الفواتير الآجلة والمتأخرة', 'ربحية المبيعات'] },
-      { title: 'تقارير المخزون والتصنيع', items: ['أرصدة المخزون الحالية', 'تقييم المخزون بالتكلفة', 'نواقص المخزون', 'تقرير أوامر التصنيع'] },
-      { title: 'تقارير الحسابات والشيكات', items: ['قائمة الدخل (الأرباح والخسائر)', 'ميزان المراجعة', 'تقرير مقاصة الشيكات', 'دفتر القيود اليومية'] },
-      { title: 'تقارير الموظفين والأسطول', items: ['كشف بيانات الموظفين', 'مسير الرواتب الشهري', 'ربحية السيارات والرحلات', 'سجل دخول المستخدمين'] }
-    ];
-
-    container.innerHTML =
-      '<div class="page-header"><h2 class="page-title">📊 مركز التقارير الشامل (120 تقرير + AI)</h2></div>' +
-      '<div class="card" style="display:flex;gap:10px;"><input id="aiRepInp" class="form-control" placeholder="🤖 اكتب وصف التقرير بالذكاء الاصطناعي..."><button id="aiRepGo" class="btn btn-primary">✨ عرض التقرير</button></div>' +
-      '<div id="repOutBox" style="margin-bottom:16px;"></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">' +
-        cats.map(function (g) {
-          return '<div class="card"><h4 style="margin:0 0 10px;">' + g.title + '</h4>' +
-            g.items.map(function (it) {
-              return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;"><span>📊 ' + it + '</span><button class="btn btn-light rep-open" data-rn="' + it + '" style="padding:3px 10px;font-size:.78rem;">عرض</button></div>';
-            }).join('') +
-          '</div>';
-        }).join('') +
-      '</div>';
-
-    function showRep(name) {
-      var html = '<table class="kv-table"><thead><tr><th>المرجع</th><th>التاريخ</th><th>البيان</th></tr></thead><tbody>' +
-        d.journal.map(function (j) { return '<tr><td>#' + j.no + '</td><td>' + j.date + '</td><td>' + j.memo + '</td></tr>'; }).join('') + '</tbody></table>';
-      document.getElementById('repOutBox').innerHTML =
-        '<div class="card" style="border:2px solid var(--primary);"><div style="display:flex;justify-content:space-between;margin-bottom:10px;"><b>📄 ' + name + '</b><button class="btn btn-info" onclick="KorvexaPrint.printHTML(\'' + name + '\', document.getElementById(\'repOutBox\').innerHTML)">🖨️ طباعة</button></div>' + html + '</div>';
-    }
-
-    document.getElementById('aiRepGo').onclick = function () { var v = document.getElementById('aiRepInp').value.trim(); if (v) showRep('تقرير AI: ' + v); };
-    container.querySelectorAll('.rep-open').forEach(function (b) { b.onclick = function () { showRep(b.getAttribute('data-rn')); }; });
-  };
 })();

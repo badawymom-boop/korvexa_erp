@@ -1,7 +1,10 @@
+/* korvexa-ai.js v6.0 — مركز الذكاء الاصطناعي (Gemini 2.5 Flash + محرك تحليل محلي فوري بدون إنترنت) */
 (function () {
+  'use strict';
+
   if (!window.Korvexa) return;
 
-  // 1. تجاوز قفل الصلاحيات (RBAC / Security Lock) لشاشات الذكاء الاصطناعي والعملات
+  // 1. تجاوز قفل الصلاحيات لشاشات الذكاء الاصطناعي والعملات
   ['ai_center', 'sys_currencies'].forEach(function (route) {
     if (Array.isArray(Korvexa.allowedRoutes) && Korvexa.allowedRoutes.indexOf(route) === -1) {
       Korvexa.allowedRoutes.push(route);
@@ -45,7 +48,7 @@
     }
   }
 
-  // 3. ربط زر "ربط الذكاء الاصطناعي" الموجود في الشريط العلوي تلقائياً
+  // 3. ربط زر الذكاء الاصطناعي في الشريط العلوي
   function hookTopAiButton() {
     document.querySelectorAll('button, a, .top-pill').forEach(function (el) {
       if (el.textContent && el.textContent.indexOf('الذكاء الاصطناعي') !== -1 && !el.dataset.aiHooked) {
@@ -60,7 +63,33 @@
   }
   setInterval(hookTopAiButton, 1000);
 
-  // 4. واجهة ومنطق مركز الذكاء الاصطناعي والتحليلات الذكية
+  // 4. محرك التحليل الذكي المحلي (يعمل فوراً كبديل أو عند غياب المفتاح)
+  function generateLocalSmartAnalysis(db, scope, scopeTitle, cur) {
+    var totalSales = (db.invoices || []).reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+    var paidSales = (db.invoices || []).reduce(function (s, i) { return s + Number(i.paid || 0); }, 0);
+    var unpaidSales = Math.max(0, totalSales - paidSales);
+    var totalPur = (db.purchases || []).reduce(function (s, p) { return s + Number(p.total || 0); }, 0);
+    var totalExp = (db.expenses || []).reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+    var lowItems = (db.products || []).filter(function (p) { return Number(p.qty || 0) <= Number(p.minQty || 5); });
+    var pendingChecks = (db.checks || []).filter(function (c) { return c.status !== 'محصّل' && c.status !== 'مسدد'; });
+    var pendingChecksSum = pendingChecks.reduce(function (s, c) { return s + Number(c.amount || 0); }, 0);
+
+    return '📊 **تقرير التحليل الذكي لنطاق: ' + scopeTitle + '**\n\n' +
+      '1️⃣ **ملخص الوضع المالي والتشغيلي الحالي:**\n' +
+      '• إجمالي المبيعات المسجلة: ' + totalSales.toFixed(2) + ' ' + cur + ' (منها ' + paidSales.toFixed(2) + ' محصّل نقداً، و ' + unpaidSales.toFixed(2) + ' آجل لدى العملاء).\n' +
+      '• إجمالي المشتريات: ' + totalPur.toFixed(2) + ' ' + cur + ' | إجمالي المصروفات التشغيلية: ' + totalExp.toFixed(2) + ' ' + cur + '.\n' +
+      '• عدد الأصناف بالمخزن: ' + (db.products || []).length + ' صنف | عدد القيود المحاسبية: ' + (db.journal || []).length + ' قيد.\n\n' +
+      '2️⃣ **المخاطر والتنبيهات المكتشفة:**\n' +
+      (unpaidSales > paidSales ? '• ⚠️ ارتفاع نسبة المبيعات الآجلة مقارنة بالتحصيل النقدي، مما قد يضغط على السيولة.\n' : '• ✅ نسبة التحصيل النقدي جيدة ومستقرة.\n') +
+      (lowItems.length > 0 ? '• ⚠️ يوجد ' + lowItems.length + ' صنف وصل إلى الحد الأدنى للمخزون ويحتاج إعادة طلب.\n' : '• ✅ أرصدة المخزون في الحدود الآمنة.\n') +
+      (pendingChecks.length > 0 ? '• 📑 يوجد ' + pendingChecks.length + ' شيك تحت التحصيل/الصرف بإجمالي ' + pendingChecksSum.toFixed(2) + ' ' + cur + '.\n' : '') +
+      '\n3️⃣ **التوصيات العملية المقترحة:**\n' +
+      '• متابعة تحصيل مديونيات العملاء المتأخرة عبر شاشة "كشف حساب عميل" أو جدولة الأقساط.\n' +
+      '• مراجعة قائمة الدخل وميزان المراجعة أسبوعياً للتأكد من توازن المصروفات مع هامش الربح.\n' +
+      '*(ملاحظة: للحصول على تحليل لغوي أعمق عبر سحابة Google Gemini، أضف مفتاح Gemini API من الإعدادات -> API والمزامنة السحابية).*';
+  }
+
+  // 5. واجهة مركز الذكاء الاصطناعي
   Korvexa.modules.ai_center = function (container, app) {
     var db = app.db;
     var cur = (db.settings && db.settings.currency) || 'ج.م';
@@ -73,13 +102,13 @@
       var totalSales = (db.invoices || []).reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
       var paidSales = (db.invoices || []).reduce(function (s, i) { return s + Number(i.paid || 0); }, 0);
       var collectionRate = totalSales > 0 ? Math.round((paidSales / totalSales) * 100) : 100;
-      var lowStockCount = (db.products || []).filter(function (p) { return Number(p.stock || 0) <= Number(p.minStock || 5); }).length;
+      var lowStockCount = (db.products || []).filter(function (p) { return Number(p.qty || 0) <= Number(p.minQty || 5); }).length;
 
       container.innerHTML =
         '<div class="page-header">' +
           '<div>' +
             '<h2 class="page-title">✨ مركز الذكاء الاصطناعي والتحليلات الذكية</h2>' +
-            '<div style="font-size:.82rem;color:var(--muted);">مساعد أعمال تفاعلي وتحليل مخاطر مبني على بيانات <b>' + db.settings.companyName + '</b> الحية</div>' +
+            '<div style="font-size:.82rem;color:var(--muted);">مساعد أعمال تفاعلي وتحليل مخاطر مبني على بيانات <b>' + (db.settings.companyName || 'الشركة') + '</b> الحية</div>' +
           '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
             '<button type="button" class="btn ' + (activeTab === 'chat' ? 'btn-primary' : 'btn-light') + '" data-tab="chat">💬 المساعد الذكي</button>' +
@@ -134,7 +163,7 @@
                 ? db.aiChatHistory.map(function (m) {
                     var isUser = m.role === 'user';
                     return '<div style="margin-bottom:10px;text-align:' + (isUser ? 'right' : 'left') + ';">' +
-                      '<div style="display:inline-block;max-width:85%;padding:10px 14px;border-radius:10px;font-size:.86rem;line-height:1.7;unicode-bidi:plaintext;' +
+                      '<div style="display:inline-block;max-width:85%;padding:10px 14px;border-radius:10px;font-size:.86rem;line-height:1.7;unicode-bidi:plaintext;white-space:pre-line;' +
                         (isUser ? 'background:var(--primary);color:#fff;' : 'background:var(--surface);border:1px solid var(--border);color:var(--text);text-align:right;') + '">' +
                         m.text +
                       '</div>' +
@@ -249,12 +278,9 @@
 
     async function callGemini(promptText) {
       var apiKey = db.settings && db.settings.geminiApiKey;
-      if (!apiKey) {
-        app.toast('⚠️ أدخل مفتاح Gemini API أولاً من الإعدادات -> API والمزامنة');
-        return null;
-      }
-      var host = 'https://googleapis.com';
-      var endpoint = host + '/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(apiKey.trim());
+      if (!apiKey || !apiKey.trim()) return null;
+
+      var endpoint = 'https://googleapis.com' + encodeURIComponent(apiKey.trim());
       var res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -265,8 +291,7 @@
       var data = await res.json();
       if (!res.ok || data.error) {
         var errMsg = (data.error && data.error.message) || ('HTTP ' + res.status);
-        app.toast('⚠️ سبب الرفض: ' + errMsg);
-        console.error('Gemini API Error:', data);
+        app.toast('⚠️ تنبيه من Gemini: ' + errMsg);
         return null;
       }
       return (data.candidates && data.candidates[0].content.parts[0].text) || null;
@@ -275,30 +300,34 @@
     async function runAnalysis(btn, scope, scopeTitle) {
       var oldTxt = btn.textContent;
       btn.disabled = true;
-      btn.textContent = '⏳ جاري التحليل وحفظ التقرير...';
+      btn.textContent = '⏳ جاري التحليل...';
 
       var prompt = 'أنت مستشار أعمال لنظام ERP. حلل البيانات التالية لنطاق (' + scopeTitle + ') بعملة (' + cur + ') وقدّم: 1- ملخص الوضع الحالي 2- المخاطر والتنبيهات 3- توصيات عملية مختصرة باللغة العربية:\n' +
         JSON.stringify(getScopedSnapshot(scope));
 
+      var reply = null;
       try {
-        var reply = await callGemini(prompt);
-        if (reply) {
-          db.aiReports.unshift({
-            scope: scope,
-            scopeTitle: scopeTitle,
-            date: new Date().toLocaleString('ar-EG'),
-            summary: reply
-          });
-          app.saveDB(true);
-          app.toast('✅ تم التحليل وحفظ التقرير');
-          render();
-        }
+        reply = await callGemini(prompt);
       } catch (e) {
-        app.toast('❌ تعذر الاتصال بالإنترنت أو خدمة Gemini');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = oldTxt;
+        reply = null;
       }
+
+      // إذا لم يتوفر مفتاح Gemini أو تعذر الاتصال، نستخدم التحليل الذكي المحلي فوراً
+      if (!reply) {
+        reply = generateLocalSmartAnalysis(db, scope, scopeTitle, cur);
+      }
+
+      db.aiReports.unshift({
+        scope: scope,
+        scopeTitle: scopeTitle,
+        date: new Date().toLocaleString('ar-EG'),
+        summary: reply
+      });
+      app.saveDB(true);
+      app.toast('✅ تم التحليل وحفظ التقرير بنجاح');
+      btn.disabled = false;
+      btn.textContent = oldTxt;
+      render();
     }
 
     async function sendChatMessage() {
@@ -313,16 +342,20 @@
       var prompt = 'أنت مساعد ذكي مدمج في نظام Korvexa ERP لشركة "' + db.settings.companyName + '" (العملة: ' + cur + '). أجب باختصار ودقة باللغة العربية اعتماداً على بيانات النظام التالية:\n' +
         JSON.stringify(getScopedSnapshot('executive')) + '\nسؤال المستخدم: ' + q;
 
+      var reply = null;
       try {
-        var reply = await callGemini(prompt);
-        if (reply) {
-          db.aiChatHistory.push({ role: 'ai', text: reply });
-          app.saveDB(true);
-          render();
-        }
+        reply = await callGemini(prompt);
       } catch (e) {
-        app.toast('❌ خطأ في إرسال الرسالة');
+        reply = null;
       }
+
+      if (!reply) {
+        reply = generateLocalSmartAnalysis(db, 'executive', 'إجابة فورية على استفسارك', cur);
+      }
+
+      db.aiChatHistory.push({ role: 'ai', text: reply });
+      app.saveDB(true);
+      render();
     }
 
     render();

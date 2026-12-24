@@ -1,9 +1,206 @@
-/* korvexa-customers-pro.js v1.0 — شاشة إدارة العملاء الاحترافية (بطاقات بصرية + أيقونة حرف العميل + بحث متقدم + قائمة إجراءات منسدلة) */
+/* korvexa-customers-pro.js v2.0 — إدارة العملاء + شاشة إضافة عميل جديد المقسمة (بيانات العميل / بيانات الحساب) مطابقة لتصميم دفترة */
 (function () {
   'use strict';
 
   var AVATAR_COLORS = ['#0284c7', '#10b981', '#7c3aed', '#e11d48', '#d97706', '#0d9488', '#4f46e5'];
 
+  function postOpeningCustJr(app, date, custName, custCode, amount) {
+    if (!amount || amount === 0) return;
+    var d = app.db;
+    var no = (d.settings.jrPrefix || 'JR-') + String(d.settings.jrNext || (d.journal.length + 1));
+    d.settings.jrNext = (d.settings.jrNext || d.journal.length + 1) + 1;
+    d.journal.unshift({
+      id: 'jr_' + Date.now().toString(36),
+      no: no,
+      date: date || new Date().toISOString().slice(0, 10),
+      ref: custCode,
+      memo: 'رصيد افتتاحي للعميل: ' + custName,
+      lines: amount > 0
+        ? [
+            { code: '1103', debit: amount, credit: 0, memo: 'مديونية افتتاحية — ' + custName },
+            { code: '3101', debit: 0, credit: amount, memo: 'مقابل أرصدة افتتاحية' }
+          ]
+        : [
+            { code: '3101', debit: Math.abs(amount), credit: 0, memo: 'مقابل أرصدة افتتاحية' },
+            { code: '1103', debit: 0, credit: Math.abs(amount), memo: 'رصيد دائن افتتاحي — ' + custName }
+          ]
+    });
+  }
+
+  // 1. شاشة إضافة عميل جديد المقسمة (مطابقة لصورة دفترة بالضبط)
+  function renderAddCustomerFullScreen(container, appRef) {
+    var d = appRef.db;
+    d.customers = d.customers || [];
+    var cur = (d.settings && d.settings.currency) || 'ج.م';
+    var today = new Date().toISOString().slice(0, 10);
+    var nextCode = String(d.customers.length + 101).padStart(6, '0');
+
+    var priceListOpts = '<option value="">اختر مجموعة التسعير (الافتراضي)</option>' +
+      (d.priceLists || []).map(function (pl) {
+        return '<option value="' + pl.id + '">' + pl.name + '</option>';
+      }).join('');
+
+    container.innerHTML =
+      /* 1. شريط الإجراءات العلوي */
+      '<div class="page-header" style="background:#fff;padding:12px 20px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:16px;">' +
+        '<div style="display:flex;align-items:center;gap:10px;">' +
+          '<button type="button" id="addCustSaveBtn" class="btn btn-primary" style="padding:8px 24px;">💾 حفظ</button>' +
+          '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'customers\')">✖ إلغاء</button>' +
+        '</div>' +
+        '<div><h2 class="page-title" style="margin:0;">العملاء ⬅️ أضف عميل</h2></div>' +
+      '</div>' +
+
+      /* 2. بطاقتا الإدخال المقسمتان (يمين: بيانات العميل / يسار: بيانات الحساب) */
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;">' +
+
+        /* العمود الأيمن: بيانات العميل */
+        '<div class="card" style="margin:0;padding:22px;">' +
+          '<h4 style="margin:0 0 16px;color:#0f172a;border-bottom:1px solid #f1f5f9;padding-bottom:10px;">👤 بيانات العميل</h4>' +
+
+          '<div style="margin-bottom:14px;">' +
+            '<label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:6px;">نوع العميل</label>' +
+            '<div style="display:flex;gap:18px;">' +
+              '<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;"><input type="radio" name="custTypeRadio" value="فردي" checked> فردي</label>' +
+              '<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;"><input type="radio" name="custTypeRadio" value="تجاري"> تجاري / شركة</label>' +
+            '</div>' +
+          '</div>' +
+
+          '<div style="margin-bottom:12px;">' +
+            '<label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">الاسم بالكامل *</label>' +
+            '<input id="acFullName" class="form-control" placeholder="أدخل اسم العميل أو الشركة بالكامل">' +
+          '</div>' +
+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">' +
+            '<div><label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">الهاتف</label><input id="acPhone" class="form-control" placeholder="02..."></div>' +
+            '<div><label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">جوال</label><input id="acMobile" class="form-control" placeholder="0100 123 4567"></div>' +
+          '</div>' +
+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">' +
+            '<div><label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">المدينة</label><input id="acCity" class="form-control" placeholder="المدينة"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">البلد</label><select id="acCountry" class="form-control"><option value="مصر (EG)" selected>مصر (EG)</option><option value="السعودية (SA)">السعودية (SA)</option><option value="الإمارات (AE)">الإمارات (AE)</option><option value="الكويت (KW)">الكويت (KW)</option></select></div>' +
+          '</div>' +
+
+          '<div style="border-top:1px solid #f1f5f9;padding-top:12px;margin-bottom:12px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+              '<span style="font-size:.8rem;font-weight:800;">قائمة الاتصال (مسؤولون إضافيون)</span>' +
+              '<button type="button" id="acAddContactBtn" class="btn btn-light" style="padding:3px 10px;font-size:.76rem;">+ إضافة</button>' +
+            '</div>' +
+            '<div id="acExtraContacts"></div>' +
+          '</div>' +
+
+          '<div style="border-top:1px solid #f1f5f9;padding-top:12px;">' +
+            '<label style="font-size:.8rem;font-weight:800;display:block;margin-bottom:5px;">العنوان التفصيلي</label>' +
+            '<input id="acAddress" class="form-control" placeholder="الشارع / المنطقة / رقم المبنى">' +
+          '</div>' +
+        '</div>' +
+
+        /* العمود الأيسر: بيانات الحساب */
+        '<div class="card" style="margin:0;padding:22px;">' +
+          '<h4 style="margin:0 0 16px;color:#0f172a;border-bottom:1px solid #f1f5f9;padding-bottom:10px;">📒 بيانات الحساب</h4>' +
+
+          '<div style="margin-bottom:12px;">' +
+            '<label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">رقم الكود *</label>' +
+            '<input id="acCode" class="form-control" value="' + nextCode + '" style="font-weight:800;text-align:left;">' +
+          '</div>' +
+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">' +
+            '<div><label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">الرصيد الافتتاحي</label><input id="acOpeningBal" type="number" class="form-control" value="0" step="0.01"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">تاريخ الرصيد الافتتاحي</label><input id="acOpeningDate" type="date" class="form-control" value="' + today + '"></div>' +
+          '</div>' +
+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">' +
+            '<div><label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">العملة</label><input id="acCurrency" class="form-control" value="' + cur + '"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">الحد الائتماني المسموح</label><input id="acCreditLimit" type="number" class="form-control" value="0"></div>' +
+          '</div>' +
+
+          '<div style="margin-bottom:12px;">' +
+            '<label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">التصنيف</label>' +
+            '<input id="acCategory" class="form-control" value="الوكلاء والموزعين" placeholder="الوكلاء والموزعين / تجزئة / جملة">' +
+          '</div>' +
+
+          '<div style="margin-bottom:12px;">' +
+            '<label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">مجموعات الأسعار</label>' +
+            '<select id="acPriceList" class="form-control">' + priceListOpts + '</select>' +
+          '</div>' +
+
+          '<div style="margin-bottom:12px;">' +
+            '<label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">الملاحظات</label>' +
+            '<textarea id="acNotes" class="form-control" rows="2" placeholder="ملاحظات مالية أو تعاقدية..."></textarea>' +
+          '</div>' +
+
+          '<div>' +
+            '<label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">المرفقات (بطاقة ضريبية / سجل تجاري / عقد)</label>' +
+            '<label style="display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc;cursor:pointer;font-size:.8rem;color:#475569;">' +
+              '<input type="file" id="acFileInp" style="display:none;">' +
+              '<span id="acFileLbl">📎 أفلت الملف هنا أو اختر من جهازك</span>' +
+            '</label>' +
+          '</div>' +
+        '</div>' +
+
+      '</div>';
+
+    document.getElementById('acAddContactBtn').onclick = function () {
+      var wrap = document.getElementById('acExtraContacts');
+      var row = document.createElement('div');
+      row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:6px;';
+      row.innerHTML = '<input class="form-control" placeholder="اسم المسؤول"><input class="form-control" placeholder="رقم الجوال"><button type="button" class="btn btn-light" style="padding:3px 8px;" onclick="this.parentElement.remove()">✖</button>';
+      wrap.appendChild(row);
+    };
+
+    var attachedFile = '';
+    document.getElementById('acFileInp').onchange = function () {
+      if (this.files && this.files[0]) {
+        attachedFile = this.files[0].name;
+        document.getElementById('acFileLbl').textContent = '✅ تم إرفاق: ' + attachedFile;
+      }
+    };
+
+    document.getElementById('addCustSaveBtn').onclick = function () {
+      var fullName = document.getElementById('acFullName').value.trim();
+      if (!fullName) { alert('يرجى إدخال الاسم بالكامل للعميل'); return; }
+
+      var cType = document.querySelector('input[name="custTypeRadio"]:checked').value;
+      var code = document.getElementById('acCode').value.trim() || nextCode;
+      var mobile = document.getElementById('acMobile').value.trim() || document.getElementById('acPhone').value.trim();
+      var city = document.getElementById('acCity').value.trim();
+      var addr = document.getElementById('acAddress').value.trim();
+      var fullAddr = [city, addr].filter(Boolean).join(' - ');
+      var openBal = Number(document.getElementById('acOpeningBal').value || 0);
+      var openDate = document.getElementById('acOpeningDate').value || today;
+
+      var newCust = {
+        id: 'c_' + Date.now().toString(36),
+        code: code,
+        custType: cType,
+        name: fullName,
+        phone: mobile,
+        address: fullAddr,
+        country: document.getElementById('acCountry').value,
+        category: document.getElementById('acCategory').value.trim() || 'عام',
+        creditLimit: Number(document.getElementById('acCreditLimit').value || 0),
+        priceListId: document.getElementById('acPriceList').value,
+        notes: document.getElementById('acNotes').value.trim(),
+        attachment: attachedFile,
+        balance: openBal,
+        createdAt: today
+      };
+
+      d.customers.unshift(newCust);
+      if (openBal !== 0) {
+        postOpeningCustJr(appRef, openDate, fullName, code, openBal);
+      }
+
+      appRef.saveDB();
+      appRef.toast('✅ تم إضافة العميل (' + fullName + ') بنجاح');
+      if (window.Korvexa360) {
+        window.Korvexa360.openCustomer(newCust.id);
+      } else {
+        appRef.navigate('customers');
+      }
+    };
+  }
+
+  // 2. شاشة إدارة العملاء الرئيسية (القائمة البصرية)
   function renderCustomersProScreen(container, appRef) {
     var d = appRef.db;
     d.customers = d.customers || [];
@@ -18,36 +215,18 @@
       uniqueCats.map(function (ct) { return '<option value="' + ct + '">' + ct + '</option>'; }).join('');
 
     container.innerHTML =
-      /* 1. شريط الترويسة */
       '<div class="page-header" style="background:#fff;padding:14px 20px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:14px;">' +
         '<div>' +
           '<h2 class="page-title" style="margin:0;">👥 إدارة العملاء</h2>' +
           '<div style="font-size:.82rem;color:#64748b;">قاعدة بيانات العملاء والتصنيفات والحدود الائتمانية والأرصدة الحية</div>' +
         '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-          '<button type="button" id="btnCustToggleAdd" class="btn btn-primary">+ أضف العميل</button>' +
+          '<button type="button" id="btnCustOpenFullAdd" class="btn btn-primary">+ أضف العميل</button>' +
           '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'customer_statement\')">📑 كشف حساب عميل</button>' +
           '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'price_lists\')">🏷️ قوائم الأسعار</button>' +
         '</div>' +
       '</div>' +
 
-      /* 2. نموذج إضافة عميل جديد (يفتح عند الضغط على + أضف العميل) */
-      '<div id="custAddCardBox" class="card" style="display:none;border:2px solid var(--primary);background:#f8fafc;margin-bottom:16px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
-          '<h4 style="margin:0;color:var(--primary-dark);">➕ إضافة عميل جديد</h4>' +
-          '<button type="button" class="btn btn-light" style="padding:2px 8px;" onclick="document.getElementById(\'custAddCardBox\').style.display=\'none\'">✖</button>' +
-        '</div>' +
-        '<div style="display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1.2fr auto;gap:10px;align-items:end;">' +
-          '<div><label style="font-size:.75rem;font-weight:700;">اسم العميل / الشركة *</label><input id="ncName" class="form-control" placeholder="الاسم التجاري للعميل"></div>' +
-          '<div><label style="font-size:.75rem;font-weight:700;">رقم الهاتف</label><input id="ncPhone" class="form-control" placeholder="010..."></div>' +
-          '<div><label style="font-size:.75rem;font-weight:700;">التصنيف</label><input id="ncCat" class="form-control" value="الوكلاء والموزعين" placeholder="جملة / تجزئة / وكلاء"></div>' +
-          '<div><label style="font-size:.75rem;font-weight:700;">الحد الائتماني</label><input id="ncLimit" type="number" class="form-control" value="0"></div>' +
-          '<div><label style="font-size:.75rem;font-weight:700;">المدينة / العنوان</label><input id="ncAddr" class="form-control" placeholder="القاهرة / الجيزة..."></div>' +
-          '<button type="button" id="ncSaveBtn" class="btn btn-primary">💾 حفظ العميل</button>' +
-        '</div>' +
-      '</div>' +
-
-      /* 3. لوحة البحث والتصفية المتقدمة (مطابقة لتصميم دفترة) */
       '<div class="card" style="margin-bottom:14px;">' +
         '<div style="display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr auto;gap:10px;align-items:end;">' +
           '<div><label style="font-size:.75rem;font-weight:700;">الاسم أو الكود أو الهاتف</label><input id="custSearchInp" class="form-control" placeholder="🔍 ابحث بالاسم أو الكود أو رقم الهاتف..."></div>' +
@@ -58,7 +237,6 @@
         '</div>' +
       '</div>' +
 
-      /* 4. شريط الإحصاء والترتيب */
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:0 4px;">' +
         '<div id="custCountLabel" style="font-size:.84rem;font-weight:800;color:#475569;"></div>' +
         '<select id="custSortSel" class="form-control" style="width:200px;padding:5px 10px;font-size:.82rem;">' +
@@ -68,32 +246,10 @@
         '</select>' +
       '</div>' +
 
-      /* 5. قائمة العملاء البصرية */
       '<div id="custCardsListContainer"></div>';
 
-    document.getElementById('btnCustToggleAdd').onclick = function () {
-      var b = document.getElementById('custAddCardBox');
-      b.style.display = (b.style.display === 'none') ? 'block' : 'none';
-    };
-
-    document.getElementById('ncSaveBtn').onclick = function () {
-      var nm = document.getElementById('ncName').value.trim();
-      if (!nm) { alert('يرجى إدخال اسم العميل'); return; }
-      var code = 'C-' + String(d.customers.length + 101).padStart(4, '0');
-      d.customers.unshift({
-        id: 'c_' + Date.now().toString(36),
-        code: code,
-        name: nm,
-        phone: document.getElementById('ncPhone').value.trim(),
-        category: document.getElementById('ncCat').value.trim() || 'عام',
-        creditLimit: Number(document.getElementById('ncLimit').value || 0),
-        address: document.getElementById('ncAddr').value.trim(),
-        balance: 0,
-        createdAt: new Date().toISOString().slice(0, 10)
-      });
-      appRef.saveDB();
-      appRef.toast('✅ تم إضافة العميل (' + nm + ') بنجاح');
-      appRef.navigate('customers');
+    document.getElementById('btnCustOpenFullAdd').onclick = function () {
+      appRef.navigate('add_customer');
     };
 
     function renderCustomerCards() {
@@ -137,7 +293,6 @@
           : (invCount === 0 ? '<span class="badge badge-blue">جديد</span>' : '<span class="badge badge-green">منتظم</span>');
 
         return '<div class="card cust-visual-row" data-id="' + c.id + '" style="margin:0 0 10px;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:14px;cursor:pointer;transition:.16s;">' +
-          /* الجانب الأيمن: الأيقونة الدائرية الملونة + الاسم + الكود + التصنيف */
           '<div style="display:flex;align-items:center;gap:14px;min-width:260px;">' +
             '<div style="width:44px;height:44px;border-radius:50%;background:' + avatarBg + ';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1rem;flex-shrink:0;">' + firstChar + '</div>' +
             '<div>' +
@@ -146,13 +301,11 @@
             '</div>' +
           '</div>' +
 
-          /* المنتصف: الهاتف والعنوان */
           '<div style="font-size:.82rem;color:#475569;min-width:170px;">' +
             '<div style="margin-bottom:3px;">📞 <b>' + (c.phone || 'غير مسجل') + '</b></div>' +
             '<div>🏢 ' + (c.address || 'غير محدد') + '</div>' +
           '</div>' +
 
-          /* الجانب الأيسر: الرصيد + الشارة + قائمة الإجراءات المنسدلة */
           '<div style="display:flex;align-items:center;gap:16px;">' +
             '<div style="text-align:left;">' +
               '<div style="font-size:1.02rem;font-weight:900;color:' + (bal > 0 ? '#dc2626' : '#059669') + ';">' + bal.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' <small>' + cur + '</small></div>' +
@@ -240,8 +393,10 @@
     var app = window.Korvexa;
     if (!app) { setTimeout(bindCustomersPro, 200); return; }
     app.modules.customers = renderCustomersProScreen;
-    if (app.db && localStorage.getItem('kv_last_route') === 'customers') {
-      app.navigate('customers');
+    app.modules.add_customer = renderAddCustomerFullScreen;
+    var curR = localStorage.getItem('kv_last_route');
+    if (app.db && (curR === 'customers' || curR === 'add_customer')) {
+      app.navigate(curR);
     }
   }
 

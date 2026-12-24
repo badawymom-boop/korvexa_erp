@@ -3,8 +3,8 @@
   'use strict';
 
   var CLOUD_CONFIG = {
-    supabaseUrl: 'https://supabase.co',
-    supabaseAnonKey: 'ضع_مفتاح_ANON_PUBLIC_الطويل_هنا',
+    supabaseUrl: 'https://cjflcipcmmfeihmegcwc.supabase.co',
+    supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks',
     syncIntervalMs: 5000 // فحص سريع للتحديثات من الفروع الأخرى كل 5 ثوانٍ
   };
 

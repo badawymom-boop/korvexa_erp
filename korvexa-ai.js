@@ -1,31 +1,50 @@
 (function () {
-  // 1. إضافة الموديول في القائمة الجانبية بنفس تنسيق باقي الأقسام
+  // 1. إضافة الموديول في القائمة الجانبية
   if (window.Korvexa && Array.isArray(Korvexa.navTree)) {
-    Korvexa.navTree.splice(1, 0, {
-      id: 'ai_center',
-      title: 'مركز الذكاء الاصطناعي',
-      icon: '✨'
-    });
+    var exists = Korvexa.navTree.some(function (n) { return n.id === 'ai_center'; });
+    if (!exists) {
+      Korvexa.navTree.splice(1, 0, {
+        id: 'ai_center',
+        title: 'مركز الذكاء الاصطناعي',
+        icon: '✨'
+      });
+      if (document.getElementById('sidebarMenu') && document.getElementById('sidebarMenu').children.length > 0) {
+        Korvexa.buildSidebar();
+      }
+    }
   }
 
-  // 2. بناء شاشة المركز باستخدام كلاسات ومتغيرات Korvexa الأصلية
+  // 2. توجيه زر "ربط الذكاء الاصطناعي" العلوي تلقائياً إلى المركز
+  function hookTopAiButton() {
+    document.querySelectorAll('button, a, .top-pill').forEach(function (el) {
+      if (el.textContent && el.textContent.indexOf('الذكاء الاصطناعي') !== -1 && !el.dataset.aiHooked) {
+        el.dataset.aiHooked = '1';
+        el.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          Korvexa.navigate('ai_center');
+        };
+      }
+    });
+  }
+  setInterval(hookTopAiButton, 1000);
+
+  // 3. شاشة مركز الذكاء الاصطناعي
   Korvexa.modules.ai_center = function (container, app) {
     var db = app.db;
     var cur = (db.settings && db.settings.currency) || 'ج.م';
     db.aiReports = db.aiReports || [];
     db.aiChatHistory = db.aiChatHistory || [];
 
-    var activeTab = 'insights'; // التبويب الافتراضي
+    var activeTab = 'insights';
 
     function render() {
-      // حساب المؤشرات الحية الفورية من قاعدة بيانات البرنامج
       var totalSales = (db.invoices || []).reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
       var paidSales = (db.invoices || []).reduce(function (s, i) { return s + Number(i.paid || 0); }, 0);
       var collectionRate = totalSales > 0 ? Math.round((paidSales / totalSales) * 100) : 100;
       var lowStockCount = (db.products || []).filter(function (p) { return Number(p.stock || 0) <= Number(p.minStock || 5); }).length;
 
       container.innerHTML =
-        // رأس الصفحة مطابق لـ .page-header
         '<div class="page-header">' +
           '<div>' +
             '<h2 class="page-title">✨ مركز الذكاء الاصطناعي والتحليلات الذكية</h2>' +
@@ -38,11 +57,8 @@
             '<button type="button" class="btn ' + (activeTab === 'forecast' ? 'btn-primary' : 'btn-light') + '" data-tab="forecast">📈 مؤشرات تنبؤية فورية</button>' +
           '</div>' +
         '</div>' +
-
-        // محتوى التبويب المختار
         '<div id="aiTabBody"></div>';
 
-      // ربط أزرار التبويبات
       container.querySelectorAll('[data-tab]').forEach(function (btn) {
         btn.onclick = function () {
           activeTab = this.getAttribute('data-tab');
@@ -52,7 +68,6 @@
 
       var body = document.getElementById('aiTabBody');
 
-      // --- التبويب 1: تحليل الرؤى والمخاطر ---
       if (activeTab === 'insights') {
         body.innerHTML =
           '<div class="card">' +
@@ -80,10 +95,7 @@
           var scopeEl = document.getElementById('aiScope');
           runAnalysis(this, scopeEl.value, scopeEl.options[scopeEl.selectedIndex].text);
         };
-      }
-
-      // --- التبويب 2: المساعد الذكي (محادثة تفاعلية) ---
-      else if (activeTab === 'chat') {
+      } else if (activeTab === 'chat') {
         body.innerHTML =
           '<div class="card">' +
             '<div id="aiChatBox" style="max-height:380px;overflow-y:auto;padding:10px;background:var(--bg);border-radius:8px;border:1px solid var(--border);margin-bottom:12px;">' +
@@ -100,7 +112,7 @@
                 : '<div style="text-align:center;color:var(--muted);padding:30px;font-size:.86rem;">اسأل المساعد عن مبيعاتك، مخزونك، ديون العملاء، أو اطلب نصيحة إدارية بناءً على أرقامك الحالية.</div>') +
             '</div>' +
             '<div style="display:flex;gap:8px;">' +
-              '<input id="aiChatInput" class="form-control" placeholder="اكتب سؤالك هنا... (مثال: كم إجمالي المبيعات الآجلة؟)">' +
+              '<input id="aiChatInput" class="form-control" placeholder="اكتب سؤالك هنا...">' +
               '<button type="button" id="btnSendChat" class="btn btn-primary">إرسال</button>' +
               (db.aiChatHistory.length ? '<button type="button" id="btnClearChat" class="btn btn-light">مسح</button>' : '') +
             '</div>' +
@@ -114,10 +126,7 @@
         if (document.getElementById('btnClearChat')) {
           document.getElementById('btnClearChat').onclick = function () { db.aiChatHistory = []; app.saveDB(true); render(); };
         }
-      }
-
-      // --- التبويب 3: سجل التحليلات (جدول مطابق لـ .kv-table) ---
-      else if (activeTab === 'history') {
+      } else if (activeTab === 'history') {
         body.innerHTML =
           '<div class="card">' +
             (db.aiReports.length
@@ -154,10 +163,7 @@
             render();
           };
         });
-      }
-
-      // --- التبويب 4: مؤشرات تنبؤية فورية (مطابقة لبطاقات Dashboard) ---
-      else if (activeTab === 'forecast') {
+      } else if (activeTab === 'forecast') {
         body.innerHTML =
           '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;">' +
             '<div class="card">' +
@@ -175,13 +181,6 @@
               '<div style="font-size:1.4rem;font-weight:800;color:var(--info);margin:4px 0;">' + ((db.invoices || []).length + (db.journal || []).length) + ' حركة</div>' +
               '<span class="badge badge-blue">بيانات حية متزامنة</span>' +
             '</div>' +
-          '</div>' +
-          '<div class="card">' +
-            '<h4 style="margin:0 0 8px;">💡 ملخص الحالة التشغيلية الفوري</h4>' +
-            '<p style="margin:0;font-size:.86rem;line-height:1.8;color:var(--text);">' +
-              '• إجمالي المبيعات المسجلة حتى الآن: <b>' + totalSales.toFixed(2) + ' ' + cur + '</b>، تم تحصيل <b>' + paidSales.toFixed(2) + ' ' + cur + '</b> منها.<br>' +
-              '• عدد العملاء النشطين: <b>' + (db.customers || []).length + '</b> عميل، وعدد الأصناف المعرفة: <b>' + (db.products || []).length + '</b> صنف.' +
-            '</p>' +
           '</div>';
       }
     }
@@ -214,24 +213,26 @@
     }
 
     async function callGemini(promptText) {
-      var res = await fetch('https://googleapis.com' + encodeURIComponent(apiKey), {var endpoint = 'https://googleapis.com'/+ encodeURIComponent(apiKey);
-
-var res = await fetch(endpoint, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
-});
-
+      var apiKey = db.settings && db.settings.geminiApiKey;
       if (!apiKey) {
         app.toast('⚠️ أدخل مفتاح Gemini API أولاً من الإعدادات -> API والمزامنة');
         return null;
       }
-      var res = await fetch('https://googleapis.com' + encodeURIComponent(apiKey), {
+      var baseUrl = 'https://googleapis.com';
+      var path = '/v1beta/models/gemini-2.5-flash:generateContent';
+      var res = await fetch(baseUrl + path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
         body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
       });
       var data = await res.json();
+      if (data.error) {
+        app.toast('⚠️ خطأ من Gemini: ' + data.error.message);
+        return null;
+      }
       return (data.candidates && data.candidates[0].content.parts[0].text) || null;
     }
 

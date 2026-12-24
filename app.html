@@ -842,8 +842,7 @@
           self.enterApp(true);
         };
         document.getElementById('btnLogout').onclick = function () { localStorage.removeItem('kv_cloud_session'); location.reload(); };
-        var savedSess = localStorage.getItem('kv_cloud_session');
-        if (savedSess) { try { this.session = JSON.parse(savedSess); this.enterApp(false); } catch (e) {} }
+      localStorage.removeItem('kv_cloud_session');
       },
 
       enterApp: function (isNewLogin) {

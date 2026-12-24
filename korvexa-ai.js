@@ -214,7 +214,14 @@
     }
 
     async function callGemini(promptText) {
-      var apiKey = db.settings && db.settings.geminiApiKey;
+      var res = await fetch('https://googleapis.com' + encodeURIComponent(apiKey), {var endpoint = 'https://googleapis.com'/+ encodeURIComponent(apiKey);
+
+var res = await fetch(endpoint, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+});
+
       if (!apiKey) {
         app.toast('⚠️ أدخل مفتاح Gemini API أولاً من الإعدادات -> API والمزامنة');
         return null;

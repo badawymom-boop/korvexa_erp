@@ -1,792 +1,688 @@
-/* korvexa-manufacturing.js v1.0 — موديول التصنيع المتكامل (BOM + أوامر التصنيع + التكلفة الفعلية + محطات العمل + التكاليف غير المباشرة) */
+/* korvexa-manufacturing.js v1.0 — منظومة التصنيع والإنتاج الاحترافية (BOM Builder + أوامر التصنيع + التكاليف الصناعية + الربط المخزني والمحاسبي) */
 (function () {
   'use strict';
 
-  function G(id) { return document.getElementById(id); }
-
-  // 1. الوصول لقاعدة البيانات الحية والمحلية
-  function getLiveDB() {
-    var res = { dbObj: null, lsKey: null, isLive: false };
-    if (typeof db !== 'undefined' && db && typeof db === 'object') {
-      res.dbObj = db; res.isLive = true;
-    } else if (window.db && typeof window.db === 'object') {
-      res.dbObj = window.db; res.isLive = true;
-    }
-    try {
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i);
-        var raw = localStorage.getItem(k);
-        if (raw && raw.indexOf('"products"') !== -1 && raw.indexOf('"journal"') !== -1) {
-          var parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.products)) {
-            res.lsKey = k;
-            if (!res.dbObj) res.dbObj = parsed;
-            break;
-          }
-        }
-      }
-    } catch (e) {}
-    return res;
-  }
-
-  function saveAll(live, msg) {
-    if (live.lsKey && live.dbObj) {
-      live.dbObj.updatedAt = new Date().toISOString();
-      localStorage.setItem(live.lsKey, JSON.stringify(live.dbObj));
-    }
-    if (typeof db !== 'undefined' && db) {
-      if (!live.isLive && live.dbObj) Object.assign(db, live.dbObj);
-      if (typeof save === 'function') save();
-      if (typeof renderAll === 'function') renderAll();
-    }
-    if (typeof toast === 'function') toast('✅ ' + msg);
-  }
-
-  function getMfgData() {
-    return {
-      boms: JSON.parse(localStorage.getItem('kv_mfg_boms') || '[]'),
-      orders: JSON.parse(localStorage.getItem('kv_mfg_orders') || '[]'),
-      stations: JSON.parse(localStorage.getItem('kv_mfg_stations') || '[{"code":"WS-01","name":"خط التجميع الرئيسي","hourlyCost":50},{"code":"WS-02","name":"قسم التقطيع والتجهيز","hourlyCost":40}]'),
-      indirects: JSON.parse(localStorage.getItem('kv_mfg_indirects') || '[]'),
-      plans: JSON.parse(localStorage.getItem('kv_mfg_plans') || '[]'),
-      cfg: JSON.parse(localStorage.getItem('kv_mfg_cfg') || '{"wipAcc":"1205","fgAcc":"1104","rmAcc":"1104","moPrefix":"MO-","bomPrefix":"BOM-"}')
-    };
-  }
-
-  function saveMfgData(data) {
-    if (data.boms) localStorage.setItem('kv_mfg_boms', JSON.stringify(data.boms));
-    if (data.orders) localStorage.setItem('kv_mfg_orders', JSON.stringify(data.orders));
-    if (data.stations) localStorage.setItem('kv_mfg_stations', JSON.stringify(data.stations));
-    if (data.indirects) localStorage.setItem('kv_mfg_indirects', JSON.stringify(data.indirects));
-    if (data.plans) localStorage.setItem('kv_mfg_plans', JSON.stringify(data.plans));
-    if (data.cfg) localStorage.setItem('kv_mfg_cfg', JSON.stringify(data.cfg));
-  }
-
-  // 2. تحديث قائمة "التصنيع" في السايدبار بكل العناصر الـ 6 كما في الصورة
-  function upgradeManufacturingSidebar() {
-    var navWrap = G('kvGroupedNav');
-    if (!navWrap || navWrap.dataset.mfgUpgraded === '1') return;
-
-    var groups = navWrap.querySelectorAll('.kv-nav-group');
-    groups.forEach(function (grp) {
-      var titleEl = grp.querySelector('.kv-grp-title-txt');
-      if (!titleEl || titleEl.textContent.indexOf('المخزون والتصنيع') === -1) return;
-
-      // إضافة مجموعة مستقلة باسم "التصنيع" مثل دفترة تماماً
-      if (!G('kv_grp_mfg_dedicated')) {
-        var mfgGrp = document.createElement('div');
-        mfgGrp.id = 'kv_grp_mfg_dedicated';
-        mfgGrp.className = 'kv-nav-group';
-
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'kv-grp-btn';
-        btn.innerHTML =
-          '<span class="kv-grp-left"><span class="kv-grp-icon">🏭</span><span class="kv-grp-title-txt">التصنيع</span></span>' +
-          '<span class="kv-grp-arrow">▼</span>';
-
-        var subBox = document.createElement('div');
-        subBox.className = 'kv-grp-items';
-
-        var mfgItems = [
-          { label: 'قائمة مواد الإنتاج (BOM)', fn: openBOMListScreen },
-          { label: 'خطط الإنتاج', fn: openProductionPlansModal },
-          { label: 'أوامر التصنيع', fn: openManufacturingOrdersScreen },
-          { label: 'التكاليف غير المباشرة', fn: openIndirectCostsModal },
-          { label: 'محطات العمل', fn: openWorkstationsModal },
-          { label: 'إعدادات التصنيع', isSettings: true, fn: openMfgSettingsModal }
-        ];
-
-        mfgItems.forEach(function (it) {
-          var sb = document.createElement('button');
-          sb.type = 'button';
-          sb.className = 'kv-sub-item' + (it.isSettings ? ' is-settings' : '');
-          sb.innerHTML = '<span>' + (it.isSettings ? '⚙️ ' : '• ') + it.label + '</span>';
-          sb.onclick = function () {
-            navWrap.querySelectorAll('.kv-grp-btn').forEach(function (x) { x.classList.remove('active-group'); });
-            btn.classList.add('active-group');
-            it.fn();
-          };
-          subBox.appendChild(sb);
-        });
-
-        btn.onclick = function () {
-          var isOpen = subBox.classList.contains('open');
-          navWrap.querySelectorAll('.kv-grp-items').forEach(function (x) { x.classList.remove('open'); });
-          navWrap.querySelectorAll('.kv-grp-btn').forEach(function (x) { x.classList.remove('open'); });
-          if (!isOpen) { subBox.classList.add('open'); btn.classList.add('open'); }
-        };
-
-        mfgGrp.appendChild(btn);
-        mfgGrp.appendChild(subBox);
-        grp.parentElement.insertBefore(mfgGrp, grp.nextSibling);
-      }
-
-      navWrap.dataset.mfgUpgraded = '1';
+  function postMfgJournal(app, date, ref, memo, lines) {
+    var d = app.db;
+    var no = (d.settings.jrPrefix || 'JR-') + String(d.settings.jrNext || (d.journal.length + 1));
+    d.settings.jrNext = (d.settings.jrNext || d.journal.length + 1) + 1;
+    d.journal.unshift({
+      id: 'jr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      no: no,
+      date: date || new Date().toISOString().slice(0, 10),
+      ref: ref || '',
+      memo: memo || '',
+      lines: lines || []
     });
   }
 
-  // 3. شاشة "قائمة مواد الإنتاج (BOM)" — مطابقة للصورة 1
-  function openBOMListScreen() {
-    var old = G('kvMfgScreen'); if (old) old.remove();
-    var mfg = getMfgData();
+  function nextMfgCode(arr, prefix, startNum) {
+    var max = startNum || 100;
+    (arr || []).forEach(function (item) {
+      var m = String(item.code || item.no || '').match(/(\d+)$/);
+      if (m && Number(m[1]) > max) max = Number(m[1]);
+    });
+    return prefix + (max + 1);
+  }
 
-    var screen = document.createElement('div');
-    screen.id = 'kvMfgScreen';
-    screen.style.cssText = 'position:fixed;inset:0;background:#f3f5f8;z-index:99990;overflow-y:auto;direction:rtl;font-family:"Cairo",sans-serif;';
+  function initManufacturingSuite() {
+    var app = window.Korvexa;
+    if (!app || app._mfgSuiteV1Done) return;
+    app._mfgSuiteV1Done = true;
 
-    function renderList(filterText) {
-      var q = (filterText || '').trim().toLowerCase();
-      var list = mfg.boms.filter(function (b) {
-        if (!q) return true;
-        return (b.name + ' ' + b.code + ' ' + b.productName).toLowerCase().indexOf(q) !== -1;
-      });
+    // =========================================================
+    // 1. شاشة قوائم مواد الإنتاج (BOM List + Builder)
+    // =========================================================
+    app.modules.boms = function (container, appRef) {
+      var d = appRef.db;
+      var cur = (d.settings && d.settings.currency) || 'ج.م';
+      if (!Array.isArray(d.boms)) d.boms = [];
+      if (!Array.isArray(d.workstations)) d.workstations = [{ code: 'WS-01', name: 'خط التجميع الرئيسي', hourlyCost: 50 }];
 
-      var rowsHtml = list.length ? list.map(function (b, idx) {
-        return '<tr style="border-bottom:1px solid #f1f5f9;cursor:pointer;" class="bom-row" data-idx="' + idx + '">' +
-          '<td style="padding:12px;font-weight:700;color:#0f172a;">' + b.name + '</td>' +
-          '<td style="padding:12px;"><span style="background:#f1f5f9;padding:4px 10px;border-radius:6px;font-weight:600;color:#334155;">' + b.productName + ' <small style="color:#64748b;">#' + b.code + '</small></span></td>' +
-          '<td style="padding:12px;text-align:center;font-weight:bold;">' + b.outputQty + '</td>' +
-          '<td style="padding:12px;font-weight:800;color:#0f172a;">' + Number(b.totalCost || 0).toFixed(2) + ' ج.م</td>' +
-          '<td style="padding:12px;"><span style="color:#10b981;font-weight:bold;">● نشط</span></td>' +
-          '<td style="padding:12px;text-align:center;">' +
-            '<button type="button" class="bom-dots" data-idx="' + idx + '" style="background:#e2e8f0;border:none;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer;">•••</button>' +
-          '</td></tr>';
-      }).join('') : '<tr><td colspan="6" style="text-align:center;padding:30px;color:#64748b;">لا توجد قوائم مواد إنتاج مسجلة. اضغط على <b>+ أضف قائمة مواد الإنتاج</b> للبدء.</td></tr>';
+      var editBomIdx = -1;
+      var bomLines = [];
 
-      screen.innerHTML =
-        '<div style="background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;">' +
-          '<div style="display:flex;gap:10px;align-items:center;">' +
-            '<button type="button" id="bomNewBtn" style="background:#10b981;color:#fff;border:none;padding:9px 18px;border-radius:8px;font-weight:bold;cursor:pointer;">+ أضف قائمة مواد الإنتاج</button>' +
-            '<button type="button" id="bomGoOrders" style="background:#2563eb;color:#fff;border:none;padding:9px 16px;border-radius:8px;font-weight:bold;cursor:pointer;">🏭 أوامر التصنيع</button>' +
-            '<button type="button" id="bomClose" style="background:#fee2e2;color:#dc2626;border:none;padding:9px 14px;border-radius:8px;font-weight:bold;cursor:pointer;">✖ إغلاق</button>' +
+      function calcBomTotalCost(bom) {
+        var matCost = (bom.materials || []).reduce(function (s, m) {
+          var p = (d.products || []).find(function (x) { return x.id === m.productId; });
+          var unitCost = p ? Number(p.costPrice || 0) : Number(m.unitCost || 0);
+          return s + (Number(m.qty || 0) * unitCost);
+        }, 0);
+        var extraCost = Number(bom.overheadCost || 0);
+        return matCost + extraCost;
+      }
+
+      function renderBomsScreen() {
+        var prodOpts = '<option value="">-- اختر المنتج الرئيسي --</option>' +
+          (d.products || []).map(function (p) {
+            return '<option value="' + p.id + '">' + p.name + ' (' + (p.code || '') + ')</option>';
+          }).join('');
+
+        var filterProdOpts = '<option value="ALL">الكل (جميع المنتجات)</option>' +
+          (d.products || []).map(function (p) {
+            return '<option value="' + p.id + '">' + p.name + '</option>';
+          }).join('');
+
+        var filterMatOpts = '<option value="ALL">الكل (جميع المواد الخام)</option>' +
+          (d.products || []).map(function (p) {
+            return '<option value="' + p.id + '">' + p.name + '</option>';
+          }).join('');
+
+        var wsOpts = '<option value="">-- اختر محطة العمل --</option>' +
+          d.workstations.map(function (w) {
+            return '<option value="' + w.name + '">' + w.name + ' (' + w.hourlyCost + '/ساعة)</option>';
+          }).join('');
+
+        var filterWsOpts = '<option value="ALL">جميع محطات العمل</option>' +
+          d.workstations.map(function (w) {
+            return '<option value="' + w.name + '">' + w.name + '</option>';
+          }).join('');
+
+        container.innerHTML =
+          /* الشريط العلوي */
+          '<div class="page-header">' +
+            '<div>' +
+              '<h2 class="page-title">🏭 قوائم مواد الإنتاج (Bill of Materials — BOM)</h2>' +
+              '<div style="font-size:.82rem;color:#64748b;">إدارة تركيبات التصنيع، الخامات المطلوبة، وحساب التكلفة المعيارية للإنتاج</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button type="button" id="btnNewBomOpen" class="btn btn-primary">+ أضف قائمة مواد الإنتاج</button>' +
+              '<button type="button" class="btn btn-info" onclick="Korvexa.navigate(\'mfg_orders\')">⚙️ أوامر التصنيع</button>' +
+              '<button type="button" class="btn btn-light" onclick="KorvexaPrint.printHTML(\'قوائم مواد الإنتاج\', document.getElementById(\'bomTableWrap\').innerHTML)">🖨️ طباعة</button>' +
+            '</div>' +
           '</div>' +
-          '<h3 style="margin:0;color:#0f172a;">📋 قائمة مواد الإنتاج (BOM)</h3>' +
+
+          /* نموذج إنشاء / تعديل قائمة مواد الإنتاج (BOM Builder) */
+          '<div id="bomFormCard" class="card" style="display:none;border:2px solid var(--primary);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:14px;">' +
+              '<h3 style="margin:0;color:var(--primary-dark);" id="bomFormTitle">➕ إنشاء قائمة مواد إنتاج جديدة</h3>' +
+              '<button type="button" class="btn btn-light" onclick="document.getElementById(\'bomFormCard\').style.display=\'none\'">✖ إغلاق</button>' +
+            '</div>' +
+
+            '<div style="display:grid;grid-template-columns:1fr 1.5fr 1.5fr 1fr;gap:10px;margin-bottom:14px;">' +
+              '<div><label style="font-size:.78rem;font-weight:700;">كود القائمة (تلقائي)</label><input id="bmCode" class="form-control" readonly style="background:#f8fafc;font-weight:800;"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">اسم قائمة الإنتاج *</label><input id="bmName" class="form-control" placeholder="مثال: تصنيع كرسي خشب مودرن"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">المنتج الرئيسي الناتج *</label><select id="bmMainProd" class="form-control">' + prodOpts + '</select></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">كمية الإنتاج المعيارية *</label><input id="bmOutQty" type="number" class="form-control" value="1" min="0.001" step="0.001"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">محطة العمل / خط الإنتاج</label><select id="bmWorkstation" class="form-control">' + wsOpts + '</select></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">تكاليف صناعية إضافية (كهرباء/عمالة)</label><input id="bmOverhead" type="number" class="form-control" value="0" step="0.01"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">الحالة</label><select id="bmStatus" class="form-control"><option value="نشط">نشط</option><option value="غير نشط">غير نشط</option></select></div>' +
+              '<div style="display:flex;align-items:center;padding-top:18px;"><label style="font-weight:700;font-size:.82rem;"><input type="checkbox" id="bmIsDefault" checked> قائمة افتراضية للمنتج</label></div>' +
+            '</div>' +
+
+            '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                '<b style="font-size:.88rem;color:#0f172a;">🧱 المواد الخام والمكونات الداخلة في التصنيع:</b>' +
+                '<button type="button" id="btnAddBomMatLine" class="btn btn-info" style="padding:4px 12px;font-size:.8rem;">+ إضافة مادة خام</button>' +
+              '</div>' +
+              '<table class="kv-table"><thead><tr><th style="width:42%;">المادة الخام / الصنف</th><th style="width:16%;">الكمية المطلوبة</th><th style="width:16%;">تكلفة الوحدة</th><th style="width:18%;">الإجمالي</th><th style="width:8%;">حذف</th></tr></thead>' +
+                '<tbody id="bmLinesBody"></tbody>' +
+              '</table>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;">' +
+                '<span style="font-size:.82rem;color:#64748b;">تُحسب التكلفة تلقائياً من أسعار تكلفة الخامات بالمخزن + التكاليف الإضافية</span>' +
+                '<div style="font-size:1.05rem;font-weight:900;color:#059669;">إجمالي تكلفة القائمة: <span id="bmTotalCostDisplay">0.00</span> ' + cur + '</div>' +
+              '</div>' +
+            '</div>' +
+
+            '<button type="button" id="btnSaveBom" class="btn btn-primary" style="padding:9px 24px;">💾 حفظ واعتماد قائمة مواد الإنتاج</button>' +
+          '</div>' +
+
+          /* بطاقة البحث والتصفية المتقدمة (مطابقة للصورة) */
+          '<div class="card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+              '<b style="font-size:.88rem;color:#475569;">🔍 بحث وتصفية</b>' +
+              '<button type="button" id="btnToggleBomAdv" class="btn btn-light" style="padding:4px 10px;font-size:.78rem;">⚙️ بحث متقدم</button>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;">' +
+              '<div><label style="font-size:.75rem;font-weight:700;">الاسم أو الكود</label><input id="fbKey" class="form-control" placeholder="ابحث بالاسم أو #BOM..."></div>' +
+              '<div><label style="font-size:.75rem;font-weight:700;">المنتج الرئيسي</label><select id="fbMainProd" class="form-control">' + filterProdOpts + '</select></div>' +
+              '<div><label style="font-size:.75rem;font-weight:700;">المواد الخام الداخلة</label><select id="fbMat" class="form-control">' + filterMatOpts + '</select></div>' +
+              '<div><label style="font-size:.75rem;font-weight:700;">الحالة</label><select id="fbStatus" class="form-control"><option value="ALL">الكل</option><option value="نشط">نشط</option><option value="غير نشط">غير نشط</option></select></div>' +
+            '</div>' +
+            '<div id="fbAdvRow" style="display:none;grid-template-columns:1fr 1fr 2fr;gap:10px;margin-bottom:10px;">' +
+              '<div><label style="font-size:.75rem;font-weight:700;">محطة العمل</label><select id="fbWs" class="form-control">' + filterWsOpts + '</select></div>' +
+              '<div><label style="font-size:.75rem;font-weight:700;">التصنيف</label><select id="fbDefault" class="form-control"><option value="ALL">الكل</option><option value="yes">الافتراضية فقط</option></select></div>' +
+              '<div></div>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+              '<button type="button" id="fbResetBtn" class="btn btn-light" style="font-size:.8rem;">إعادة تعيين</button>' +
+              '<button type="button" id="fbSearchBtn" class="btn btn-primary" style="font-size:.8rem;">بحث</button>' +
+            '</div>' +
+          '</div>' +
+
+          /* جدول قوائم مواد الإنتاج الاحترافي */
+          '<div class="card" id="bomTableWrap"></div>';
+        function redrawBomLines() {
+          var tbody = document.getElementById('bmLinesBody');
+          if (!tbody) return;
+          var matOpts = '<option value="">-- اختر الخامة --</option>' +
+            (d.products || []).map(function (p) {
+              return '<option value="' + p.id + '" data-cost="' + (p.costPrice || 0) + '">' + p.name + ' (' + (p.baseUnit || p.unit || 'قطعة') + ' - متاح: ' + p.qty + ')</option>';
+            }).join('');
+
+          tbody.innerHTML = bomLines.length ? bomLines.map(function (ln, idx) {
+            var lineTotal = Number(ln.qty || 0) * Number(ln.unitCost || 0);
+            return '<tr>' +
+              '<td><select class="form-control bm-mat-sel" data-idx="' + idx + '">' + matOpts + '</select></td>' +
+              '<td><input type="number" class="form-control bm-mat-qty" data-idx="' + idx + '" value="' + ln.qty + '" min="0.001" step="0.001"></td>' +
+              '<td><input type="number" class="form-control bm-mat-cost" data-idx="' + idx + '" value="' + ln.unitCost + '" step="0.01"></td>' +
+              '<td><b>' + lineTotal.toFixed(2) + '</b></td>' +
+              '<td><button type="button" class="btn btn-danger bm-mat-del" data-idx="' + idx + '" style="padding:3px 8px;">✖</button></td>' +
+            '</tr>';
+          }).join('') : '<tr><td colspan="5" style="text-align:center;padding:12px;color:#64748b;">اضغط "+ إضافة مادة خام" لتحديد مكونات التصنيع.</td></tr>';
+
+          tbody.querySelectorAll('.bm-mat-sel').forEach(function (sel) {
+            var i = Number(sel.getAttribute('data-idx'));
+            sel.value = bomLines[i].productId || '';
+            sel.onchange = function () {
+              var opt = sel.options[sel.selectedIndex];
+              bomLines[i].productId = sel.value;
+              bomLines[i].productName = opt ? opt.textContent.split(' (')[0] : '';
+              bomLines[i].unitCost = opt ? Number(opt.getAttribute('data-cost') || 0) : 0;
+              redrawBomLines();
+            };
+          });
+
+          tbody.querySelectorAll('.bm-mat-qty').forEach(function (inp) {
+            var i = Number(inp.getAttribute('data-idx'));
+            inp.oninput = function () {
+              bomLines[i].qty = Number(inp.value || 0);
+              updateBomTotalHeader();
+            };
+          });
+
+          tbody.querySelectorAll('.bm-mat-cost').forEach(function (inp) {
+            var i = Number(inp.getAttribute('data-idx'));
+            inp.oninput = function () {
+              bomLines[i].unitCost = Number(inp.value || 0);
+              updateBomTotalHeader();
+            };
+          });
+
+          tbody.querySelectorAll('.bm-mat-del').forEach(function (btn) {
+            btn.onclick = function () {
+              bomLines.splice(Number(btn.getAttribute('data-idx')), 1);
+              redrawBomLines();
+            };
+          });
+
+          updateBomTotalHeader();
+        }
+
+        function updateBomTotalHeader() {
+          var matSum = bomLines.reduce(function (s, l) { return s + (Number(l.qty || 0) * Number(l.unitCost || 0)); }, 0);
+          var ovh = Number((document.getElementById('bmOverhead') && document.getElementById('bmOverhead').value) || 0);
+          var disp = document.getElementById('bmTotalCostDisplay');
+          if (disp) disp.textContent = (matSum + ovh).toFixed(2);
+        }
+
+        document.getElementById('bmOverhead').oninput = updateBomTotalHeader;
+        document.getElementById('btnAddBomMatLine').onclick = function () {
+          bomLines.push({ productId: '', productName: '', qty: 1, unitCost: 0 });
+          redrawBomLines();
+        };
+
+        document.getElementById('btnNewBomOpen').onclick = function () {
+          editBomIdx = -1;
+          bomLines = [{ productId: '', productName: '', qty: 1, unitCost: 0 }];
+          document.getElementById('bomFormTitle').textContent = '➕ إنشاء قائمة مواد إنتاج جديدة';
+          document.getElementById('bmCode').value = nextMfgCode(d.boms, 'BOM-', 100);
+          document.getElementById('bmName').value = '';
+          document.getElementById('bmOutQty').value = 1;
+          document.getElementById('bmOverhead').value = 0;
+          redrawBomLines();
+          document.getElementById('bomFormCard').style.display = 'block';
+        };
+
+        document.getElementById('btnSaveBom').onclick = function () {
+          var nm = document.getElementById('bmName').value.trim();
+          var pid = document.getElementById('bmMainProd').value;
+          var outQ = Number(document.getElementById('bmOutQty').value || 1);
+          if (!nm || !pid || outQ <= 0) { alert('يرجى إدخال اسم القائمة واختيار المنتج الرئيسي وكمية الإنتاج'); return; }
+
+          var mainP = (d.products || []).find(function (p) { return p.id === pid; });
+          var validLines = bomLines.filter(function (l) { return l.productId && Number(l.qty) > 0; });
+
+          var bomObj = {
+            id: (editBomIdx >= 0 && d.boms[editBomIdx]) ? d.boms[editBomIdx].id : ('bom_' + Date.now().toString(36)),
+            code: document.getElementById('bmCode').value,
+            name: nm,
+            mainProductId: pid,
+            mainProductName: mainP ? mainP.name : '',
+            mainProductCode: mainP ? (mainP.code || '') : '',
+            mainProductUnit: mainP ? (mainP.baseUnit || mainP.unit || 'قطعة') : 'قطعة',
+            outputQty: outQ,
+            workstation: document.getElementById('bmWorkstation').value,
+            overheadCost: Number(document.getElementById('bmOverhead').value || 0),
+            status: document.getElementById('bmStatus').value,
+            isDefault: document.getElementById('bmIsDefault').checked,
+            materials: validLines
+          };
+
+          if (editBomIdx >= 0) d.boms[editBomIdx] = bomObj;
+          else d.boms.unshift(bomObj);
+
+          appRef.saveDB();
+          renderBomsScreen();
+        };
+
+        function drawBomsTable() {
+          var key = (document.getElementById('fbKey').value || '').toLowerCase();
+          var fProd = document.getElementById('fbMainProd').value;
+          var fMat = document.getElementById('fbMat').value;
+          var fSt = document.getElementById('fbStatus').value;
+          var fWs = document.getElementById('fbWs').value;
+          var fDef = document.getElementById('fbDefault').value;
+
+          var rows = d.boms.filter(function (b) {
+            if (key && ((b.name || '') + ' ' + (b.code || '') + ' ' + (b.mainProductName || '')).toLowerCase().indexOf(key) === -1) return false;
+            if (fProd !== 'ALL' && b.mainProductId !== fProd) return false;
+            if (fMat !== 'ALL' && !(b.materials || []).some(function (m) { return m.productId === fMat; })) return false;
+            if (fSt !== 'ALL' && b.status !== fSt) return false;
+            if (fWs !== 'ALL' && b.workstation !== fWs) return false;
+            if (fDef === 'yes' && !b.isDefault) return false;
+            return true;
+          });
+
+          document.getElementById('bomTableWrap').innerHTML =
+            '<table class="kv-table"><thead><tr><th>الاسم والكود</th><th>المنتج الرئيسي</th><th>كمية الإنتاج</th><th>التكلفة الإجمالية</th><th>الحالة</th><th>افتراضي</th><th>إجراءات</th></tr></thead><tbody>' +
+            (rows.length ? rows.map(function (b) {
+              var idx = d.boms.indexOf(b);
+              var totCost = calcBomTotalCost(b);
+              return '<tr>' +
+                '<td><b>' + b.name + '</b><br><small style="color:#64748b;">#' + b.code + '</small></td>' +
+                '<td><b>' + b.mainProductName + '</b><br><small style="color:#64748b;">' + (b.mainProductCode || '') + '</small></td>' +
+                '<td><b>' + b.outputQty + '</b><br><small style="color:#64748b;">' + (b.mainProductUnit || 'قطعة') + '</small></td>' +
+                '<td><b style="color:#059669;">' + totCost.toFixed(2) + ' ' + cur + '</b></td>' +
+                '<td><span class="badge ' + (b.status === 'نشط' ? 'badge-green' : 'badge-red') + '">' + b.status + '</span></td>' +
+                '<td>' + (b.isDefault ? '✅' : '-') + '</td>' +
+                '<td style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                  '<button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:.76rem;" data-makeorder="' + idx + '">⚙️ إنشاء أمر تصنيع</button>' +
+                  '<button type="button" class="btn btn-info" style="padding:4px 9px;font-size:.76rem;" data-editbom="' + idx + '">✏️ تعديل</button>' +
+                  '<button type="button" class="btn btn-danger" style="padding:4px 9px;font-size:.76rem;" data-delbom="' + idx + '">🗑️</button>' +
+                '</td>' +
+              '</tr>';
+            }).join('') : '<tr><td colspan="7" style="text-align:center;padding:26px;color:#64748b;">لا توجد قوائم مواد إنتاج مسجلة. اضغط "+ أضف قائمة مواد الإنتاج" للبدء.</td></tr>') +
+            '</tbody></table>';
+
+          // إنشاء أمر تصنيع فوري من قائمة الإنتاج
+          document.querySelectorAll('[data-makeorder]').forEach(function (btn) {
+            btn.onclick = function () {
+              var bom = d.boms[Number(btn.getAttribute('data-makeorder'))];
+              var qtyStr = prompt('أدخل الكمية المطلوب تصنيعها من [' + bom.mainProductName + ']:', bom.outputQty || 1);
+              var targetQty = Number(qtyStr || 0);
+              if (targetQty <= 0) return;
+
+              var ratio = targetQty / Number(bom.outputQty || 1);
+              var scaledMats = (bom.materials || []).map(function (m) {
+                var p = (d.products || []).find(function (x) { return x.id === m.productId; });
+                return {
+                  productId: m.productId,
+                  productName: p ? p.name : m.productName,
+                  unit: p ? (p.baseUnit || p.unit || 'قطعة') : 'قطعة',
+                  qty: Number((Number(m.qty || 0) * ratio).toFixed(4)),
+                  unitCost: p ? Number(p.costPrice || 0) : Number(m.unitCost || 0)
+                };
+              });
+
+              var moNo = nextMfgCode(d.mfgOrders, d.settings.moPrefix || 'MO-', 600);
+              d.mfgOrders = d.mfgOrders || [];
+              d.mfgOrders.unshift({
+                id: 'mo_' + Date.now().toString(36),
+                no: moNo,
+                date: new Date().toISOString().slice(0, 10),
+                bomId: bom.id,
+                bomName: bom.name,
+                mainProductId: bom.mainProductId,
+                mainProductName: bom.mainProductName,
+                mainProductUnit: bom.mainProductUnit || 'قطعة',
+                plannedQty: targetQty,
+                producedQty: 0,
+                overheadCost: Number((Number(bom.overheadCost || 0) * ratio).toFixed(2)),
+                materials: scaledMats,
+                materialsIssued: false,
+                issueVoucherNo: '',
+                receiptVoucherNo: '',
+                targetWarehouse: '',
+                completedDate: '',
+                status: 'قيد التشغيل'
+              });
+
+              appRef.saveDB();
+              appRef.toast('✅ تم إنشاء أمر التصنيع #' + moNo);
+              appRef.navigate('mfg_orders');
+            };
+          });
+
+          document.querySelectorAll('[data-editbom]').forEach(function (btn) {
+            btn.onclick = function () {
+              editBomIdx = Number(btn.getAttribute('data-editbom'));
+              var b = d.boms[editBomIdx];
+              document.getElementById('bomFormTitle').textContent = '✏️ تعديل قائمة مواد الإنتاج: ' + b.name;
+              document.getElementById('bmCode').value = b.code;
+              document.getElementById('bmName').value = b.name;
+              document.getElementById('bmMainProd').value = b.mainProductId;
+              document.getElementById('bmOutQty').value = b.outputQty;
+              document.getElementById('bmWorkstation').value = b.workstation || '';
+              document.getElementById('bmOverhead').value = b.overheadCost || 0;
+              document.getElementById('bmStatus').value = b.status || 'نشط';
+              document.getElementById('bmIsDefault').checked = !!b.isDefault;
+              bomLines = JSON.parse(JSON.stringify(b.materials || []));
+              redrawBomLines();
+              document.getElementById('bomFormCard').style.display = 'block';
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+          });
+
+          document.querySelectorAll('[data-delbom]').forEach(function (btn) {
+            btn.onclick = function () {
+              if (!confirm('حذف قائمة مواد الإنتاج؟')) return;
+              d.boms.splice(Number(btn.getAttribute('data-delbom')), 1);
+              appRef.saveDB();
+              drawBomsTable();
+            };
+          });
+        }
+
+        document.getElementById('btnToggleBomAdv').onclick = function () {
+          var r = document.getElementById('fbAdvRow');
+          r.style.display = r.style.display === 'none' ? 'grid' : 'none';
+        };
+        document.getElementById('fbSearchBtn').onclick = drawBomsTable;
+        document.getElementById('fbKey').oninput = drawBomsTable;
+        document.getElementById('fbResetBtn').onclick = function () {
+          document.getElementById('fbKey').value = '';
+          document.getElementById('fbMainProd').value = 'ALL';
+          document.getElementById('fbMat').value = 'ALL';
+          document.getElementById('fbStatus').value = 'ALL';
+          document.getElementById('fbWs').value = 'ALL';
+          document.getElementById('fbDefault').value = 'ALL';
+          drawBomsTable();
+        };
+
+        drawBomsTable();
+      }
+
+      renderBomsScreen();
+    };
+
+    // =========================================================
+    // 2. شاشة أوامر التصنيع بمراحلها + صرف اختياري بإذن مخزني + استلام للمخزن + تقرير التكلفة التفصيلي
+    // =========================================================
+    app.modules.mfg_orders = function (container, appRef) {
+      var d = appRef.db;
+      var cur = (d.settings && d.settings.currency) || 'ج.م';
+      d.mfgOrders = d.mfgOrders || [];
+      d.warehouses = d.warehouses || [{ id: 'wh_main', name: 'المخزن الرئيسي' }];
+      var whOpts = d.warehouses.map(function (w) { return '<option value="' + w.name + '">' + w.name + '</option>'; }).join('');
+
+      container.innerHTML =
+        '<div class="page-header">' +
+          '<div>' +
+            '<h2 class="page-title">⚙️ أوامر التصنيع ومراحل الإنتاج والتكاليف</h2>' +
+            '<div style="font-size:.82rem;color:#64748b;">صرف الخامات الاختياري بإذن مخزني مسلسل، استلام الإنتاج التام بمخزن وتاريخ محدد، وتحليل تكلفة القطعة</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary" onclick="Korvexa.navigate(\'boms\')">+ أمر تصنيع من قوائم الإنتاج</button>' +
         '</div>' +
 
-        '<div style="max-width:1180px;margin:20px auto;padding:0 16px;">' +
-          '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:16px;display:flex;gap:10px;">' +
-            '<input id="bomSearchInp" value="' + (filterText || '') + '" placeholder="🔍 البحث بواسطة الاسم أو الكود أو المنتج الرئيسي..." style="flex:1;padding:9px 14px;border:1px solid #cbd5e1;border-radius:8px;">' +
-            '<button type="button" id="bomSearchBtn" style="background:#f1f5f9;border:1px solid #cbd5e1;padding:0 18px;border-radius:8px;font-weight:bold;cursor:pointer;">بحث</button>' +
+        /* نافذة استلام الإنتاج التام في المخزن المحدد (تظهر عند إكمال أمر التصنيع) */
+        '<div id="moCompleteModal" class="card" style="display:none;border:2px solid #059669;background:#ecfdf5;">' +
+          '<h3 style="margin:0 0 12px;color:#065f46;" id="moCompleteTitle">✅ استلام الإنتاج التام وإصدار إذن إضافة مخزني</h3>' +
+          '<input type="hidden" id="moCompleteIdx">' +
+          '<div style="display:grid;grid-template-columns:1.5fr 1fr 1fr auto auto;gap:10px;align-items:end;">' +
+            '<div><label style="font-size:.78rem;font-weight:700;">المخزن / المستودع المستلم للإنتاج التام *</label><select id="moTargetWh" class="form-control">' + whOpts + '</select></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">تاريخ الاستلام الفعلي *</label><input id="moReceiveDate" type="date" class="form-control" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+            '<div><label style="font-size:.78rem;font-weight:700;">الكمية التامة المستلمة *</label><input id="moActualQty" type="number" class="form-control" min="0.001" step="0.001"></div>' +
+            '<button type="button" id="btnConfirmMoReceive" class="btn btn-primary">📥 اعتماد الاستلام وإصدار الإذن</button>' +
+            '<button type="button" class="btn btn-light" onclick="document.getElementById(\'moCompleteModal\').style.display=\'none\'">إلغاء</button>' +
           '</div>' +
+        '</div>' +
 
-          '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">' +
-            '<table style="width:100%;border-collapse:collapse;font-size:.88rem;">' +
-              '<thead><tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;color:#475569;">' +
-                '<th style="padding:12px;text-align:right;">الاسم</th>' +
-                '<th style="padding:12px;text-align:right;">المنتج الرئيسي</th>' +
-                '<th style="padding:12px;text-align:center;">كمية الإنتاج</th>' +
-                '<th style="padding:12px;text-align:right;">التكلفة الإجمالية</th>' +
-                '<th style="padding:12px;text-align:right;">الحالة</th>' +
-                '<th style="padding:12px;text-align:center;">إجراءات</th>' +
-              '</tr></thead>' +
-              '<tbody>' + rowsHtml + '</tbody>' +
-            '</table>' +
-          '</div>' +
+        /* بطاقة تقرير التكلفة التفصيلي بعد انتهاء أمر التصنيع */
+        '<div id="moCostReportCard" class="card" style="display:none;border:2px solid #2563eb;"></div>' +
+
+        /* جدول أوامر التصنيع */
+        '<div class="card">' +
+          '<table class="kv-table"><thead><tr><th>رقم الأمر</th><th>التاريخ</th><th>المنتج التام</th><th>الكمية</th><th>حالة الخامات</th><th>حالة الأمر</th><th>إجراءات المراحل والتكلفة</th></tr></thead><tbody>' +
+          (d.mfgOrders.length ? d.mfgOrders.map(function (mo, idx) {
+            var isDone = (mo.status === 'مكتمل');
+            return '<tr>' +
+              '<td><b>#' + mo.no + '</b><br><small style="color:#64748b;">' + (mo.bomName || '') + '</small></td>' +
+              '<td>' + mo.date + '</td>' +
+              '<td><b>' + mo.mainProductName + '</b></td>' +
+              '<td><b>' + (isDone ? mo.producedQty : mo.plannedQty) + '</b> ' + (mo.mainProductUnit || '') + '</td>' +
+              '<td>' + (mo.materialsIssued
+                ? '<span class="badge badge-green">✔ مصروفة (' + mo.issueVoucherNo + ')</span>'
+                : '<span class="badge badge-amber">لم تُصرف من المخزن</span>') + '</td>' +
+              '<td><span class="badge ' + (isDone ? 'badge-green' : 'badge-blue') + '">' + mo.status + '</span></td>' +
+              '<td style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                (!isDone && !mo.materialsIssued ? '<button type="button" class="btn btn-info" style="padding:4px 9px;font-size:.75rem;" data-issuemat="' + idx + '">📦 صرف خامات (اختياري)</button>' : '') +
+                (!isDone ? '<button type="button" class="btn btn-primary" style="padding:4px 9px;font-size:.75rem;" data-finishmo="' + idx + '">✅ إتمام واستلام بالمخزن</button>' : '') +
+                '<button type="button" class="btn btn-light" style="padding:4px 9px;font-size:.75rem;" data-costsheet="' + idx + '">📊 بطاقة التكلفة والأذون</button>' +
+              '</td>' +
+            '</tr>';
+          }).join('') : '<tr><td colspan="7" style="text-align:center;padding:24px;color:#64748b;">لا توجد أوامر تصنيع مسجلة بعد.</td></tr>') +
+          '</tbody></table>' +
         '</div>';
 
-      G('bomClose').onclick = function () { screen.remove(); };
-      G('bomNewBtn').onclick = function () { openBOMEditorModal(null); };
-      G('bomGoOrders').onclick = function () { screen.remove(); openManufacturingOrdersScreen(); };
-      G('bomSearchBtn').onclick = function () { renderList(G('bomSearchInp').value); };
+      // 1. مرحلة صرف الخامات الاختيارية بإذن مخزني مسلسل ومكود
+      container.querySelectorAll('[data-issuemat]').forEach(function (btn) {
+        btn.onclick = function () {
+          var idx = Number(btn.getAttribute('data-issuemat'));
+          var mo = d.mfgOrders[idx];
+          if (!confirm('هل تريد سحب الخامات المطلوبة لأمر التصنيع #' + mo.no + ' من المخزن وإصدار إذن صرف مخزني مسلسل؟')) return;
 
-      screen.querySelectorAll('.bom-row').forEach(function (r) {
-        r.onclick = function (ev) {
-          if (ev.target.closest('.bom-dots')) return;
-          var bObj = list[Number(r.getAttribute('data-idx'))];
-          openBOMDetailsScreen(bObj);
-        };
-      });
+          var vchNo = (d.settings.vchPrefix || 'VCH-') + 'OUT-' + String(d.settings.vchNext || (d.vouchers.length + 101));
+          d.settings.vchNext = (d.settings.vchNext || d.vouchers.length + 101) + 1;
+          var today = new Date().toISOString().slice(0, 10);
+          var totalMatCost = 0;
 
-      screen.querySelectorAll('.bom-dots').forEach(function (btn) {
-        btn.onclick = function (ev) {
-          ev.stopPropagation();
-          var bObj = list[Number(btn.getAttribute('data-idx'))];
-          openBOMDetailsScreen(bObj);
-        };
-      });
-    }
-
-    document.body.appendChild(screen);
-    renderList('');
-  }
-
-  // 4. شاشة تفاصيل قائمة مواد الإنتاج (مطابقة للصورة 2 مع زر "+ إنشاء أمر تصنيع" والشريط الأسود للتكلفة)
-  function openBOMDetailsScreen(bom) {
-    var old = G('kvBomDetail'); if (old) old.remove();
-    var mfg = getMfgData();
-
-    var matRows = (bom.materials || []).map(function (m) {
-      var sub = Number(m.price || 0) * Number(m.qty || 0);
-      return '<tr style="border-bottom:1px solid #f1f5f9;">' +
-        '<td style="padding:10px;font-weight:bold;">' + m.name + '</td>' +
-        '<td style="padding:10px;">' + Number(m.price || 0).toFixed(2) + ' ج.م</td>' +
-        '<td style="padding:10px;">' + m.qty + '</td>' +
-        '<td style="padding:10px;">المخزن الرئيسي</td>' +
-        '<td style="padding:10px;font-weight:bold;">' + sub.toFixed(2) + ' ج.م</td></tr>';
-    }).join('');
-
-    var expTotal = (bom.expenses || []).reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
-    var opTotal = (bom.operations || []).reduce(function (s, o) { return s + Number(o.cost || 0); }, 0);
-    var scrapTotal = (bom.scrap || []).reduce(function (s, sc) { return s + Number(sc.cost || 0); }, 0);
-
-    var modal = document.createElement('div');
-    modal.id = 'kvBomDetail';
-    modal.style.cssText = 'position:fixed;inset:0;background:#f3f5f8;z-index:99995;overflow-y:auto;direction:rtl;font-family:"Cairo",sans-serif;';
-    modal.innerHTML =
-      '<div style="background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;">' +
-        '<div style="display:flex;gap:10px;">' +
-          '<button type="button" id="bdCreateMO" style="background:#2563eb;color:#fff;border:none;padding:9px 18px;border-radius:8px;font-weight:bold;cursor:pointer;">🏭 + إنشاء أمر تصنيع</button>' +
-          '<button type="button" id="bdEdit" style="background:#f59e0b;color:#fff;border:none;padding:9px 14px;border-radius:8px;font-weight:bold;cursor:pointer;">✏️ تعديل</button>' +
-          '<button type="button" id="bdDel" style="background:#fee2e2;color:#dc2626;border:none;padding:9px 14px;border-radius:8px;font-weight:bold;cursor:pointer;">🗑️ حذف</button>' +
-          '<button type="button" id="bdClose" style="background:#f1f5f9;color:#334155;border:none;padding:9px 14px;border-radius:8px;font-weight:bold;cursor:pointer;">رجوع</button>' +
-        '</div>' +
-        '<h3 style="margin:0;color:#0f172a;">' + bom.name + ' <small style="color:#64748b;">#' + bom.code + '</small></h3>' +
-      '</div>' +
-
-      '<div style="max-width:1050px;margin:20px auto;padding:0 16px 40px;">' +
-        '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin-bottom:16px;">' +
-          '<h4 style="margin:0 0 14px;color:#334155;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">معلومات قوائم مواد الإنتاج</h4>' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:.9rem;">' +
-            '<div><span style="color:#64748b;">الاسم:</span> <b>' + bom.name + '</b></div>' +
-            '<div><span style="color:#64748b;">الكمية المنتجة:</span> <b>' + bom.outputQty + ' وحدة</b></div>' +
-            '<div><span style="color:#64748b;">الكود:</span> <b>#' + bom.code + '</b></div>' +
-            '<div><span style="color:#64748b;">المنتج الرئيسي:</span> <span style="background:#eff6ff;color:#2563eb;padding:3px 10px;border-radius:6px;font-weight:bold;">' + bom.productName + '</span></div>' +
-            '<div><span style="color:#64748b;">الحساب:</span> <b>خامات تحت التشغيل (' + mfg.cfg.wipAcc + ')</b></div>' +
-            '<div><span style="color:#64748b;">التكلفة الإجمالية:</span> <b style="color:#10b981;font-size:1.05rem;">' + Number(bom.totalCost || 0).toFixed(2) + ' ج.م</b></div>' +
-          '</div>' +
-        '</div>' +
-
-        // قسم المواد الخام
-        '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:12px;">' +
-          '<h4 style="margin:0 0 12px;color:#0f172a;">📦 المواد (' + (bom.materials || []).length + ')</h4>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:.86rem;">' +
-            '<thead><tr style="background:#f8fafc;color:#475569;"><th style="padding:8px;text-align:right;">المنتج / الخامة</th><th style="padding:8px;text-align:right;">السعر</th><th style="padding:8px;text-align:right;">الكمية</th><th style="padding:8px;text-align:right;">مسار الإيداع</th><th style="padding:8px;text-align:right;">الإجمالي الفرعي</th></tr></thead>' +
-            '<tbody>' + matRows + '</tbody>' +
-          '</table>' +
-        '</div>' +
-
-        // ملخص المصاريف وعمليات التصنيع والهالك
-        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;">' +
-          '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;display:flex;justify-content:space-between;"><span>💰 المصاريف (' + (bom.expenses || []).length + ')</span><b>' + expTotal.toFixed(2) + ' ج.م</b></div>' +
-          '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;display:flex;justify-content:space-between;"><span>⚙️ عمليات التصنيع (' + (bom.operations || []).length + ')</span><b>' + opTotal.toFixed(2) + ' ج.م</b></div>' +
-          '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;display:flex;justify-content:space-between;"><span>♻️ المواد الهالكة (' + (bom.scrap || []).length + ')</span><b>' + scrapTotal.toFixed(2) + ' ج.م</b></div>' +
-        '</div>' +
-
-        // الشريط الأسود للتكلفة الإجمالية (نفس تصميم الصورة 2)
-        '<div style="display:flex;justify-content:flex-end;">' +
-          '<div style="background:#1e293b;color:#fff;padding:12px 24px;border-radius:10px;font-size:1.05rem;font-weight:800;display:flex;gap:20px;">' +
-            '<span>التكلفة الإجمالية :</span>' +
-            '<span style="color:#34d399;">' + Number(bom.totalCost || 0).toFixed(2) + ' ج.م</span>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-
-    document.body.appendChild(modal);
-    G('bdClose').onclick = function () { modal.remove(); };
-    G('bdEdit').onclick = function () { modal.remove(); openBOMEditorModal(bom); };
-    G('bdDel').onclick = function () {
-      if (!confirm('⚠️ هل تريد حذف قائمة مواد الإنتاج هذه؟')) return;
-      mfg.boms = mfg.boms.filter(function (x) { return x.id !== bom.id; });
-      saveMfgData(mfg);
-      modal.remove();
-      openBOMListScreen();
-    };
-    G('bdCreateMO').onclick = function () {
-      modal.remove();
-      openCreateOrderFromBOM(bom);
-    };
-  }
-
-  // 5. نافذة إنشاء / تعديل قائمة مواد إنتاج (BOM)
-  function openBOMEditorModal(editBom) {
-    var old = G('kvBomModal'); if (old) old.remove();
-    var live = getLiveDB();
-    var products = (live.dbObj && live.dbObj.products) || [];
-    var mfg = getMfgData();
-
-    var prodOpts = '<option value="">-- اختر المنتج --</option>' + products.map(function (p) {
-      return '<option value="' + p.id + '" data-cost="' + (p.costPrice || p.cost || p.sellPrice || 0) + '">' + p.name + '</option>';
-    }).join('');
-
-    var modal = document.createElement('div');
-    modal.id = 'kvBomModal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:99998;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;direction:rtl;font-family:"Cairo",sans-serif;';
-    modal.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:740px;border-radius:14px;padding:22px;margin:auto;box-shadow:0 20px 50px rgba(0,0,0,.3);">' +
-        '<h3 style="margin:0 0 16px;color:#0f172a;">📋 ' + (editBom ? 'تعديل قائمة مواد الإنتاج' : 'إضافة قائمة مواد إنتاج (BOM)') + '</h3>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px;">' +
-          '<label style="font-size:.84rem;font-weight:bold;">اسم القائمة<input id="bmName" value="' + (editBom ? editBom.name : '') + '" placeholder="مثال: تصنيع رف أبيض" style="width:100%;padding:8px;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"></label>' +
-          '<label style="font-size:.84rem;font-weight:bold;">المنتج الرئيسي النهائي<select id="bmMainProd" style="width:100%;padding:8px;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;">' + prodOpts + '</select></label>' +
-          '<label style="font-size:.84rem;font-weight:bold;">كمية الإنتاج<input id="bmOutQty" type="number" value="' + (editBom ? editBom.outputQty : 1) + '" min="1" style="width:100%;padding:8px;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"></label>' +
-        '</div>' +
-
-        '<div style="font-weight:bold;font-size:.88rem;margin-bottom:8px;color:#334155;">📦 المواد الخام الداخلة في التصنيع:</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:10px;">' +
-          '<thead><tr style="background:#f8fafc;"><th style="padding:8px;text-align:right;">المادة الخام</th><th style="padding:8px;width:110px;">التكلفة/وحدة</th><th style="padding:8px;width:90px;">الكمية</th><th style="padding:8px;width:110px;">الإجمالي</th><th></th></tr></thead>' +
-          '<tbody id="bmMatBody"></tbody>' +
-        '</table>' +
-        '<button type="button" id="bmAddMat" style="background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;padding:6px 12px;border-radius:6px;font-weight:bold;cursor:pointer;margin-bottom:14px;">+ إضافة مادة خام</button>' +
-
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">' +
-          '<label style="font-size:.84rem;font-weight:bold;">مصاريف تشغيل إضافية (ج.م)<input id="bmExp" type="number" value="' + (editBom && editBom.expenses && editBom.expenses[0] ? editBom.expenses[0].amount : 0) + '" style="width:100%;padding:8px;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"></label>' +
-          '<label style="font-size:.84rem;font-weight:bold;">تكلفة عمالة / محطة عمل (ج.م)<input id="bmOp" type="number" value="' + (editBom && editBom.operations && editBom.operations[0] ? editBom.operations[0].cost : 0) + '" style="width:100%;padding:8px;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"></label>' +
-        '</div>' +
-
-        '<div style="background:#1e293b;color:#fff;padding:10px 16px;border-radius:8px;display:flex;justify-content:space-between;font-weight:bold;margin-bottom:14px;">' +
-          '<span>إجمالي تكلفة القائمة:</span><span id="bmTotPreview" style="color:#34d399;">0.00 ج.م</span>' +
-        '</div>' +
-
-        '<div style="display:flex;gap:10px;">' +
-          '<button type="button" id="bmSave" style="flex:2;padding:10px;background:#10b981;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">💾 حفظ القائمة</button>' +
-          '<button type="button" id="bmCancel" style="flex:1;padding:10px;background:#f1f5f9;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">إلغاء</button>' +
-        '</div>' +
-      '</div>';
-
-    document.body.appendChild(modal);
-    if (editBom && editBom.productId) G('bmMainProd').value = editBom.productId;
-
-    function addMatRow(mat) {
-      mat = mat || {};
-      var tr = document.createElement('tr');
-      tr.className = 'bm-mrow';
-      var s = 'width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;';
-      tr.innerHTML =
-        '<td style="padding:4px;"><select class="m-sel" style="' + s + '">' + prodOpts + '</select></td>' +
-        '<td style="padding:4px;"><input type="number" class="m-prc" value="' + (mat.price || 0) + '" step="0.01" style="' + s + '"></td>' +
-        '<td style="padding:4px;"><input type="number" class="m-qty" value="' + (mat.qty || 1) + '" step="0.01" style="' + s + '"></td>' +
-        '<td style="padding:4px;font-weight:bold;" class="m-sub">0.00</td>' +
-        '<td style="padding:4px;"><button type="button" class="m-del" style="color:#dc2626;background:none;border:none;cursor:pointer;font-weight:bold;">✖</button></td>';
-      G('bmMatBody').appendChild(tr);
-
-      if (mat.productId) tr.querySelector('.m-sel').value = mat.productId;
-      tr.querySelector('.m-sel').onchange = function () {
-        var opt = this.options[this.selectedIndex];
-        if (opt && opt.value) tr.querySelector('.m-prc').value = opt.getAttribute('data-cost') || 0;
-        calcBom();
-      };
-      tr.querySelector('.m-del').onclick = function () { tr.remove(); calcBom(); };
-    }
-
-    function calcBom() {
-      var tot = 0;
-      modal.querySelectorAll('.bm-mrow').forEach(function (r) {
-        var p = Number(r.querySelector('.m-prc').value || 0);
-        var q = Number(r.querySelector('.m-qty').value || 0);
-        var sub = p * q;
-        r.querySelector('.m-sub').textContent = sub.toFixed(2);
-        tot += sub;
-      });
-      tot += Number(G('bmExp').value || 0) + Number(G('bmOp').value || 0);
-      G('bmTotPreview').textContent = tot.toFixed(2) + ' ج.م';
-    }
-
-    modal.addEventListener('input', calcBom);
-    modal.addEventListener('change', calcBom);
-    G('bmAddMat').onclick = function () { addMatRow(); calcBom(); };
-    G('bmCancel').onclick = function () { modal.remove(); };
-
-    if (editBom && editBom.materials && editBom.materials.length) {
-      editBom.materials.forEach(addMatRow);
-    } else {
-      addMatRow();
-    }
-    calcBom();
-
-    G('bmSave').onclick = function () {
-      var mainSel = G('bmMainProd');
-      var mainName = mainSel.options[mainSel.selectedIndex] ? mainSel.options[mainSel.selectedIndex].textContent : 'منتج مصنّع';
-      var bName = G('bmName').value.trim() || mainName;
-      var mats = [];
-      modal.querySelectorAll('.bm-mrow').forEach(function (r) {
-        var sel = r.querySelector('.m-sel');
-        var mName = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : 'خامة';
-        var prc = Number(r.querySelector('.m-prc').value || 0);
-        var qty = Number(r.querySelector('.m-qty').value || 0);
-        if (sel.value && qty > 0) mats.push({ productId: sel.value, name: mName, price: prc, qty: qty });
-      });
-
-      if (!mats.length) { alert('⚠️ يرجى اختيار مادة خام واحدة على الأقل.'); return; }
-
-      var expV = Number(G('bmExp').value || 0);
-      var opV = Number(G('bmOp').value || 0);
-      var totalCost = mats.reduce(function (s, m) { return s + (m.price * m.qty); }, 0) + expV + opV;
-
-      var bomObj = {
-        id: editBom ? editBom.id : ('bom_' + Date.now().toString(36)),
-        code: editBom ? editBom.code : ('0000' + (mfg.boms.length + 1)),
-        name: bName,
-        productId: mainSel.value,
-        productName: mainName,
-        outputQty: Number(G('bmOutQty').value || 1),
-        materials: mats,
-        expenses: expV > 0 ? [{ name: 'مصاريف تشغيل', amount: expV }] : [],
-        operations: opV > 0 ? [{ name: 'عمالة وتصنيع', cost: opV }] : [],
-        scrap: [],
-        totalCost: totalCost
-      };
-
-      if (editBom) {
-        var idx = mfg.boms.findIndex(function (x) { return x.id === editBom.id; });
-        if (idx !== -1) mfg.boms[idx] = bomObj;
-      } else {
-        mfg.boms.unshift(bomObj);
-      }
-
-      saveMfgData(mfg);
-      if (typeof toast === 'function') toast('✅ تم حفظ قائمة مواد الإنتاج بنجاح');
-      modal.remove();
-      openBOMListScreen();
-    };
-  }
-
-  // 6. شاشة "أوامر التصنيع" (مطابقة للصورة 3 والصورة 4 مع ترحيل فعلي للمخزون والقيود)
-  function openManufacturingOrdersScreen() {
-    var old = G('kvMfgScreen'); if (old) old.remove();
-    var mfg = getMfgData();
-
-    var screen = document.createElement('div');
-    screen.id = 'kvMfgScreen';
-    screen.style.cssText = 'position:fixed;inset:0;background:#f3f5f8;z-index:99990;overflow-y:auto;direction:rtl;font-family:"Cairo",sans-serif;';
-
-    var rowsHtml = mfg.orders.length ? mfg.orders.map(function (mo, idx) {
-      var badgeColor = mo.status === 'منتهية' ? '#10b981' : '#2563eb';
-      return '<tr style="border-bottom:1px solid #f1f5f9;cursor:pointer;" class="mo-row" data-idx="' + idx + '">' +
-        '<td style="padding:12px;font-weight:bold;">' + mo.name + '<br><small style="color:#64748b;">#' + mo.no + '</small></td>' +
-        '<td style="padding:12px;"><span style="background:#f1f5f9;padding:4px 10px;border-radius:6px;font-weight:600;">' + mo.productName + '</span></td>' +
-        '<td style="padding:12px;text-align:center;font-weight:bold;">' + mo.qty + '</td>' +
-        '<td style="padding:12px;font-size:.82rem;">البدء: ' + mo.startDate + '<br>الانتهاء: ' + mo.endDate + '</td>' +
-        '<td style="padding:12px;font-weight:800;">' + Number(mo.actualCost || mo.estCost || 0).toFixed(2) + ' ج.م</td>' +
-        '<td style="padding:12px;"><span style="background:' + badgeColor + ';color:#fff;padding:3px 10px;border-radius:6px;font-size:.78rem;font-weight:bold;">' + mo.status + '</span></td>' +
-        '<td style="padding:12px;text-align:center;"><button type="button" style="background:#e2e8f0;border:none;border-radius:6px;padding:4px 10px;font-weight:bold;">•••</button></td>' +
-      '</tr>';
-    }).join('') : '<tr><td colspan="7" style="text-align:center;padding:30px;color:#64748b;">لا توجد أوامر تصنيع مسجلة. اضغط <b>+ أضف أمر تصنيع</b> للبدء.</td></tr>';
-
-    screen.innerHTML =
-      '<div style="background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;">' +
-        '<div style="display:flex;gap:10px;">' +
-          '<button type="button" id="moNewBtn" style="background:#10b981;color:#fff;border:none;padding:9px 18px;border-radius:8px;font-weight:bold;cursor:pointer;">+ أضف أمر تصنيع</button>' +
-          '<button type="button" id="moGoBom" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:9px 14px;border-radius:8px;font-weight:bold;cursor:pointer;">📋 قوائم مواد الإنتاج</button>' +
-          '<button type="button" id="moClose" style="background:#fee2e2;color:#dc2626;border:none;padding:9px 14px;border-radius:8px;font-weight:bold;cursor:pointer;">✖ إغلاق</button>' +
-        '</div>' +
-        '<h3 style="margin:0;color:#0f172a;">🏭 أوامر التصنيع</h3>' +
-      '</div>' +
-
-      '<div style="max-width:1180px;margin:20px auto;padding:0 16px;">' +
-        '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">' +
-          '<table style="width:100%;border-collapse:collapse;font-size:.88rem;">' +
-            '<thead><tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;color:#475569;">' +
-              '<th style="padding:12px;text-align:right;">الاسم / الرقم</th>' +
-              '<th style="padding:12px;text-align:right;">المنتج الرئيسي</th>' +
-              '<th style="padding:12px;text-align:center;">الكمية</th>' +
-              '<th style="padding:12px;text-align:right;">التاريخ</th>' +
-              '<th style="padding:12px;text-align:right;">التكلفة الإجمالية</th>' +
-              '<th style="padding:12px;text-align:right;">الحالة</th>' +
-              '<th style="padding:12px;text-align:center;">خيارات</th>' +
-            '</tr></thead>' +
-            '<tbody>' + rowsHtml + '</tbody>' +
-          '</table>' +
-        '</div>' +
-      '</div>';
-
-    document.body.appendChild(screen);
-    G('moClose').onclick = function () { screen.remove(); };
-    G('moGoBom').onclick = function () { screen.remove(); openBOMListScreen(); };
-    G('moNewBtn').onclick = function () {
-      if (!mfg.boms.length) {
-        alert('ℹ️ أنشئ قائمة مواد إنتاج (BOM) أولاً ثم أصدر منها أمر تصنيع.');
-        openBOMEditorModal(null);
-        return;
-      }
-      openCreateOrderFromBOM(mfg.boms[0]);
-    };
-
-    screen.querySelectorAll('.mo-row').forEach(function (r) {
-      r.onclick = function () {
-        var moObj = mfg.orders[Number(r.getAttribute('data-idx'))];
-        openOrderDetailsScreen(moObj);
-      };
-    });
-  }
-
-  // إصدار أمر تصنيع جديد من قائمة مواد الإنتاج
-  function openCreateOrderFromBOM(bom) {
-    var mfg = getMfgData();
-    var qtyStr = prompt('أدخل الكمية المطلوب تصنيعها من (' + bom.productName + '):', String(bom.outputQty || 1));
-    var qty = Number(qtyStr || 0);
-    if (qty <= 0) return;
-
-    var ratio = qty / (bom.outputQty || 1);
-    var estCost = Number(bom.totalCost || 0) * ratio;
-    var today = new Date().toISOString().slice(0, 10);
-
-    var order = {
-      id: 'mo_' + Date.now().toString(36),
-      no: (mfg.cfg.moPrefix || 'MO-') + (mfg.orders.length + 601),
-      name: bom.name,
-      bomId: bom.id,
-      productId: bom.productId,
-      productName: bom.productName,
-      qty: qty,
-      startDate: today,
-      endDate: today,
-      estCost: estCost,
-      actualCost: estCost,
-      status: 'قيد التشغيل',
-      materials: (bom.materials || []).map(function (m) {
-        return { productId: m.productId, name: m.name, price: m.price, estQty: m.qty * ratio, actualQty: m.qty * ratio };
-      })
-    };
-
-    mfg.orders.unshift(order);
-    saveMfgData(mfg);
-    if (typeof toast === 'function') toast('✅ تم إنشاء أمر التصنيع #' + order.no);
-    openOrderDetailsScreen(order);
-  }
-
-  // شاشة تفاصيل أمر التصنيع (مطابقة للصورة 4 مع مقارنة التكلفة الفعلية/المبدئية وإنهاء الأمر)
-  function openOrderDetailsScreen(mo) {
-    var old = G('kvMoDetail'); if (old) old.remove();
-    var mfg = getMfgData();
-
-    var matRows = (mo.materials || []).map(function (m) {
-      var estSub = Number(m.price || 0) * Number(m.estQty || 0);
-      var actSub = Number(m.price || 0) * Number(m.actualQty || 0);
-      return '<tr style="border-bottom:1px solid #f1f5f9;">' +
-        '<td style="padding:10px;font-weight:bold;">' + m.name + '</td>' +
-        '<td style="padding:10px;">' + Number(m.actualQty || 0).toFixed(2) + ' / <small style="color:#64748b;">' + Number(m.estQty || 0).toFixed(2) + '</small></td>' +
-        '<td style="padding:10px;">' + Number(m.price || 0).toFixed(2) + ' ج.م</td>' +
-        '<td style="padding:10px;font-weight:bold;">' + actSub.toFixed(2) + ' / <small style="color:#64748b;">' + estSub.toFixed(2) + '</small></td></tr>';
-    }).join('');
-
-    var modal = document.createElement('div');
-    modal.id = 'kvMoDetail';
-    modal.style.cssText = 'position:fixed;inset:0;background:#f3f5f8;z-index:99996;overflow-y:auto;direction:rtl;font-family:"Cairo",sans-serif;';
-    modal.innerHTML =
-      '<div style="background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;">' +
-        '<div style="display:flex;gap:10px;">' +
-          (mo.status !== 'منتهية'
-            ? '<button type="button" id="moFinishBtn" style="background:#10b981;color:#fff;border:none;padding:9px 18px;border-radius:8px;font-weight:bold;cursor:pointer;">✅ إنهاء وترحيل أمر التصنيع</button>'
-            : '<span style="background:#dcfce7;color:#15803d;padding:8px 14px;border-radius:8px;font-weight:bold;">✔ تم الترحيل للمخزون والقيود</span>') +
-          '<button type="button" id="moDelBtn" style="background:#fee2e2;color:#dc2626;border:none;padding:9px 14px;border-radius:8px;font-weight:bold;cursor:pointer;">🗑️ حذف</button>' +
-          '<button type="button" id="moBackBtn" style="background:#f1f5f9;color:#334155;border:none;padding:9px 14px;border-radius:8px;font-weight:bold;cursor:pointer;">رجوع</button>' +
-        '</div>' +
-        '<h3 style="margin:0;color:#0f172a;">أمر تصنيع: ' + mo.name + ' <small style="color:#64748b;">#' + mo.no + '</small></h3>' +
-      '</div>' +
-
-      '<div style="max-width:1050px;margin:20px auto;padding:0 16px 40px;">' +
-        '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin-bottom:16px;">' +
-          '<h4 style="margin:0 0 14px;color:#334155;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">معلومات أمر التصنيع</h4>' +
-          '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;font-size:.9rem;">' +
-            '<div><span style="color:#64748b;">المنتج:</span> <b>' + mo.productName + '</b></div>' +
-            '<div><span style="color:#64748b;">الكمية:</span> <b>' + mo.qty + ' وحدة</b></div>' +
-            '<div><span style="color:#64748b;">تاريخ البدء:</span> <b>' + mo.startDate + '</b></div>' +
-            '<div><span style="color:#64748b;">الحساب:</span> <b>خامات تحت التشغيل (' + mfg.cfg.wipAcc + ')</b></div>' +
-            '<div><span style="color:#64748b;">تاريخ الانتهاء:</span> <b>' + mo.endDate + '</b></div>' +
-            '<div><span style="color:#64748b;">الحالة:</span> <b>' + mo.status + '</b></div>' +
-          '</div>' +
-        '</div>' +
-
-        '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:18px;">' +
-          '<h4 style="margin:0 0 12px;">📦 المواد المستخدمة (الفعلية / المبدئية)</h4>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:.86rem;">' +
-            '<thead><tr style="background:#f8fafc;color:#475569;"><th style="padding:8px;text-align:right;">المادة</th><th style="padding:8px;text-align:right;">الكمية الفعلية/المبدئية</th><th style="padding:8px;text-align:right;">السعر</th><th style="padding:8px;text-align:right;">التكلفة الفعلية/المبدئية</th></tr></thead>' +
-            '<tbody>' + matRows + '</tbody>' +
-          '</table>' +
-        '</div>' +
-
-        // الشريط الأسود للتكلفة الفعلية/المبدئية (مطابق للصورة 4)
-        '<div style="display:flex;justify-content:flex-end;">' +
-          '<div style="background:#1e293b;color:#fff;padding:12px 24px;border-radius:10px;font-size:1.05rem;font-weight:800;display:flex;gap:20px;">' +
-            '<span>التكلفة الفعلية / المبدئية :</span>' +
-            '<span style="color:#34d399;">' + Number(mo.actualCost || 0).toFixed(2) + ' / ' + Number(mo.estCost || 0).toFixed(2) + ' ج.م</span>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-
-    document.body.appendChild(modal);
-    G('moBackBtn').onclick = function () { modal.remove(); openManufacturingOrdersScreen(); };
-    G('moDelBtn').onclick = function () {
-      if (!confirm('⚠️ هل تريد حذف أمر التصنيع هذا؟')) return;
-      mfg.orders = mfg.orders.filter(function (x) { return x.id !== mo.id; });
-      saveMfgData(mfg);
-      modal.remove();
-      openManufacturingOrdersScreen();
-    };
-
-    if (G('moFinishBtn')) {
-      G('moFinishBtn').onclick = function () {
-        if (!confirm('هل تريد إنهاء أمر التصنيع؟ سيتم خصم الخامات وإضافة المنتج التام للمخزون وتوليد القيد المحاسبي.')) return;
-        var live = getLiveDB();
-        var d = live.dbObj;
-
-        if (d && Array.isArray(d.products)) {
-          // 1. خصم الخامات من المخزون
           (mo.materials || []).forEach(function (m) {
-            var p = d.products.find(function (x) { return String(x.id) === String(m.productId); });
+            var p = (d.products || []).find(function (x) { return x.id === m.productId; });
+            var cogs = 0;
             if (p) {
-              if (typeof p.qty === 'number') p.qty = Math.max(0, p.qty - m.actualQty);
-              if (typeof p.stock === 'number') p.stock = Math.max(0, p.stock - m.actualQty);
+              if (window.KorvexaInventoryMath && typeof window.KorvexaInventoryMath.issueStock === 'function') {
+                cogs = window.KorvexaInventoryMath.issueStock(p, m.qty);
+              } else {
+                p.qty = Math.max(0, Number(p.qty || 0) - Number(m.qty || 0));
+                cogs = Number(m.qty || 0) * Number(p.costPrice || m.unitCost || 0);
+              }
+              m.unitCost = Number(m.qty) > 0 ? Number((cogs / Number(m.qty)).toFixed(4)) : Number(m.unitCost || 0);
+
+              d.stockMoves = d.stockMoves || [];
+              d.stockMoves.unshift({
+                id: 'sm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
+                date: today,
+                type: 'out',
+                ref: vchNo,
+                productId: p.id,
+                productName: p.name,
+                qty: Number(m.qty),
+                unitCost: m.unitCost,
+                balanceAfter: p.qty,
+                note: 'صرف خامات لأمر تصنيع #' + mo.no
+              });
+            } else {
+              cogs = Number(m.qty || 0) * Number(m.unitCost || 0);
             }
+            totalMatCost += cogs;
           });
-          // 2. إضافة المنتج التام للمخزون
-          var fg = d.products.find(function (x) { return String(x.id) === String(mo.productId); });
-          if (fg) {
-            if (typeof fg.qty === 'number') fg.qty += mo.qty;
-            if (typeof fg.stock === 'number') fg.stock += mo.qty;
-            fg.costPrice = Number((mo.actualCost / (mo.qty || 1)).toFixed(2));
+
+          d.vouchers.unshift({
+            no: vchNo,
+            date: today,
+            type: 'out',
+            note: 'إذن صرف خامات لأمر تصنيع #' + mo.no + ' (' + mo.mainProductName + ')'
+          });
+
+          if (totalMatCost > 0) {
+            postMfgJournal(appRef, today, vchNo, 'صرف خامات تشغيل أمر تصنيع #' + mo.no, [
+              { code: '1205', debit: Number(totalMatCost.toFixed(2)), credit: 0, memo: 'خامات تحت التشغيل #' + mo.no },
+              { code: '1104', debit: 0, credit: Number(totalMatCost.toFixed(2)), memo: 'صرف خامات بإذن ' + vchNo }
+            ]);
           }
-          // 3. توليد القيد المحاسبي الآلي للتصنيع
-          d.journal = d.journal || [];
-          d.journal.unshift({
-            id: 'jr_' + Date.now().toString(36),
-            date: new Date().toISOString().slice(0, 10),
-            ref: mo.no,
-            src: 'mfg',
-            memo: 'إتمام أمر تصنيع #' + mo.no + ' — ' + mo.productName + ' (' + mo.qty + ' وحدة)',
-            lines: [
-              { code: mfg.cfg.fgAcc || '1104', debit: mo.actualCost, credit: 0, memo: 'إضافة إنتاج تام للمخزن' },
-              { code: mfg.cfg.wipAcc || '1205', debit: 0, credit: mo.actualCost, memo: 'إقفال خامات تحت التشغيل' }
-            ]
+
+          mo.materialsIssued = true;
+          mo.issueVoucherNo = vchNo;
+          appRef.saveDB();
+          appRef.toast('📦 تم صرف الخامات بإذن مخزني #' + vchNo);
+          appRef.navigate('mfg_orders');
+        };
+      });
+
+      // 2. فتح نافذة اختيار المخزن وتاريخ الاستلام عند إكمال أمر التصنيع
+      container.querySelectorAll('[data-finishmo]').forEach(function (btn) {
+        btn.onclick = function () {
+          var idx = Number(btn.getAttribute('data-finishmo'));
+          var mo = d.mfgOrders[idx];
+          document.getElementById('moCompleteIdx').value = idx;
+          document.getElementById('moCompleteTitle').textContent = '✅ إتمام واستلام الإنتاج التام لأمر #' + mo.no + ' (' + mo.mainProductName + ')';
+          document.getElementById('moActualQty').value = mo.plannedQty;
+          document.getElementById('moCompleteModal').style.display = 'block';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+      });
+
+      // تأكيد الاستلام في المستودع وإصدار إذن الإضافة الثاني
+      document.getElementById('btnConfirmMoReceive').onclick = function () {
+        var idx = Number(document.getElementById('moCompleteIdx').value);
+        var mo = d.mfgOrders[idx];
+        var whName = document.getElementById('moTargetWh').value;
+        var recDate = document.getElementById('moReceiveDate').value;
+        var actualQty = Number(document.getElementById('moActualQty').value || 0);
+        if (!whName || !recDate || actualQty <= 0) { alert('يرجى تحديد المستودع وتاريخ الاستلام والكمية'); return; }
+
+        var inVchNo = (d.settings.vchPrefix || 'VCH-') + 'IN-' + String(d.settings.vchNext || (d.vouchers.length + 101));
+        d.settings.vchNext = (d.settings.vchNext || d.vouchers.length + 101) + 1;
+
+        var matTotal = (mo.materials || []).reduce(function (s, m) { return s + (Number(m.qty || 0) * Number(m.unitCost || 0)); }, 0);
+        var grandOrderCost = matTotal + Number(mo.overheadCost || 0);
+        var unitFinalCost = grandOrderCost / actualQty;
+
+        var mainProd = (d.products || []).find(function (p) { return p.id === mo.mainProductId; });
+        if (mainProd) {
+          if (window.KorvexaInventoryMath && typeof window.KorvexaInventoryMath.receiveStock === 'function') {
+            window.KorvexaInventoryMath.receiveStock(mainProd, actualQty, unitFinalCost, recDate);
+          } else {
+            mainProd.qty = Number(mainProd.qty || 0) + actualQty;
+            mainProd.costPrice = Number(unitFinalCost.toFixed(4));
+          }
+
+          d.stockMoves = d.stockMoves || [];
+          d.stockMoves.unshift({
+            id: 'sm_' + Date.now().toString(36),
+            date: recDate,
+            type: 'in',
+            ref: inVchNo,
+            productId: mainProd.id,
+            productName: mainProd.name,
+            qty: actualQty,
+            unitCost: Number(unitFinalCost.toFixed(4)),
+            balanceAfter: mainProd.qty,
+            note: 'استلام إنتاج تام من أمر تصنيع #' + mo.no + ' في (' + whName + ')'
           });
-          saveAll(live, 'تم ترحيل أمر التصنيع للمخزون والقيود بنجاح');
         }
 
-        mo.status = 'منتهية';
-        mo.endDate = new Date().toISOString().slice(0, 10);
-        var idx = mfg.orders.findIndex(function (x) { return x.id === mo.id; });
-        if (idx !== -1) mfg.orders[idx] = mo;
-        saveMfgData(mfg);
+        d.vouchers.unshift({
+          no: inVchNo,
+          date: recDate,
+          type: 'in',
+          note: 'إذن إضافة إنتاج تام أمر #' + mo.no + ' إلى (' + whName + ')'
+        });
 
-        modal.remove();
-        openOrderDetailsScreen(mo);
+        if (grandOrderCost > 0) {
+          postMfgJournal(appRef, recDate, inVchNo, 'استلام إنتاج تام أمر #' + mo.no + ' في ' + whName, [
+            { code: '1104', debit: Number(grandOrderCost.toFixed(2)), credit: 0, memo: 'إضافة إنتاج تام بإذن ' + inVchNo },
+            { code: mo.materialsIssued ? '1205' : '5104', debit: 0, credit: Number(grandOrderCost.toFixed(2)), memo: 'إقفال تكلفة أمر التصنيع #' + mo.no }
+          ]);
+        }
+
+        mo.status = 'مكتمل';
+        mo.producedQty = actualQty;
+        mo.targetWarehouse = whName;
+        mo.completedDate = recDate;
+        mo.receiptVoucherNo = inVchNo;
+        mo.totalOrderCost = Number(grandOrderCost.toFixed(2));
+        mo.unitFinalCost = Number(unitFinalCost.toFixed(4));
+
+        appRef.saveDB();
+        appRef.toast('🎉 تم استلام الإنتاج التام بإذن #' + inVchNo);
+        appRef.navigate('mfg_orders');
       };
+
+      // 3. عرض بطاقة التكلفة التفصيلية والأذون المخزنية لأمر التصنيع
+      container.querySelectorAll('[data-costsheet]').forEach(function (btn) {
+        btn.onclick = function () {
+          var mo = d.mfgOrders[Number(btn.getAttribute('data-costsheet'))];
+          var matTotal = (mo.materials || []).reduce(function (s, m) { return s + (Number(m.qty || 0) * Number(m.unitCost || 0)); }, 0);
+          var totCost = matTotal + Number(mo.overheadCost || 0);
+          var qtyBase = Number(mo.producedQty || mo.plannedQty || 1);
+          var perUnit = totCost / qtyBase;
+
+          var card = document.getElementById('moCostReportCard');
+          card.style.display = 'block';
+          card.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:14px;">' +
+              '<h3 style="margin:0;color:#1e3a8a;">📊 بطاقة التكلفة الفعلية والأذون المخزنية — أمر تصنيع #' + mo.no + '</h3>' +
+              '<div style="display:flex;gap:8px;">' +
+                '<button type="button" class="btn btn-info" onclick="KorvexaPrint.printHTML(\'بطاقة تكلفة أمر تصنيع #' + mo.no + '\', document.getElementById(\'moCostReportCard\').innerHTML)">🖨️ طباعة البطاقة</button>' +
+                '<button type="button" class="btn btn-light" onclick="document.getElementById(\'moCostReportCard\').style.display=\'none\'">✖ إغلاق</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;">' +
+              '<div style="background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #e2e8f0;"><div style="font-size:.76rem;color:#64748b;">إذن صرف الخامات</div><b>' + (mo.materialsIssued ? mo.issueVoucherNo : 'لم يُصرف من المخزن') + '</b></div>' +
+              '<div style="background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #e2e8f0;"><div style="font-size:.76rem;color:#64748b;">إذن استلام الإنتاج التام</div><b>' + (mo.receiptVoucherNo || 'قيد التشغيل') + ' (' + (mo.targetWarehouse || '-') + ')</b></div>' +
+              '<div style="background:#ecfdf5;padding:12px;border-radius:8px;border:1px solid #a7f3d0;"><div style="font-size:.76rem;color:#065f46;">التكلفة الإجمالية للإنتاج</div><b style="font-size:1.15rem;color:#059669;">' + totCost.toFixed(2) + ' ' + cur + '</b></div>' +
+              '<div style="background:#eff6ff;padding:12px;border-radius:8px;border:1px solid #bfdbfe;"><div style="font-size:.76rem;color:#1e40af;">تكلفة القطعة الواحدة</div><b style="font-size:1.15rem;color:#2563eb;">' + perUnit.toFixed(2) + ' ' + cur + '</b></div>' +
+            '</div>' +
+
+            '<h4 style="margin:0 0 8px;">1️⃣ بيان الخامات المنصرفة / المستخدمة:</h4>' +
+            '<table class="kv-table" style="margin-bottom:14px;"><thead><tr><th>المادة الخام</th><th>الكمية</th><th>تكلفة الوحدة</th><th>الإجمالي</th></tr></thead><tbody>' +
+              (mo.materials || []).map(function (m) {
+                return '<tr><td><b>' + m.productName + '</b></td><td>' + m.qty + ' ' + (m.unit || '') + '</td><td>' + Number(m.unitCost || 0).toFixed(2) + '</td><td><b>' + (Number(m.qty || 0) * Number(m.unitCost || 0)).toFixed(2) + '</b></td></tr>';
+              }).join('') +
+              '<tr><td colspan="3"><b>التكاليف الصناعية الإضافية (كهرباء / عمالة / تشغيل)</b></td><td><b>' + Number(mo.overheadCost || 0).toFixed(2) + '</b></td></tr>' +
+            '</tbody></table>' +
+
+            '<h4 style="margin:0 0 8px;">2️⃣ بيان الإنتاج التام المستلم بالمخزن:</h4>' +
+            '<table class="kv-table"><thead><tr><th>المنتج التام</th><th>المخزن المستلم</th><th>تاريخ الاستلام</th><th>الكمية المستلمة</th><th>تكلفة القطعة</th><th>إجمالي القيمة</th></tr></thead><tbody>' +
+              '<tr><td><b>' + mo.mainProductName + '</b></td><td>' + (mo.targetWarehouse || 'لم يُستلم بعد') + '</td><td>' + (mo.completedDate || '-') + '</td><td><b>' + qtyBase + ' ' + (mo.mainProductUnit || '') + '</b></td><td><b>' + perUnit.toFixed(2) + '</b></td><td><b style="color:#059669;">' + totCost.toFixed(2) + ' ' + cur + '</b></td></tr>' +
+            '</tbody></table>';
+
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+      });
+    };
+
+    // =========================================================
+    // 3. محطات العمل + خطط الإنتاج + التكاليف غير المباشرة
+    // =========================================================
+    app.modules.workstations = function (container, appRef) {
+      var d = appRef.db;
+      d.workstations = d.workstations || [];
+      container.innerHTML =
+        '<div class="page-header"><h2 class="page-title">🔧 محطات العمل وخطوط الإنتاج</h2></div>' +
+        '<div class="card" style="display:grid;grid-template-columns:1.5fr 1fr auto;gap:10px;">' +
+          '<input id="wsNm" class="form-control" placeholder="اسم خط الإنتاج / المحطة"><input id="wsCost" type="number" class="form-control" placeholder="تكلفة الساعة"><button id="wsAdd" class="btn btn-primary">+ إضافة محطة</button>' +
+        '</div>' +
+        '<div class="card"><table class="kv-table"><thead><tr><th>الكود</th><th>المحطة</th><th>تكلفة التشغيل / ساعة</th></tr></thead><tbody>' +
+          d.workstations.map(function (w) { return '<tr><td><b>' + w.code + '</b></td><td><b>' + w.name + '</b></td><td>' + w.hourlyCost + '</td></tr>'; }).join('') +
+        '</tbody></table></div>';
+      document.getElementById('wsAdd').onclick = function () {
+        var nm = document.getElementById('wsNm').value.trim(); if (!nm) return;
+        d.workstations.push({ code: nextMfgCode(d.workstations, 'WS-', 0), name: nm, hourlyCost: Number(document.getElementById('wsCost').value || 0) });
+        appRef.saveDB(); appRef.navigate('workstations');
+      };
+    };
+
+    app.modules.production_plans = function (c, a) { a.navigate('mfg_orders'); };
+    app.modules.indirect_costs = function (c, a) { a.navigate('workstations'); };
+
+    if (app.db && ['boms', 'mfg_orders', 'workstations'].indexOf(localStorage.getItem('kv_last_route')) !== -1) {
+      app.navigate(localStorage.getItem('kv_last_route'));
     }
   }
 
-  // 7. نوافذ محطات العمل، التكاليف غير المباشرة، خطط الإنتاج، وإعدادات التصنيع
-  function openWorkstationsModal() {
-    var mfg = getMfgData();
-    var old = G('kvMfgSub'); if (old) old.remove();
-    var modal = document.createElement('div');
-    modal.id = 'kvMfgSub';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:99998;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:"Cairo",sans-serif;';
-    modal.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:560px;border-radius:14px;padding:22px;">' +
-        '<h3 style="margin:0 0 14px;">⚙️ محطات العمل وخطوط الإنتاج</h3>' +
-        '<div style="display:grid;grid-template-columns:1.5fr 1fr auto;gap:8px;margin-bottom:12px;">' +
-          '<input id="wsName" placeholder="اسم المحطة / الماكينة" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">' +
-          '<input id="wsCost" type="number" placeholder="تكلفة الساعة (ج.م)" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">' +
-          '<button type="button" id="wsAdd" style="background:#10b981;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:bold;cursor:pointer;">+ إضافة</button>' +
-        '</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:.86rem;margin-bottom:14px;">' +
-          '<thead><tr style="background:#f8fafc;"><th style="padding:8px;text-align:right;">الكود</th><th style="padding:8px;text-align:right;">المحطة</th><th style="padding:8px;text-align:right;">تكلفة الساعة</th></tr></thead>' +
-          '<tbody>' + mfg.stations.map(function (s) { return '<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:8px;">' + s.code + '</td><td style="padding:8px;font-weight:bold;">' + s.name + '</td><td style="padding:8px;">' + s.hourlyCost + ' ج.م</td></tr>'; }).join('') + '</tbody>' +
-        '</table>' +
-        '<button type="button" id="wsClose" style="width:100%;padding:10px;background:#f1f5f9;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">إغلاق</button>' +
-      '</div>';
-    document.body.appendChild(modal);
-    G('wsClose').onclick = function () { modal.remove(); };
-    G('wsAdd').onclick = function () {
-      var nm = G('wsName').value.trim(), cs = Number(G('wsCost').value || 0);
-      if (!nm) return;
-      mfg.stations.push({ code: 'WS-0' + (mfg.stations.length + 1), name: nm, hourlyCost: cs });
-      saveMfgData(mfg);
-      openWorkstationsModal();
-    };
-  }
-
-  function openIndirectCostsModal() {
-    var mfg = getMfgData();
-    var old = G('kvMfgSub'); if (old) old.remove();
-    var modal = document.createElement('div');
-    modal.id = 'kvMfgSub';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:99998;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:"Cairo",sans-serif;';
-    modal.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:560px;border-radius:14px;padding:22px;">' +
-        '<h3 style="margin:0 0 14px;">💡 التكاليف الصناعية غير المباشرة</h3>' +
-        '<div style="display:grid;grid-template-columns:1.5fr 1fr auto;gap:8px;margin-bottom:12px;">' +
-          '<input id="icName" placeholder="البند (كهرباء / إيجار مصنع / صيانة)" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">' +
-          '<input id="icAmt" type="number" placeholder="القيمة الشهرية" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">' +
-          '<button type="button" id="icAdd" style="background:#10b981;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:bold;cursor:pointer;">+ إضافة</button>' +
-        '</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:.86rem;margin-bottom:14px;">' +
-          '<thead><tr style="background:#f8fafc;"><th style="padding:8px;text-align:right;">البند</th><th style="padding:8px;text-align:right;">القيمة</th></tr></thead>' +
-          '<tbody>' + (mfg.indirects.length ? mfg.indirects.map(function (c) { return '<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:8px;font-weight:bold;">' + c.name + '</td><td style="padding:8px;">' + c.amount + ' ج.م</td></tr>'; }).join('') : '<tr><td colspan="2" style="text-align:center;padding:14px;color:#64748b;">لا توجد تكاليف غير مباشرة مسجلة.</td></tr>') + '</tbody>' +
-        '</table>' +
-        '<button type="button" id="icClose" style="width:100%;padding:10px;background:#f1f5f9;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">إغلاق</button>' +
-      '</div>';
-    document.body.appendChild(modal);
-    G('icClose').onclick = function () { modal.remove(); };
-    G('icAdd').onclick = function () {
-      var nm = G('icName').value.trim(), am = Number(G('icAmt').value || 0);
-      if (!nm || am <= 0) return;
-      mfg.indirects.push({ name: nm, amount: am });
-      saveMfgData(mfg);
-      openIndirectCostsModal();
-    };
-  }
-
-  function openProductionPlansModal() {
-    var mfg = getMfgData();
-    var old = G('kvMfgSub'); if (old) old.remove();
-    var modal = document.createElement('div');
-    modal.id = 'kvMfgSub';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:99998;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:"Cairo",sans-serif;';
-    modal.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:560px;border-radius:14px;padding:22px;">' +
-        '<h3 style="margin:0 0 14px;">📅 خطط الإنتاج</h3>' +
-        '<div style="display:grid;grid-template-columns:1.5fr 1fr auto;gap:8px;margin-bottom:12px;">' +
-          '<input id="plName" placeholder="اسم الخطة (خطة إنتاج الأسبوع الأول)" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">' +
-          '<input id="plDate" type="date" value="' + new Date().toISOString().slice(0, 10
-) + '" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">' +
-'+ خطة' +
-'' +
-'' +
-'اسم الخطةالتاريخ' +
-'' + (mfg.plans.length ? mfg.plans.map(function (p) { return '' + p.name + '' + p.date + ''; }).join('') : 'لا توجد خطط إنتاج مجدولة.') + '' +
-'' +
-'إغلاق' +
-'';
-document.body.appendChild(modal);
-G('plClose').onclick = function () { modal.remove(); };
-G('plAdd').onclick = function () {
-var nm = G('plName').value.trim();
-if (!nm) return;
-mfg.plans.push({ name: nm, date: G('plDate').value });
-saveMfgData(mfg);
-openProductionPlansModal();
-};
-}
-function openMfgSettingsModal() {
-var mfg = getMfgData();
-var old = G('kvMfgSub'); if (old) old.remove();
-var modal = document.createElement('div');
-modal.id = 'kvMfgSub';
-modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:99998;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:"Cairo",sans-serif;';
-modal.innerHTML =
-'' +
-'⚙️ إعدادات التصنيع والحسابات' +
-'حساب خامات تحت التشغيل (WIP)' +
-'حساب مخزون الإنتاج التام' +
-'بادئة أوامر التصنيع' +
-'' +
-'💾 حفظ الإعدادات' +
-'إغلاق' +
-'' +
-'';
-document.body.appendChild(modal);
-G('mcClose').onclick = function () { modal.remove(); };
-G('mcSave').onclick = function () {
-mfg.cfg.wipAcc = G('mcWip').value.trim();
-mfg.cfg.fgAcc = G('mcFg').value.trim();
-mfg.cfg.moPrefix = G('mcPref').value.trim();
-saveMfgData(mfg);
-if (typeof toast === 'function') toast('✅ تم حفظ إعدادات التصنيع');
-modal.remove();
-};
-}
-setInterval(upgradeManufacturingSidebar, 600);
-setTimeout(upgradeManufacturingSidebar, 300);
-console.log('[Korvexa] ✅ Manufacturing Module (BOM + MO + Costing) v1.0 Active');
+  initManufacturingSuite();
 })();

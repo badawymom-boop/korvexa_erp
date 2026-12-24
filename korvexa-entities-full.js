@@ -1,126 +1,41 @@
-/* korvexa-entities-full.js v1.0 — صفحات المواصفات الكاملة المستقلة لكل كيان (المنتج + العميل + المورد + الموظف) على نمط Odoo */
+/* korvexa-entities-full.js v2.0 — صفحات المواصفات الكاملة للعميل والمورد والموظف مع توليد تلقائي للأكواد */
 (function () {
   'use strict';
 
   function initFullEntityPages() {
     var app = window.Korvexa;
-    if (!app || app._fullEntitiesDone) return;
-    app._fullEntitiesDone = true;
+    if (!app || app._fullEntitiesV2Done) return;
+    app._fullEntitiesV2Done = true;
 
-    // 1. ربط أزرار "+ إضافة جديد" في شاشات (المنتجات، العملاء، الموردين، الموظفين) لفتح الصفحة الشاملة المستقلة
+    // 1. ربط أزرار "+ إضافة جديد" في شاشات (العملاء، الموردين، الموظفين) لفتح الصفحة الشاملة المستقلة
     document.addEventListener('click', function (e) {
       var id = e.target && e.target.id;
-      if (id === 'btnProAddItem') { e.stopImmediatePropagation(); app.navigate('product_form_full'); }
       if (id === 'btnToggleNewCust') { e.stopImmediatePropagation(); app.navigate('customer_form_full'); }
       if (id === 'btnToggleNewSupp') { e.stopImmediatePropagation(); app.navigate('supplier_form_full'); }
       if (id === 'btnShowNewEmpForm') { e.stopImmediatePropagation(); app.navigate('employee_form_full'); }
     }, true);
 
-    // =========================================================
-    // أ) صفحة مواصفات المنتج / الخدمة الكاملة (product_form_full)
-    // =========================================================
-    app.modules.product_form_full = function (container, appRef) {
-      var d = appRef.db;
-      var catOpts = (d.productCategories || ['عام', 'خامات', 'منتج تام']).map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
-      var brandOpts = (d.productBrands || ['بدون ماركة', 'محلي', 'مستورد']).map(function (b) { return '<option value="' + b + '">' + b + '</option>'; }).join('');
-      var suppOpts = '<option value="">-- اختر المورد الافتراضي --</option>' + (d.suppliers || []).map(function (s) { return '<option value="' + s.name + '">' + s.name + '</option>'; }).join('');
-      var whOpts = (d.warehouses || [{ name: 'المخزن الرئيسي' }]).map(function (w) { return '<option value="' + w.name + '">' + w.name + '</option>'; }).join('');
-
-      container.innerHTML =
-        '<div class="page-header">' +
-          '<h2 class="page-title">📦 بطاقة مواصفات منتج / خدمة جديدة (ملف كامل)</h2>' +
-          '<div style="display:flex;gap:8px;">' +
-            '<button type="button" id="fpSaveBtn" class="btn btn-primary">💾 حفظ واعتماد الصنف</button>' +
-            '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'products\')">← رجوع للمنتجات</button>' +
-          '</div>' +
-        '</div>' +
-
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">' +
-          '<div class="card" style="margin:0;">' +
-            '<h4 style="margin:0 0 12px;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">1️⃣ البيانات الأساسية والمواصفات الفنية</h4>' +
-            '<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin-bottom:10px;">' +
-              '<div><label style="font-size:.78rem;font-weight:700;">اسم الصنف / الخدمة *</label><input id="fpName" class="form-control"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">الرقم التسلسلي (SKU)</label><input id="fpCode" class="form-control" value="PRD-' + (d.products.length + 101) + '"></div>' +
-            '</div>' +
-            '<div class="form-group"><label style="font-size:.78rem;font-weight:700;">الوصف التفصيلي والمواصفات</label><textarea id="fpDesc" class="form-control" rows="2"></textarea></div>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">' +
-              '<div><label style="font-size:.78rem;font-weight:700;">نوع البند</label><select id="fpType" class="form-control"><option value="product">منتج مخزني</option><option value="service">خدمة (غير مخزنية)</option><option value="bundle">منتج مجمّع (BOM)</option></select></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">التصنيف</label><select id="fpCat" class="form-control">' + catOpts + '</select></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">الماركة / العلامة التجارية</label><select id="fpBrand" class="form-control">' + brandOpts + '</select></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">المورد الافتراضي</label><select id="fpSupp" class="form-control">' + suppOpts + '</select></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">الباركود الدولي / المحلي</label><input id="fpBarcode" class="form-control"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">وحدة القياس</label><input id="fpUnit" class="form-control" value="قطعة"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">بلد المنشأ / الموديل</label><input id="fpOrigin" class="form-control" placeholder="اختياري"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">صورة الصنف</label><input id="fpImg" type="file" accept="image/*" class="form-control" style="padding:5px;"></div>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="card" style="margin:0;">' +
-            '<h4 style="margin:0 0 12px;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">2️⃣ التسعير والضرائب والربط المحاسبي</h4>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">' +
-              '<div><label style="font-size:.78rem;font-weight:700;">سعر الشراء (التكلفة)</label><input id="fpCost" type="number" class="form-control" value="0" step="0.01"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">سعر البيع الافتراضي *</label><input id="fpSell" type="number" class="form-control" value="0" step="0.01"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">أقل سعر بيع مسموح</label><input id="fpMinSell" type="number" class="form-control" value="0" step="0.01"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">نسبة الضريبة (VAT %)</label><input id="fpTax" type="number" class="form-control" value="0"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">حساب المبيعات</label><select class="form-control"><option value="4101">4101 — إيرادات المبيعات</option></select></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">حساب تكلفة المبيعات</label><select class="form-control"><option value="5101">5101 — تكلفة البضاعة المباعة</option></select></div>' +
-            '</div>' +
-            '<h4 style="margin:14px 0 8px;border-top:1px solid #f1f5f9;padding-top:10px;">3️⃣ إدارة المخزون والتنبيهات</h4>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">' +
-              '<div><label style="font-size:.78rem;font-weight:700;">المخزن الافتراضي</label><select id="fpWh" class="form-control">' + whOpts + '</select></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">الرصيد الافتتاحي</label><input id="fpQty" type="number" class="form-control" value="0"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">حد الطلب (تنبيه)</label><input id="fpMin" type="number" class="form-control" value="5"></div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-
-        '<div class="card">' +
-          '<h4 style="margin:0 0 10px;">4️⃣ خيارات إضافية وملاحظات</h4>' +
-          '<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;">' +
-            '<input id="fpNotes" class="form-control" placeholder="ملاحظات داخلية أو تعليمات التخزين والضمان">' +
-            '<input id="fpTags" class="form-control" placeholder="وسوم (Tags)">' +
-            '<select id="fpStatus" class="form-control"><option value="active">نشط للبيع والشراء</option><option value="inactive">موقوف مؤقتاً</option></select>' +
-          '</div>' +
-        '</div>';
-
-      document.getElementById('fpSaveBtn').onclick = function () {
-        var nm = document.getElementById('fpName').value.trim();
-        if (!nm) { alert('يرجى إدخال اسم الصنف'); return; }
-        d.products.unshift({
-          id: 'p_' + Date.now().toString(36),
-          name: nm,
-          itemType: document.getElementById('fpType').value,
-          code: document.getElementById('fpCode').value.trim() || ('PRD-' + (d.products.length + 101)),
-          desc: document.getElementById('fpDesc').value.trim(),
-          category: document.getElementById('fpCat').value,
-          brand: document.getElementById('fpBrand').value,
-          supplier: document.getElementById('fpSupp').value,
-          barcode: document.getElementById('fpBarcode').value.trim(),
-          unit: document.getElementById('fpUnit').value.trim() || 'قطعة',
-          costPrice: Number(document.getElementById('fpCost').value || 0),
-          sellPrice: Number(document.getElementById('fpSell').value || 0),
-          minSellPrice: Number(document.getElementById('fpMinSell').value || 0),
-          taxPct: Number(document.getElementById('fpTax').value || 0),
-          qty: Number(document.getElementById('fpQty').value || 0),
-          minQty: Number(document.getElementById('fpMin').value || 5),
-          status: document.getElementById('fpStatus').value
-        });
-        appRef.saveDB();
-        appRef.navigate('products');
-      };
-    };
+    function nextCode(arr, prefix, startNum) {
+      var max = startNum || 100;
+      (arr || []).forEach(function (item) {
+        var m = String(item.code || '').match(/(\d+)$/);
+        if (m && Number(m[1]) > max) max = Number(m[1]);
+      });
+      return prefix + (max + 1);
+    }
 
     // =========================================================
-    // ب) صفحة مواصفات العميل الكاملة (customer_form_full)
+    // أ) صفحة مواصفات العميل الكاملة (customer_form_full)
     // =========================================================
     app.modules.customer_form_full = function (container, appRef) {
       var d = appRef.db;
+      var autoCustCode = nextCode(d.customers, 'C-', 100);
       var plOpts = (d.priceLists || []).map(function (p) { return '<option value="' + p.id + '">' + p.name + '</option>'; }).join('');
       var catOpts = (d.customerCategories || ['عام']).map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
 
       container.innerHTML =
         '<div class="page-header">' +
-          '<h2 class="page-title">👥 بطاقة بيانات ومواصفات عميل جديد (ملف متكامل)</h2>' +
+          '<h2 class="page-title">👥 بطاقة بيانات ومواصفات عميل جديد (' + autoCustCode + ')</h2>' +
           '<div style="display:flex;gap:8px;">' +
             '<button type="button" id="fcSaveBtn" class="btn btn-primary">💾 حفظ ملف العميل</button>' +
             '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'customers\')">← رجوع للعملاء</button>' +
@@ -131,12 +46,12 @@
           '<div class="card" style="margin:0;">' +
             '<h4 style="margin:0 0 12px;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">1️⃣ البيانات التجارية والتواصل</h4>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+              '<div><label style="font-size:.78rem;font-weight:700;">كود العميل (تلقائي)</label><input id="fcCode" class="form-control" value="' + autoCustCode + '" readonly style="background:#f8fafc;font-weight:800;"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">اسم العميل / الشركة *</label><input id="fcName" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">نوع العميل</label><select id="fcType" class="form-control"><option value="فردي">فردي</option><option value="شركة / مؤسسة">شركة / مؤسسة</option></select></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">رقم الهاتف الأساسي *</label><input id="fcPhone" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">رقم واتساب / هاتف بديل</label><input id="fcPhone2" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">البريد الإلكتروني</label><input id="fcEmail" class="form-control"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">اسم الشخص المسؤول</label><input id="fcContactPerson" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">الرقم الضريبي</label><input id="fcTaxNo" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">السجل التجاري</label><input id="fcCrNo" class="form-control"></div>' +
             '</div>' +
@@ -185,7 +100,7 @@
         });
         d.customers.push({
           id: 'c_' + Date.now().toString(36),
-          code: 'C-' + (d.customers.length + 101),
+          code: autoCustCode,
           name: nm,
           clientType: document.getElementById('fcType').value,
           phone: document.getElementById('fcPhone').value.trim(),
@@ -206,13 +121,15 @@
     };
 
     // =========================================================
-    // ج) صفحة مواصفات المورد الكاملة (supplier_form_full)
+    // ب) صفحة مواصفات المورد الكاملة (supplier_form_full)
     // =========================================================
     app.modules.supplier_form_full = function (container, appRef) {
       var d = appRef.db;
+      var autoSuppCode = nextCode(d.suppliers, 'S-', 100);
+
       container.innerHTML =
         '<div class="page-header">' +
-          '<h2 class="page-title">🤝 بطاقة بيانات ومواصفات مورد جديد (ملف متكامل)</h2>' +
+          '<h2 class="page-title">🤝 بطاقة بيانات ومواصفات مورد جديد (' + autoSuppCode + ')</h2>' +
           '<div style="display:flex;gap:8px;">' +
             '<button type="button" id="fsSaveBtn" class="btn btn-primary">💾 حفظ ملف المورد</button>' +
             '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'suppliers\')">← رجوع للموردين</button>' +
@@ -222,12 +139,13 @@
           '<div class="card">' +
             '<h4 style="margin:0 0 12px;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">1️⃣ البيانات الأساسية للمورد</h4>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+              '<div><label style="font-size:.78rem;font-weight:700;">كود المورد (تلقائي)</label><input class="form-control" value="' + autoSuppCode + '" readonly style="background:#f8fafc;font-weight:800;"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">اسم المورد / الشركة *</label><input id="fsName" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">نوع المورد</label><select id="fsType" class="form-control"><option value="شركة / مصنع">شركة / مصنع</option><option value="مورد فردي">مورد فردي</option></select></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">الهاتف / واتساب *</label><input id="fsPhone" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">البريد الإلكتروني</label><input id="fsEmail" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">الرقم الضريبي</label><input id="fsTax" class="form-control"></div>' +
-              '<div><label style="font-size:.78rem;font-weight:700;">العنوان</label><input id="fsAddr" class="form-control"></div>' +
+              '<div style="grid-column:span 2;"><label style="font-size:.78rem;font-weight:700;">العنوان</label><input id="fsAddr" class="form-control"></div>' +
             '</div>' +
           '</div>' +
           '<div class="card">' +
@@ -245,7 +163,7 @@
         if (!nm) { alert('يرجى إدخال اسم المورد'); return; }
         d.suppliers.push({
           id: 's_' + Date.now().toString(36),
-          code: 'S-' + (d.suppliers.length + 101),
+          code: autoSuppCode,
           name: nm,
           vendorType: document.getElementById('fsType').value,
           phone: document.getElementById('fsPhone').value.trim(),
@@ -261,16 +179,17 @@
     };
 
     // =========================================================
-    // د) صفحة مواصفات الموظف الكاملة (employee_form_full)
+    // ج) صفحة مواصفات الموظف الكاملة (employee_form_full)
     // =========================================================
     app.modules.employee_form_full = function (container, appRef) {
       var d = appRef.db;
+      var autoEmpCode = nextCode(d.employees, 'EMP-', 100);
       var rolesObj = d.rbacRoles || { admin: { name: 'مدير عام' }, cashier: { name: 'كاشير' }, storekeeper: { name: 'أمين مخزن' }, accountant: { name: 'محاسب' } };
       var roleOpts = Object.keys(rolesObj).map(function (k) { return '<option value="' + k + '">' + rolesObj[k].name + '</option>'; }).join('');
 
       container.innerHTML =
         '<div class="page-header">' +
-          '<h2 class="page-title">👔 بطاقة ملف ومواصفات موظف جديد (ملف متكامل)</h2>' +
+          '<h2 class="page-title">👔 بطاقة ملف ومواصفات موظف جديد (' + autoEmpCode + ')</h2>' +
           '<div style="display:flex;gap:8px;">' +
             '<button type="button" id="feSaveBtn" class="btn btn-primary">💾 حفظ ملف الموظف</button>' +
             '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'employees\')">← رجوع للموظفين</button>' +
@@ -280,11 +199,12 @@
           '<div class="card" style="margin:0;">' +
             '<h4 style="margin:0 0 12px;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">1️⃣ البيانات الشخصية والمؤهلات</h4>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+              '<div><label style="font-size:.78rem;font-weight:700;">كود الموظف (تلقائي)</label><input class="form-control" value="' + autoEmpCode + '" readonly style="background:#f8fafc;font-weight:800;"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">الاسم الرباعي *</label><input id="feName" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">رقم الهاتف / واتساب *</label><input id="fePhone" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">الرقم القومي / الإقامة</label><input id="feNatId" class="form-control"></div>' +
               '<div><label style="font-size:.78rem;font-weight:700;">الجنسية</label><input id="feNationality" class="form-control" value="مصري"></div>' +
-              '<div style="grid-column:span 2;"><label style="font-size:.78rem;font-weight:700;">العنوان بالتفصيل</label><input id="feAddress" class="form-control"></div>' +
+              '<div><label style="font-size:.78rem;font-weight:700;">العنوان بالتفصيل</label><input id="feAddress" class="form-control"></div>' +
             '</div>' +
           '</div>' +
           '<div class="card" style="margin:0;">' +
@@ -318,6 +238,7 @@
         var un = document.getElementById('feUser').value.trim();
         d.employees.push({
           id: 'emp_' + Date.now().toString(36),
+          code: autoEmpCode,
           name: nm,
           phone: document.getElementById('fePhone').value.trim(),
           natId: document.getElementById('feNatId').value.trim(),
@@ -346,18 +267,4 @@
   }
 
   initFullEntityPages();
-    // إزالة كبسولة رقم الدعم المكررة من الشريط العلوي نهائياً لإبقائه داخل قائمة الحساب فقط
-  function removeHeaderSupportPill() {
-    var topbar = document.querySelector('.topbar');
-    if (!topbar) return;
-    topbar.querySelectorAll('button, a, span, div').forEach(function (el) {
-      if (el.id === 'btnHeaderSupport' || (el.classList && el.classList.contains('top-pill') && el.textContent.indexOf('SUP-') !== -1)) {
-        el.remove();
-      }
-    });
-  }
-  removeHeaderSupportPill();
-  var topbarObs = new MutationObserver(removeHeaderSupportPill);
-  if (document.body) topbarObs.observe(document.body, { childList: true, subtree: true });
-
 })();

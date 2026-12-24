@@ -1,33 +1,37 @@
 (function () {
-    // فتح الصلاحية لشاشات الذكاء الاصطناعي والعملات في نظام الأمان (RBAC / Security Lock)
-  if (window.Korvexa) {
-    // 1. تسجيل الشاشات في قوائم الصلاحيات إذا كانت موجودة
-    ['ai_center', 'sys_currencies'].forEach(function (route) {
-      if (Array.isArray(Korvexa.allowedRoutes) && Korvexa.allowedRoutes.indexOf(route) === -1) {
-        Korvexa.allowedRoutes.push(route);
-      }
-      if (Korvexa.permissions && typeof Korvexa.permissions === 'object') {
-        Korvexa.permissions[route] = true;
-      }
-    });
+  if (!window.Korvexa) return;
 
-    // 2. تجاوز حظر الأمان لشاشات ai_center و sys_currencies
-    var origNav = Korvexa.navigate.bind(Korvexa);
-    Korvexa.navigate = function (routeId) {
-      if (routeId === 'ai_center' || routeId === 'sys_currencies') {
-        localStorage.setItem('kv_last_route', routeId);
-        var container = document.getElementById('mainContent');
-        if (container && typeof Korvexa.modules[routeId] === 'function') {
-          Korvexa.modules[routeId](container, Korvexa);
-          return;
-        }
-      }
-      origNav(routeId);
-    };
-  }
+  // 1. تجاوز قفل الصلاحيات (RBAC / Security Lock) لشاشات الذكاء الاصطناعي والعملات
+  ['ai_center', 'sys_currencies'].forEach(function (route) {
+    if (Array.isArray(Korvexa.allowedRoutes) && Korvexa.allowedRoutes.indexOf(route) === -1) {
+      Korvexa.allowedRoutes.push(route);
+    }
+    if (Korvexa.permissions && typeof Korvexa.permissions === 'object') {
+      Korvexa.permissions[route] = true;
+    }
+  });
 
-  // 1. إضافة الموديول في القائمة الجانبية
-  if (window.Korvexa && Array.isArray(Korvexa.navTree)) {
+  var origNav = Korvexa.navigate.bind(Korvexa);
+  Korvexa.navigate = function (routeId) {
+    if (routeId === 'ai_center' || routeId === 'sys_currencies') {
+      localStorage.setItem('kv_last_route', routeId);
+      document.querySelectorAll('.sb-btn, .sb-sub-btn').forEach(function (b) {
+        b.classList.remove('active', 'active-sub');
+      });
+      var activeEl = document.querySelector('[data-nav-id="' + routeId + '"]');
+      if (activeEl) activeEl.classList.add('active');
+
+      var container = document.getElementById('mainContent');
+      if (container && typeof Korvexa.modules[routeId] === 'function') {
+        Korvexa.modules[routeId](container, Korvexa);
+        return;
+      }
+    }
+    origNav(routeId);
+  };
+
+  // 2. إضافة قسم مركز الذكاء الاصطناعي في القائمة الجانبية
+  if (Array.isArray(Korvexa.navTree)) {
     var exists = Korvexa.navTree.some(function (n) { return n.id === 'ai_center'; });
     if (!exists) {
       Korvexa.navTree.splice(1, 0, {
@@ -41,7 +45,7 @@
     }
   }
 
-  // 2. توجيه زر "ربط الذكاء الاصطناعي" العلوي تلقائياً إلى المركز
+  // 3. ربط زر "ربط الذكاء الاصطناعي" الموجود في الشريط العلوي تلقائياً
   function hookTopAiButton() {
     document.querySelectorAll('button, a, .top-pill').forEach(function (el) {
       if (el.textContent && el.textContent.indexOf('الذكاء الاصطناعي') !== -1 && !el.dataset.aiHooked) {
@@ -56,7 +60,7 @@
   }
   setInterval(hookTopAiButton, 1000);
 
-  // 3. شاشة مركز الذكاء الاصطناعي
+  // 4. واجهة ومنطق مركز الذكاء الاصطناعي والتحليلات الذكية
   Korvexa.modules.ai_center = function (container, app) {
     var db = app.db;
     var cur = (db.settings && db.settings.currency) || 'ج.م';
@@ -221,21 +225,25 @@
     }
 
     function getScopedSnapshot(scope) {
-      if (scope === 'sales') return { invoices: db.invoices, customers: db.customers, quotes: db.quotes };
+      if (scope === 'sales') return { invoices: db.invoices, salesOrders: db.salesOrders, quotes: db.quotes, customers: db.customers };
       if (scope === 'inventory') return { products: db.products, warehouses: db.warehouses, vouchers: db.vouchers };
-      if (scope === 'finance') return { accounts: db.accounts, expenses: db.expenses, receipts: db.receipts, checks: db.checks };
+      if (scope === 'finance') return { accounts: db.accounts, journal: db.journal, expenses: db.expenses, receipts: db.receipts, checks: db.checks };
       if (scope === 'hr') return { employees: db.employees, payrollRuns: db.payrollRuns, loans: db.loans };
       if (scope === 'fleet') return { vehicles: db.vehicles, trips: db.fleetTrips, maintenance: db.fleetMaintenance };
       if (scope === 'mfg') return { boms: db.boms, mfgOrders: db.mfgOrders, plans: db.productionPlans };
       return {
         company: db.settings.companyName,
         currency: cur,
-        invoices: db.invoices,
-        productsCount: (db.products || []).length,
-        customersCount: (db.customers || []).length,
-        expenses: db.expenses,
-        employeesCount: (db.employees || []).length,
-        vehiclesCount: (db.vehicles || []).length
+        salesTotal: (db.invoices || []).reduce(function (s, i) { return s + Number(i.total || 0); }, 0),
+        purchasesTotal: (db.purchases || []).reduce(function (s, p) { return s + Number(p.total || 0); }, 0),
+        expensesTotal: (db.expenses || []).reduce(function (s, e) { return s + Number(e.amount || 0); }, 0),
+        counts: {
+          invoices: (db.invoices || []).length,
+          products: (db.products || []).length,
+          customers: (db.customers || []).length,
+          employees: (db.employees || []).length,
+          vehicles: (db.vehicles || []).length
+        }
       };
     }
 
@@ -245,19 +253,20 @@
         app.toast('⚠️ أدخل مفتاح Gemini API أولاً من الإعدادات -> API والمزامنة');
         return null;
       }
-      var baseUrl = 'https://googleapis.com';
-      var path = '/v1beta/models/gemini-2.5-flash:generateContent';
-      var res = await fetch(baseUrl + path, {
+      var host = 'https://googleapis.com';
+      var endpoint = host + '/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(apiKey.trim());
+      var res = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey
-        },
-        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }]
+        })
       });
       var data = await res.json();
-      if (data.error) {
-        app.toast('⚠️ خطأ من Gemini: ' + data.error.message);
+      if (!res.ok || data.error) {
+        var errMsg = (data.error && data.error.message) || ('HTTP ' + res.status);
+        app.toast('⚠️ سبب الرفض: ' + errMsg);
+        console.error('Gemini API Error:', data);
         return null;
       }
       return (data.candidates && data.candidates[0].content.parts[0].text) || null;
@@ -285,7 +294,7 @@
           render();
         }
       } catch (e) {
-        app.toast('❌ تعذر الاتصال بخدمة الذكاء الاصطناعي');
+        app.toast('❌ تعذر الاتصال بالإنترنت أو خدمة Gemini');
       } finally {
         btn.disabled = false;
         btn.textContent = oldTxt;

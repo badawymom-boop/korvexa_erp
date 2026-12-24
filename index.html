@@ -382,7 +382,7 @@
     </div>
   </section>
 
-  <!-- نافذة عرض الفيديو التوضيحي / العرض الحي للنظام -->
+  <!-- نافذة عرض الفيديو التوضيحي / العرض الترويجي المتحرك -->
   <div id="videoModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.9);z-index:9999;align-items:center;justify-content:center;padding:20px;">
     <div style="background:#fff;max-width:760px;width:100%;border-radius:18px;overflow:hidden;box-shadow:0 25px 50px rgba(0,0,0,0.45);">
       <div style="background:#0f172a;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;">
@@ -393,7 +393,7 @@
         <div id="vmPlayerContainer" style="border-radius:12px;overflow:hidden;margin-bottom:14px;"></div>
         <p id="vmDesc" style="font-size:.9rem;color:#475569;margin-bottom:14px;"></p>
         <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-          <a id="vmTryLiveBtn" href="app.html" class="btn btn-primary">🚀 افتح هذه الشاشة وجرّبها عملياً الآن</a>
+          <a id="vmTryLiveBtn" href="app.html" class="btn btn-primary">🚀 ادخل للوحة التحكم وجرّب النظام الآن</a>
           <button type="button" onclick="closeKorvexaVideoModal()" class="btn btn-outline">إغلاق</button>
         </div>
       </div>
@@ -492,19 +492,47 @@
         });
       }
 
-      // 3. مشغل الفيديو التوضيحي والمعاينة الحية
+      // 3. مشغل العرض الترويجي المتحرك التفاعلي داخل النافذة
+      var demoSlidesMap = {
+        vid1: [
+          { icon: '📊', step: 'الخطوة 1 من 3', title: 'لوحة تحكم لحظية شاملة', text: 'متابعة فورية للمبيعات، الأرباح، السيولة بالخزائن، وأرصدة المخزون في شاشة واحدة.' },
+          { icon: '📒', step: 'الخطوة 2 من 3', title: 'قيود محاسبية تلقائية 100%', text: 'كل فاتورة بيع أو شراء أو مصروف تولّد قيدها المزدوج في شجرة الحسابات بدون تدخل يدوي.' },
+          { icon: '🤖', step: 'الخطوة 3 من 3', title: 'مساعد الذكاء الاصطناعي Korvexa AI', text: 'اسأل النظام بالعربية عن أي تقرير أو تحليل مالي وسيولّده لك بالرسوم البيانية فوراً.' }
+        ],
+        vid2: [
+          { icon: '🧾', step: 'الخطوة 1 من 3', title: 'فواتير سريعة ووحدات متعددة', text: 'البيع والشراء بالقطعة أو الكرتونة أو الطن أو الكيلو مع تحويل الوحدات تلقائياً.' },
+          { icon: '⚖️', step: 'الخطوة 2 من 3', title: 'تقييم المخزون بمعايير IAS 2', text: 'حساب دقيق للمتوسط المرجح للتكلفة (WAC) والوارد أولاً يُصرف أولاً (FIFO).' },
+          { icon: '🛒', step: 'الخطوة 3 من 3', title: 'شاشة كاشير POS بالباركود', text: 'إصدار إيصالات حرارية 80mm وربط التحصيل بالخزينة أو إنستا باي أو الفيزا.' }
+        ],
+        vid3: [
+          { icon: '🏭', step: 'الخطوة 1 من 3', title: 'التصنيع وقوائم المكونات (BOM)', text: 'صرف الخامات بإذن مخزني مسلسل واستلام المنتج التام وحساب تكلفة القطعة الواحدة.' },
+          { icon: '🏗️', step: 'الخطوة 2 من 3', title: 'المقاولات وإدارة المواقع', text: 'متابعة المستخلصات، محجوز الضمان، خامات وعمالة ومعدات كل موقع على حدة.' },
+          { icon: '🚛', step: 'الخطوة 3 من 3', title: 'إدارة الأسطول والسيارات', text: 'تتبع مصروفات الوقود والزيت والصيانة والكاوتش لكل سيارة كمركز تكلفة مستقل.' }
+        ],
+        vid4: [
+          { icon: '🌊', step: 'الخطوة 1 من 3', title: 'التدفقات النقدية ورأس المال العامل', text: 'تحليل شامل للتدفقات التشغيلية والاستثمارية ومعدل دوران المخزون ورأس المال.' },
+          { icon: '🏆', step: 'الخطوة 2 من 3', title: 'حاسبة عمولات المناديب الديناميكية', text: 'تحديد نسبة العمولة والفترة وتصنيف العملاء لحساب مستحقات المناديب بدقة.' },
+          { icon: '📈', step: 'الخطوة 3 من 3', title: '132+ تقرير تفاعلي بالرسوم البيانية', text: 'طباعة احترافية وتصدير مباشر إلى Excel بضغطة زر واحدة.' }
+        ]
+      };
+
+      var activeSlideTimer = null;
+
       window.closeKorvexaVideoModal = function () {
         document.getElementById('videoModal').style.display = 'none';
         document.getElementById('vmPlayerContainer').innerHTML = '';
+        if (activeSlideTimer) { clearInterval(activeSlideTimer); activeSlideTimer = null; }
       };
 
       document.querySelectorAll('.video-card').forEach(function (card, idx) {
         card.onclick = function () {
+          if (activeSlideTimer) { clearInterval(activeSlideTimer); activeSlideTimer = null; }
+          var vKey = 'vid' + (idx + 1);
           var vInfo = (mediaCfg.videos && mediaCfg.videos[idx]) || {
+            id: vKey,
             title: card.getAttribute('data-vtitle'),
             desc: card.getAttribute('data-vdesc'),
-            youtubeEmbedId: '',
-            demoRoute: 'dashboard'
+            youtubeEmbedId: ''
           };
 
           document.getElementById('vmTitle').textContent = vInfo.title;
@@ -514,16 +542,34 @@
           if (vInfo.youtubeEmbedId) {
             playerBox.innerHTML = '<iframe width="100%" height="380" src="https://youtube.com' + vInfo.youtubeEmbedId + '?autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
           } else {
-            playerBox.innerHTML =
-              '<div style="background:linear-gradient(135deg,#0f172a,#065f46);color:#fff;padding:34px 20px;border-radius:12px;">' +
-                '<div style="font-size:2.6rem;margin-bottom:8px;">🖥️✨</div>' +
-                '<div style="font-weight:900;font-size:1.1rem;color:#34d399;margin-bottom:6px;">معاينة تفاعلية مباشرة — ' + vInfo.title + '</div>' +
-                '<div style="font-size:.84rem;color:#cbd5e1;">اضغط على الزر الأخضر بالأسفل للدخول الفوري إلى هذه الوحدة وتجربتها ببيانات حية</div>' +
-              '</div>';
+            var slides = demoSlidesMap[vKey] || demoSlidesMap.vid1;
+            var curSlide = 0;
+
+            function renderAnimatedSlide() {
+              var s = slides[curSlide];
+              playerBox.innerHTML =
+                '<div style="background:linear-gradient(135deg,#0f172a,#064e3b);color:#fff;padding:36px 24px;border-radius:14px;min-height:250px;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;">' +
+                  '<span style="background:rgba(16,185,129,0.2);border:1px solid #34d399;color:#6ee7b7;padding:3px 12px;border-radius:99px;font-size:.76rem;font-weight:800;margin-bottom:12px;">▶ عرض توضيحي تفاعلي • ' + s.step + '</span>' +
+                  '<div style="font-size:3rem;margin-bottom:10px;">' + s.icon + '</div>' +
+                  '<h3 style="font-size:1.2rem;font-weight:900;color:#fff;margin-bottom:8px;">' + s.title + '</h3>' +
+                  '<p style="font-size:.9rem;color:#cbd5e1;max-width:520px;line-height:1.7;">' + s.text + '</p>' +
+                  '<div style="display:flex;gap:8px;margin-top:18px;">' +
+                    slides.map(function (_, i) {
+                      return '<span style="width:' + (i === curSlide ? '24px' : '8px') + ';height:8px;border-radius:99px;background:' + (i === curSlide ? '#10b981' : 'rgba(255,255,255,0.3)') + ';transition:.3s;"></span>';
+                    }).join('') +
+                  '</div>' +
+                '</div>';
+            }
+
+            renderAnimatedSlide();
+            activeSlideTimer = setInterval(function () {
+              curSlide = (curSlide + 1) % slides.length;
+              renderAnimatedSlide();
+            }, 3500);
           }
 
           document.getElementById('vmTryLiveBtn').onclick = function () {
-            if (vInfo.demoRoute) localStorage.setItem('kv_last_route', vInfo.demoRoute);
+            localStorage.setItem('kv_last_route', 'dashboard');
           };
 
           document.getElementById('videoModal').style.display = 'flex';

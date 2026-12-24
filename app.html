@@ -707,13 +707,23 @@
               '<div class="form-group"><label>نسبة الضريبة %</label><input id="stVat" type="number" class="form-control" value="' + s.taxRate + '"></div>' +
             '</div><button type="button" id="btnSaveSt" class="btn btn-primary">💾 حفظ</button></div>';
           document.getElementById('btnSaveSt').onclick = function () { s.taxNo = document.getElementById('stNo').value; s.taxRate = Number(document.getElementById('stVat').value); self.saveDB(); };
-        } else if (routeId === 'sys_api') {
+                } else if (routeId === 'sys_api') {
           container.innerHTML =
-            '<div class="page-header"><h2 class="page-title">🔌 API والمزامنة السحابية (Supabase)</h2></div>' +
-            '<div class="card"><div class="form-group"><label>Project URL</label><input id="saUrl" class="form-control" value="' + (s.supabaseUrl || '') + '"></div>' +
-            '<div class="form-group"><label>Anon Key</label><input id="saKey" class="form-control" value="' + (s.supabaseKey || '') + '"></div>' +
-            '<button type="button" id="btnSaveSa" class="btn btn-primary">💾 حفظ</button> <button type="button" class="btn btn-info" onclick="Korvexa.syncCloud(false)">☁️ اختبار المزامنة</button></div>';
-          document.getElementById('btnSaveSa').onclick = function () { s.supabaseUrl = document.getElementById('saUrl').value; s.supabaseKey = document.getElementById('saKey').value; self.saveDB(); };
+            '<div class="page-header"><h2 class="page-title">🔌 API والمزامنة السحابية والذكاء الاصطناعي</h2></div>' +
+            '<div class="card">' +
+              '<div class="form-group"><label>✨ مفتاح Gemini API (لتشغيل مركز الذكاء الاصطناعي)</label><input id="saGemini" type="password" class="form-control" placeholder="AIzaSy..." value="' + (s.geminiApiKey || '') + '"></div>' +
+              '<hr style="border:0;border-top:1px solid var(--border);margin:16px 0;">' +
+              '<div class="form-group"><label>Supabase Project URL</label><input id="saUrl" class="form-control" value="' + (s.supabaseUrl || '') + '"></div>' +
+              '<div class="form-group"><label>Supabase Anon Key</label><input id="saKey" class="form-control" value="' + (s.supabaseKey || '') + '"></div>' +
+              '<button type="button" id="btnSaveSa" class="btn btn-primary">💾 حفظ الإعدادات</button> ' +
+              '<button type="button" class="btn btn-info" onclick="Korvexa.syncCloud(false)">☁️ اختبار المزامنة</button>' +
+            '</div>';
+          document.getElementById('btnSaveSa').onclick = function () {
+            s.geminiApiKey = document.getElementById('saGemini').value.trim();
+            s.supabaseUrl = document.getElementById('saUrl').value.trim();
+            s.supabaseKey = document.getElementById('saKey').value.trim();
+            self.saveDB();
+          };
         } else if (routeId === 'sys_branding') {
           container.innerHTML =
             '<div class="page-header"><h2 class="page-title">🎨 ألوان النظام</h2></div>' +
@@ -875,5 +885,6 @@ setTimeout(function () {
   <script src="korvexa-reports-pro.js?v=18"></script>
   <script src="korvexa-analytics.js"></script>
   <script src="simplebar.min.js"></script>
+  <script src="korvexa-ai.js?v=1"></script>
 </body>
 </html>

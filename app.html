@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Korvexa Cloud ERP — منصة إدارة الأعمال السحابية متعددة القطاعات</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
   <link href="https://googleapis.com" rel="stylesheet" />
 
   <style>
@@ -90,10 +92,10 @@
     .topbar-right, .topbar-left { display: flex; align-items: center; gap: 8px; }
     .top-pill { background: rgba(255,255,255,0.95); color: #1e293b; border: none; border-radius: 7px; padding: 5px 11px; font-family: 'Cairo', sans-serif; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 
-      .workspace { display: flex; height: calc(100vh - 54px); overflow: hidden; }
+    .workspace { display: flex; height: calc(100vh - 54px); overflow: hidden; }
 
     .sidebar { width: 260px; min-width: 260px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; transition: width 0.2s ease, min-width 0.2s ease; height: 100%; overflow: hidden; }
-    .sb-scroll-area { flex: 1; min-height: 0; max-height: calc(100vh - 108px); }
+    .sb-scroll-area { flex: 1; min-height: 0; max-height: calc(100vh - 108px); overflow-y: auto; }
     .sb-footer { flex-shrink: 0; }
 
     body.sb-collapsed .sidebar { width: 62px; min-width: 62px; }
@@ -116,8 +118,7 @@
 
     .sb-footer { padding: 10px 12px; border-top: 1px solid var(--border); background: #f8fafc; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
 
-      .main-area { flex: 1; min-width: 0; height: 100%; max-height: calc(100vh - 54px); }
-
+    .main-area { flex: 1; min-width: 0; height: 100%; max-height: calc(100vh - 54px); overflow-y: auto; }
     .main-inner { padding: 18px 22px 40px; }
 
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; box-shadow: 0 1px 2px rgba(15,23,42,0.03); margin-bottom: 16px; }
@@ -224,6 +225,7 @@
   </div>
 
   <div id="toastBox"></div>
+
   <script>
     window.Korvexa = {
       session: null,
@@ -251,6 +253,7 @@
 
       toast: function (msg) {
         var box = document.getElementById('toastBox');
+        if (!box) return;
         box.textContent = msg;
         box.style.display = 'block';
         clearTimeout(this._t);
@@ -284,9 +287,9 @@
               hr: true,
               payroll: true,
               fleet: (sec === 'commercial' || sec === 'fleet' || sec === 'all'),
-              education: (sec === 'education' || sec === 'all'),
-              medical: (sec === 'medical' || sec === 'all'),
-              contracting: (sec === 'contracting' || sec === 'all')
+              education: (sec === 'education' || sec === 'edu' || sec === 'all'),
+              medical: (sec === 'medical' || sec === 'med' || sec === 'all'),
+              contracting: (sec === 'contracting' || sec === 'con' || sec === 'all')
             },
             categories: ['عام', 'خامات', 'منتج تام'],
             brands: ['بدون علامة'],
@@ -334,6 +337,7 @@
           updatedAt: new Date().toISOString()
         };
       },
+
       loadDB: function () {
         var raw = localStorage.getItem(this.getStorageKey());
         if (raw) {
@@ -546,7 +550,30 @@
         }
       ],
 
-              if (!node.children) {
+      buildSidebar: function () {
+        var self = this;
+        var menu = document.getElementById('sidebarMenu');
+        if (!menu) return;
+        menu.innerHTML = '';
+        var enabled = (this.db && this.db.settings && this.db.settings.enabledApps) || {};
+
+        (this.navTree || []).forEach(function (node) {
+          if (node.appKey && enabled[node.appKey] === false) return;
+
+          var grp = document.createElement('div');
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sb-btn';
+          btn.dataset.navId = node.id;
+          btn.innerHTML =
+            '<span class="sb-btn-left">' +
+              '<span class="sb-ico">' + (node.icon || '📁') + '</span>' +
+              '<span class="sb-txt">' + node.title + '</span>' +
+            '</span>' +
+            (node.children ? '<span class="sb-arrow">▼</span>' : '');
+          grp.appendChild(btn);
+
+          if (!node.children) {
             btn.onclick = function () { self.navigate(node.id); };
           } else {
             var subBox = document.createElement('div');
@@ -565,7 +592,10 @@
               var wasOpen = subBox.classList.contains('open');
               menu.querySelectorAll('.sb-sub').forEach(function (s) { s.classList.remove('open'); });
               menu.querySelectorAll('.sb-btn').forEach(function (b) { b.classList.remove('open'); });
-              if (!wasOpen) { subBox.classList.add('open'); btn.classList.add('open'); }
+              if (!wasOpen) {
+                subBox.classList.add('open');
+                btn.classList.add('open');
+              }
             };
             grp.appendChild(subBox);
           }
@@ -573,8 +603,29 @@
         });
       },
 
-              } else {
-            activeEl.classList.add('active');
+      navigate: function (routeId) {
+        if (!routeId) routeId = 'dashboard';
+        localStorage.setItem('kv_last_route', routeId);
+
+        var menu = document.getElementById('sidebarMenu');
+        if (menu) {
+          menu.querySelectorAll('.sb-btn, .sb-sub-btn').forEach(function (el) {
+            el.classList.remove('active', 'active-sub');
+          });
+          var activeEl = menu.querySelector('[data-nav-id="' + routeId + '"]');
+          if (activeEl) {
+            if (activeEl.classList.contains('sb-sub-btn')) {
+              activeEl.classList.add('active-sub');
+              var parentSub = activeEl.closest('.sb-sub');
+              if (parentSub) {
+                parentSub.classList.add('open');
+                if (parentSub.previousElementSibling) {
+                  parentSub.previousElementSibling.classList.add('active', 'open');
+                }
+              }
+            } else {
+              activeEl.classList.add('active');
+            }
           }
         }
 
@@ -582,6 +633,8 @@
         if (scrollWrapper) scrollWrapper.scrollTop = 0;
 
         var container = document.getElementById('mainContent');
+        if (!container) return;
+
         if (routeId === 'dashboard') this.renderDashboard(container);
         else if (routeId.indexOf('sys_') === 0) this.renderSystemSettingsPage(container, routeId);
         else if (routeId.indexOf('settings_') === 0) this.renderModuleSettingsHub(container, routeId);
@@ -675,7 +728,7 @@
               '<div class="form-group"><label>نسبة الضريبة %</label><input id="stVat" type="number" class="form-control" value="' + s.taxRate + '"></div>' +
             '</div><button type="button" id="btnSaveSt" class="btn btn-primary">💾 حفظ</button></div>';
           document.getElementById('btnSaveSt').onclick = function () { s.taxNo = document.getElementById('stNo').value; s.taxRate = Number(document.getElementById('stVat').value); self.saveDB(); };
-                      } else if (routeId === 'sys_api') {
+        } else if (routeId === 'sys_api') {
           container.innerHTML =
             '<div class="page-header"><h2 class="page-title">🔌 API والمزامنة السحابية والذكاء الاصطناعي</h2></div>' +
             '<div class="card">' +
@@ -741,117 +794,83 @@
           '</div>' +
           '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px;">' +
             '<div class="card"><div style="color:#64748b;font-size:.82rem;">إجمالي المبيعات</div><div style="font-size:1.3rem;font-weight:800;color:var(--primary-dark);">' + totalSales.toFixed(2) + ' ' + cur + '</div></div>' +
-            '<div class="card"><div style="color:#64748b;font-size:.82rem;">المحصّل فعلياً</div><div style="font-size:1.3rem;font-weight:800;color:#2563eb;">' + paidSales.toFixed(2) + ' ' + cur + '</div></div>' +
-            '<div class="card"><div style="color:#64748b;font-size:.82rem;">ذمم العملاء (الآجل)</div><div style="font-size:1.3rem;font-weight:800;color:#dc2626;">' + unpaidSales.toFixed(2) + ' ' + cur + '</div></div>' +
-            '<div class="card"><div style="color:#64748b;font-size:.82rem;">القيود المحاسبية</div><div style="font-size:1.3rem;font-weight:800;">' + d.journal.length + ' قيد</div></div>' +
-          '</div>' +
-          '<div class="card" style="display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:center;">' +
-            '<div><h4 style="margin:0 0 10px;">🕒 أحدث الفواتير</h4>' +
-              (d.invoices.length
-                ? '<table class="kv-table"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody>' +
-                  d.invoices.slice(0, 5).map(function (iv) {
-                    var rem = Number(iv.total || 0) - Number(iv.paid || 0);
-                    return '<tr><td><b>#' + iv.no + '</b></td><td>' + iv.date + '</td><td>' + iv.customerName + '</td><td><b>' + Number(iv.total).toFixed(2) + '</b></td><td>' +
-                      (rem <= 0 ? '<span class="badge badge-green">مدفوعة</span>' : '<span class="badge badge-red">متبقي ' + rem.toFixed(2) + '</span>') + '</td></tr>';
-                  }).join('') + '</tbody></table>'
-                : '<div style="text-align:center;padding:20px;color:#64748b;">لا توجد فواتير مسجلة بعد.</div>') +
-            '</div>' +
-            '<div style="text-align:center;border-right:1px solid #f1f5f9;padding-right:16px;">' +
-              '<h4 style="margin:0 0 10px;">🍩 حالة التحصيل</h4>' +
-              '<svg viewBox="0 0 100 100" style="width:135px;height:135px;transform:rotate(-90deg);">' +
-                '<circle cx="50" cy="50" r="40" fill="transparent" stroke="#ef4444" stroke-width="14"></circle>' +
-                '<circle cx="50" cy="50" r="40" fill="transparent" stroke="var(--primary)" stroke-width="14" stroke-dasharray="' + dashPaid + ' 251.2"></circle>' +
-              '</svg>' +
-              '<div style="margin-top:8px;font-size:.82rem;font-weight:700;"><span style="color:var(--primary-dark);">● مدفوعة (' + paidPct + '%)</span> &nbsp; <span style="color:#ef4444;">● آجلة (' + (100 - paidPct) + '%)</span></div>' +
-            '</div>' +
-          '</div>';
-
-        container.querySelectorAll('.q-card').forEach(function (c) {
-          c.onclick = function () { self.navigate(c.getAttribute('data-go')); };
-        });
-      },
-
-      boot: function () {
-        var self = this;
-        var savedTheme = localStorage.getItem('kv_cloud_theme') || 'emerald';
-        this.applyTheme(savedTheme);
-        document.getElementById('themeSelector').value = savedTheme;
-        document.getElementById('themeSelector').onchange = function () { self.applyTheme(this.value); };
-        document.getElementById('btnToggleSb').onclick = function () { document.body.classList.toggle('sb-collapsed'); };
-        document.getElementById('btnQuickSync').onclick = function () { self.syncCloud(false); };
-        document.getElementById('btnDoLogin').onclick = function () {
-          var tenant = document.getElementById('loginTenant').value.trim() || 'شركتي';
-          var sector = document.getElementById('loginSector').value;
-          var user = document.getElementById('loginUser').value.trim();
-          var pass = document.getElementById('loginPass').value.trim();
-          if (!user || !pass) return;
-          self.session = { tenant: tenant, sector: sector, user: user };
-          localStorage.setItem('kv_cloud_session', JSON.stringify(self.session));
-          self.enterApp(true);
-        };
-        document.getElementById('btnLogout').onclick = function () { localStorage.removeItem('kv_cloud_session'); location.reload(); };
-        var savedSess = localStorage.getItem('kv_cloud_session');
-        if (savedSess) { try { this.session = JSON.parse(savedSess); this.enterApp(false); } catch (e) {} }
-      },
-
-      enterApp: function (isNewLogin) {
-        this.loadDB();
-        if (isNewLogin) {
-          this.db.loginLogs = this.db.loginLogs || [];
-          this.db.loginLogs.unshift({ user: this.session.user, tenant: this.session.tenant, time: new Date().toLocaleString('ar-EG') });
-          this.saveDB(true);
-        }
-        document.getElementById('loginScreen').style.display = 'none';
-        document.getElementById('appShell').style.display = 'flex';
-        document.getElementById('hdrTenantName').textContent = this.db.settings.companyName;
-        document.getElementById('sbUserName').textContent = this.session.user;
-        this.buildSidebar();
-        this.navigate(localStorage.getItem('kv_last_route') || 'dashboard');
-        this.buildSidebar();
+            '<div class="card"><div style="color:#64748b;font-size:.82rem;">المحصّل فعلياً</div><div style="font-size:1.3rem;font-weight:800;color:#2563eb;">' + paidSales.toFixed(2) + '' + cur + '' +'ذمم العملاء (الآجل)' + unpaidSales.toFixed(2) + ' ' + cur + '' +'القيود المحاسبية' + d.journal.length + ' قيد' +
+'' +
+'' +
+'🕒 أحدث الفواتير' +
+(d.invoices.length
+? 'رقم الفاتورةالتاريخالعميلالإجماليالحالة' +
+d.invoices.slice(0, 5).map(function (iv) {
+var rem = Number(iv.total || 0) - Number(iv.paid || 0);
+return '#' + iv.no + '' + iv.date + '' + iv.customerName + '' + Number(iv.total).toFixed(2) + '' +
+(rem <= 0 ? 'مدفوعة' : 'متبقي ' + rem.toFixed(2) + '') + '';
+}).join('') + ''
+: 'لا توجد فواتير مسجلة بعد.') +
+'' +
+'' +
+'🍩 حالة التحصيل' +
+'' +
+'' +
+'' +
+'' +
+'● مدفوعة (' + paidPct + '%)   ● آجلة (' + (100 - paidPct) + '%)' +
+'' +
+'';
+container.querySelectorAll('.q-card').forEach(function (c) {
+c.onclick = function () { self.navigate(c.getAttribute('data-go')); };
+});
+},
+boot: function () {
+var self = this;
+var savedTheme = localStorage.getItem('kv_cloud_theme') || 'emerald';
+this.applyTheme(savedTheme);
+document.getElementById('themeSelector').value = savedTheme;
+document.getElementById('themeSelector').onchange = function () { self.applyTheme(this.value); };
+document.getElementById('btnToggleSb').onclick = function () { document.body.classList.toggle('sb-collapsed'); };
+document.getElementById('btnQuickSync').onclick = function () { self.syncCloud(false); };
+document.getElementById('btnDoLogin').onclick = function () {
+var tenant = document.getElementById('loginTenant').value.trim() || 'شركتي';
+var sector = document.getElementById('loginSector').value;
+var user = document.getElementById('loginUser').value.trim();
+var pass = document.getElementById('loginPass').value.trim();
+if (!user || !pass) return;
+self.session = { tenant: tenant, sector: sector, user: user };
+localStorage.setItem('kv_cloud_session', JSON.stringify(self.session));
+self.enterApp(true);
+};
+document.getElementById('btnLogout').onclick = function () { localStorage.removeItem('kv_cloud_session'); location.reload(); };
+var savedSess = localStorage.getItem('kv_cloud_session');
+if (savedSess) { try { this.session = JSON.parse(savedSess); this.enterApp(false); } catch (e) {} }
+},
+enterApp: function (isNewLogin) {
+this.loadDB();
+if (isNewLogin) {
+this.db.loginLogs = this.db.loginLogs || [];
+this.db.loginLogs.unshift({ user: this.session.user, tenant: this.session.tenant, time: new Date().toLocaleString('ar-EG') });
+this.saveDB(true);
+}
+document.getElementById('loginScreen').style.display = 'none';
+document.getElementById('appShell').style.display = 'flex';
+document.getElementById('hdrTenantName').textContent = this.db.settings.companyName;
+document.getElementById('sbUserName').textContent = this.session.user;
+this.buildSidebar();
 this.navigate(localStorage.getItem('kv_last_route') || 'dashboard');
 setTimeout(function () {
-  var sbEl = document.querySelector('.sb-scroll-area');
-  var mainEl = document.querySelector('.main-area');
-  if (sbEl && sbEl.SimpleBar) sbEl.SimpleBar.recalculate();
-  if (mainEl && mainEl.SimpleBar) mainEl.SimpleBar.recalculate();
+var sbEl = document.querySelector('.sb-scroll-area');
+var mainEl = document.querySelector('.main-area');
+if (sbEl && sbEl.SimpleBar) sbEl.SimpleBar.recalculate();
+if (mainEl && mainEl.SimpleBar) mainEl.SimpleBar.recalculate();
 }, 150);
-
-      }
-    };
-
-     window.addEventListener('DOMContentLoaded', function () { window.Korvexa.boot(); });
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function(regs) {
-        regs.forEach(function(r) { r.unregister(); });
-      });
-    }
-    if ('caches' in window) {
-      caches.keys().then(function(names) {
-        names.forEach(function(n) { caches.delete(n); });
-      });
-    }
-      </script>
-   <script src="korvexa-core.js?v=1"></script>
-  <script src="korvexa-modules.js?v=1"></script>
-  <script src="korvexa-rbac.js?v=1"></script>
-  <script src="korvexa-support.js?v=1"></script>
-  <script src="korvexa-ui-pro.js?v=1"></script>
-  <script src="korvexa-engine-pro.js?v=1"></script>
-  <script src="korvexa-master-fix.js?v=1"></script>
-  <script src="korvexa-hr-suite.js?v=2"></script>
-  <script src="korvexa-crm-portal.js?v=2"></script>
-  <script src="korvexa-erp-core-pro.js?v=2"></script>
-  <script src="korvexa-products-pro.js?v=2"></script>
-  <script src="korvexa-entities-full.js?v=1"></script>
-  <script src="korvexa-security-lock.js?v=1"></script>
-  <script src="korvexa-accounting-pro.js?v=1"></script>
-  <script src="korvexa-brand-copy.js?v=7"></script>
-  <script src="korvexa-reports-pro.js?v=18"></script>
-  <script src="korvexa-analytics.js"></script>
-  <script src="korvexa-ai.js?v=5"></script>
-  <script src="korvexa-i18n-currency.js?v=5"></script>
-
-</body>
-</html>
-
+}
+};
+window.addEventListener('DOMContentLoaded', function () { window.Korvexa.boot(); });
+if ('serviceWorker' in navigator) {
+navigator.serviceWorker.getRegistrations().then(function(regs) {
+regs.forEach(function(r) { r.unregister(); });
+});
+}
+if ('caches' in window) {
+caches.keys().then(function(names) {
+names.forEach(function(n) { caches.delete(n); });
+});
+}

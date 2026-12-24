@@ -1,4 +1,4 @@
-/* korvexa-treasury-pro.js v2.0 — منظومة الخزائن والحسابات البنكية وطرق الدفع والتحويلات (مطابقة لتصميم دفترة + ربط محاسبي آلي) */
+/* korvexa-treasury-pro.js v3.0 — منظومة الخزائن والحسابات البنكية وطرق الدفع والتحويلات (إزالة التكرار في السايدبار + تصميم دفترة) */
 (function () {
   'use strict';
 
@@ -49,18 +49,21 @@
 
   function initTreasuryPro() {
     var app = window.Korvexa;
-    if (!app || app._treasuryProV2Done) return;
-    app._treasuryProV2Done = true;
+    if (!app || app._treasuryProV3Done) return;
+    app._treasuryProV3Done = true;
 
-    // 1. دمج القوائم في السايدبار
+    // 1. تنظيف القائمة الجانبية وإزالة التكرار وتوحيد "خزائن وحسابات بنكية"
     var origBuildSb = app.buildSidebar.bind(app);
     app.buildSidebar = function () {
       if (Array.isArray(app.navTree)) {
         var finGrp = app.navTree.find(function (n) { return n.id === 'grp_fin'; });
         if (finGrp && Array.isArray(finGrp.children)) {
-          if (!finGrp.children.some(function (c) { return c.id === 'treasuries_mgr'; })) {
-            finGrp.children.unshift({ id: 'treasuries_mgr', title: 'خزائن وحسابات بنكية' });
-          }
+          // حذف أي تكرار قديم لـ "خزائن وحسابات بنكية" أو "الخزائن" والإبقاء على النسخة الموحدة فقط
+          finGrp.children = finGrp.children.filter(function (c) {
+            return c.id !== 'treasuries_mgr' && c.id !== 'treasury' && c.id !== 'banks' && (c.title || '').indexOf('خزائن وحسابات') === -1;
+          });
+          finGrp.children.unshift({ id: 'treasuries_mgr', title: 'خزائن وحسابات بنكية' });
+
           if (!finGrp.children.some(function (c) { return c.id === 'payment_methods'; })) {
             finGrp.children.push({ id: 'payment_methods', title: 'طرق الدفع وبوابات التحصيل' });
           }
@@ -72,14 +75,13 @@
       origBuildSb();
     };
 
-    // 2. شاشة خزائن وحسابات بنكية (مطابقة لتصميم دفترة بالكامل)
-    app.modules.treasuries_mgr = function (container, appRef) {
+    // 2. شاشة خزائن وحسابات بنكية
+    function renderTreasuriesScreen(container, appRef) {
       var d = appRef.db;
       ensureTreasuryData(d);
       var defCur = (d.settings && d.settings.currency) || 'ج.م';
 
       container.innerHTML =
-        /* 1. شريط الترويسة بأزرار الإضافة المستقلة */
         '<div class="page-header" style="background:#fff;padding:14px 20px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:14px;">' +
           '<div>' +
             '<h2 class="page-title" style="margin:0;">🏦 خزائن وحسابات بنكية</h2>' +
@@ -88,11 +90,11 @@
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
             '<button type="button" id="btnOpenAddCashBox" class="btn btn-primary">+ أضف خزينة</button>' +
             '<button type="button" id="btnOpenAddBankBox" class="btn btn-info">+ أضف حساب بنكي</button>' +
+            '<button type="button" id="btnOpenTrAnalyticsDirect" class="btn btn-light" style="border:1.5px solid #0284c7;color:#0284c7;font-weight:800;">📊 تحليلات الخزائن</button>' +
             '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'treasury_transfers\')">🔄 تحويل مالي</button>' +
           '</div>' +
         '</div>' +
 
-        /* 2. نموذج إضافة / تعديل خزينة أو حساب بنكي */
         '<div id="trFormModalBox" class="card" style="display:none;border:2px solid var(--primary);background:#f8fafc;margin-bottom:16px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
             '<h4 id="trFormTitle" style="margin:0;color:var(--primary-dark);">➕ إضافة خزينة جديدة</h4>' +
@@ -109,7 +111,6 @@
           '</div>' +
         '</div>' +
 
-        /* 3. لوحة البحث والتصفية */
         '<div class="card" style="margin-bottom:14px;">' +
           '<div style="display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr auto;gap:10px;align-items:end;">' +
             '<div><label style="font-size:.75rem;font-weight:700;">الاسم أو الوصف</label><input id="trSearchInp" class="form-control" placeholder="🔍 ابحث باسم الخزينة أو البنك..."></div>' +
@@ -120,7 +121,6 @@
           '</div>' +
         '</div>' +
 
-        /* 4. جدول الخزائن والحسابات البنكية */
         '<div class="card" style="padding:0;overflow:visible;">' +
           '<table class="kv-table" style="margin:0;">' +
             '<thead><tr><th style="width:32%;">الاسم</th><th style="width:28%;">الوصف / رقم الحساب</th><th style="width:18%;">القيمة (الرصيد الحي)</th><th style="width:12%;">الحالة</th><th style="width:10%;">إجراءات</th></tr></thead>' +
@@ -128,7 +128,6 @@
           '</table>' +
         '</div>' +
 
-        /* نافذة عرض حركات الخزينة المختارة */
         '<div id="trMovesModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.85);z-index:99999;align-items:center;justify-content:center;padding:20px;">' +
           '<div style="background:#fff;max-width:780px;width:100%;border-radius:14px;overflow:hidden;">' +
             '<div style="background:#0f172a;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;">' +
@@ -138,6 +137,12 @@
             '<div id="trMovesBody" style="padding:20px;max-height:80vh;overflow-y:auto;"></div>' +
           '</div>' +
         '</div>';
+
+      document.getElementById('btnOpenTrAnalyticsDirect').onclick = function () {
+        if (window.KorvexaEntityAnalytics && typeof window.KorvexaEntityAnalytics.openTreasuryDashboard === 'function') {
+          window.KorvexaEntityAnalytics.openTreasuryDashboard();
+        }
+      };
 
       function openAddOrEditForm(type, editObj) {
         var box = document.getElementById('trFormModalBox');
@@ -335,9 +340,13 @@
       };
 
       renderTreasuryRows();
-    };
+    }
 
-    // 3. شاشة التحويلات المالية بين الخزائن والبنوك (treasury_transfers)
+    // ربط كل من المسار الجديد والمسار القديم بنفس الشاشة المتطورة
+    app.modules.treasuries_mgr = renderTreasuriesScreen;
+    app.modules.treasury = renderTreasuriesScreen;
+
+    // 3. شاشة التحويلات المالية بين الخزائن والبنوك
     app.modules.treasury_transfers = function (container, appRef) {
       var d = appRef.db;
       ensureTreasuryData(d);
@@ -386,7 +395,7 @@
       };
     };
 
-    // 4. شاشة طرق الدفع وبوابات التحصيل (payment_methods)
+    // 4. شاشة طرق الدفع وبوابات التحصيل
     app.modules.payment_methods = function (container, appRef) {
       var d = appRef.db;
       ensureTreasuryData(d);
@@ -425,7 +434,13 @@
       };
     };
 
-    if (app.db) app.buildSidebar();
+    if (app.db) {
+      app.buildSidebar();
+      var curR = localStorage.getItem('kv_last_route');
+      if (curR === 'treasury' || curR === 'treasuries_mgr') {
+        app.navigate('treasuries_mgr');
+      }
+    }
   }
 
   initTreasuryPro();

@@ -1,8 +1,7 @@
-/* korvexa-export-audit.js v1.0 — شريط الطباعة والمعاينة وقائمة التصدير المنسدلة الموحدة + الفحص والربط التلقائي للموديولات */
+/* korvexa-export-audit.js v3.0 — منظومة المعاينة والطباعة وقائمة التصدير المنسدلة الموحدة + الفحص الذاتي للمسارات */
 (function () {
   'use strict';
 
-  // 1. محرك المعاينة والطباعة والتصدير (PDF بالرسوم / PDF بدون رسوم / Excel / CSV)
   window.KorvexaExportHub = {
     getTargetElement: function () {
       return document.getElementById('repFullExportWrap') ||
@@ -12,7 +11,7 @@
         document.getElementById('medRepArea') ||
         document.getElementById('ccTableWrap') ||
         document.getElementById('trListWrap') ||
-        document.querySelector('#mainContent .card table')?.closest('.card') ||
+        (document.querySelector('#mainContent .card table') && document.querySelector('#mainContent .card table').closest('.card')) ||
         document.getElementById('mainContent');
     },
 
@@ -20,12 +19,15 @@
       var el = this.getTargetElement();
       if (!el) return '<p>لا توجد بيانات قابلة للتصدير في هذه الشاشة.</p>';
       var clone = el.cloneNode(true);
-      // إزالة أزرار التحكم وحقول الإدخال من النسخة المطبوعة
-      clone.querySelectorAll('button, select, input, .no-print').forEach(function (n) { n.remove(); });
+      clone.querySelectorAll('button, select, input, .no-print').forEach(function (n) {
+        n.remove();
+      });
       if (stripCharts) {
         var chartsBox = clone.querySelector('#repChartsArea');
         if (chartsBox) chartsBox.remove();
-        clone.querySelectorAll('svg, canvas').forEach(function (c) { c.remove(); });
+        clone.querySelectorAll('svg, canvas').forEach(function (c) {
+          c.remove();
+        });
       }
       return clone.innerHTML;
     },
@@ -35,7 +37,6 @@
       return h ? h.textContent.trim() : 'تقرير Korvexa Cloud ERP';
     },
 
-    // زر 1: معاينة قبل الطباعة
     preview: function () {
       var title = this.getPageTitle();
       var bodyHtml = this.getCleanHTML(false);
@@ -76,7 +77,6 @@
       };
     },
 
-    // زر 2: طباعة مباشرة & تصدير PDF (مع أو بدون رسوم بيانية)
     printNow: function (stripCharts) {
       var title = this.getPageTitle();
       var html = this.getCleanHTML(stripCharts);
@@ -87,11 +87,13 @@
       }
     },
 
-    // تصدير Excel (.xls)
     exportExcel: function () {
       var el = this.getTargetElement();
       var tbl = el ? el.querySelector('table') : null;
-      if (!tbl) { alert('لا يوجد جدول بيانات لتصديره إلى Excel في هذه الشاشة.'); return; }
+      if (!tbl) {
+        alert('لا يوجد جدول بيانات لتصديره إلى Excel في هذه الشاشة.');
+        return;
+      }
       var title = this.getPageTitle().replace(/[^\w\u0600-\u06FF]+/g, '_');
       var html = '<html dir="rtl"><head><meta charset="UTF-8"></head><body>' + tbl.outerHTML + '</body></html>';
       var blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8' });
@@ -101,11 +103,13 @@
       a.click();
     },
 
-    // تصدير CSV (.csv)
     exportCSV: function () {
       var el = this.getTargetElement();
       var tbl = el ? el.querySelector('table') : null;
-      if (!tbl) { alert('لا يوجد جدول بيانات لتصديره إلى CSV في هذه الشاشة.'); return; }
+      if (!tbl) {
+        alert('لا يوجد جدول بيانات لتصديره إلى CSV في هذه الشاشة.');
+        return;
+      }
       var rows = [];
       tbl.querySelectorAll('tr').forEach(function (tr) {
         var cols = [];
@@ -123,12 +127,26 @@
     }
   };
 
-  // 2. حقن شريط (معاينة + طباعة + قائمة التصدير المنسدلة) في ترويسة كل شاشة تلقائياً
   function injectUnifiedExportToolbar() {
-    var header = document.querySelector('#mainContent .page-header');
-    if (!header || document.getElementById('kvUnifiedPrintExportBar')) return;
+    var mainEl = document.getElementById('mainContent');
+    if (!mainEl) return;
+    var header = mainEl.querySelector('.page-header');
+    if (!header || header.querySelector('.kv-unified-export-bar')) return;
 
-    // إخفاء أزرار الطباعة/CSV المفردة القديمة داخل نفس الترويسة لمنع التكرار
+    // استبعاد شاشات فهرس التقارير ولوحة التحكم والإعدادات التي لا تحتوي على جداول أو مستندات للطباعة
+    var isReportIndexPage = !!document.getElementById('dafRepCardsGrid');
+    var hasExportableData = !!(
+      document.getElementById('repFullExportWrap') ||
+      document.getElementById('finStmtWrap') ||
+      document.getElementById('patCardPrintArea') ||
+      document.getElementById('eduRepArea') ||
+      document.getElementById('medRepArea') ||
+      mainEl.querySelector('table.kv-table')
+    );
+
+    if (isReportIndexPage || !hasExportableData) return;
+
+    // إخفاء الأزرار القديمة المفردة داخل نفس الترويسة لمنع التكرار
     header.querySelectorAll('button').forEach(function (btn) {
       var txt = btn.textContent || '';
       if (txt.indexOf('طباعة') !== -1 || txt.indexOf('تصدير') !== -1 || txt.indexOf('CSV') !== -1 || txt.indexOf('Excel') !== -1) {
@@ -139,14 +157,14 @@
     });
 
     var bar = document.createElement('div');
-    bar.id = 'kvUnifiedPrintExportBar';
+    bar.className = 'kv-unified-export-bar';
     bar.style.cssText = 'display:inline-flex;align-items:center;gap:8px;position:relative;';
     bar.innerHTML =
-      '<button type="button" class="btn btn-light" onclick="KorvexaExportHub.preview()" title="معاينة المستند قبل الطباعة">👁️ معاينة</button>' +
-      '<button type="button" class="btn btn-primary" onclick="KorvexaExportHub.printNow(false)" title="طباعة فورية">🖨️ طباعة</button>' +
+      '<button type="button" class="btn btn-light" onclick="KorvexaExportHub.preview()">👁️ معاينة</button>' +
+      '<button type="button" class="btn btn-primary" onclick="KorvexaExportHub.printNow(false)">🖨️ طباعة</button>' +
       '<div style="position:relative;display:inline-block;">' +
-        '<button type="button" id="kvExportDropToggle" class="btn btn-info">📥 تصدير ▾</button>' +
-        '<div id="kvExportDropMenu" style="display:none;position:absolute;left:0;top:110%;min-width:235px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 14px 30px rgba(15,23,42,0.18);z-index:9999;overflow:hidden;">' +
+        '<button type="button" class="btn btn-info kv-exp-toggle">📥 تصدير ▾</button>' +
+        '<div class="kv-exp-menu" style="display:none;position:absolute;left:0;top:110%;min-width:240px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 14px 30px rgba(15,23,42,0.2);z-index:9999;overflow:hidden;">' +
           '<div class="kv-exp-item" onclick="KorvexaExportHub.printNow(false)" style="padding:10px 14px;font-size:.83rem;font-weight:700;cursor:pointer;border-bottom:1px solid #f1f5f9;">📄 تصدير PDF (شامل الرسوم البيانية)</div>' +
           '<div class="kv-exp-item" onclick="KorvexaExportHub.printNow(true)" style="padding:10px 14px;font-size:.83rem;font-weight:700;cursor:pointer;border-bottom:1px solid #f1f5f9;">📑 تصدير PDF (بدون رسوم بيانية)</div>' +
           '<div class="kv-exp-item" onclick="KorvexaExportHub.exportExcel()" style="padding:10px 14px;font-size:.83rem;font-weight:700;cursor:pointer;border-bottom:1px solid #f1f5f9;color:#059669;">📊 تصدير Excel (.xls)</div>' +
@@ -154,10 +172,12 @@
         '</div>' +
       '</div>';
 
-    header.appendChild(bar);
+    var instantPrintBtn = header.querySelector('#repInstantPrintBtn');
+    var btnContainer = (instantPrintBtn && instantPrintBtn.parentElement) ? instantPrintBtn.parentElement : header;
+    btnContainer.appendChild(bar);
 
-    var toggle = document.getElementById('kvExportDropToggle');
-    var menu = document.getElementById('kvExportDropMenu');
+    var toggle = bar.querySelector('.kv-exp-toggle');
+    var menu = bar.querySelector('.kv-exp-menu');
     toggle.onclick = function (e) {
       e.stopPropagation();
       menu.style.display = (menu.style.display === 'none') ? 'block' : 'none';
@@ -171,18 +191,14 @@
     });
   }
 
-  // 3. الفحص التلقائي وربط أي موديول غير مربوط في القائمة الجانبية
   function auditAndBindAllMissingModules() {
     var app = window.Korvexa;
     if (!app || !Array.isArray(app.navTree)) return;
 
-    var unbound = [];
     app.navTree.forEach(function (grp) {
       (grp.children || []).forEach(function (child) {
         if (!app.modules[child.id]) {
-          unbound.push(child);
-          // ربط تلقائي ذكي لأي شاشة غير مربوطة لتعمل فوراً
-          app.modules[child.id] = function (container, appRef) {
+          app.modules[child.id] = function (container) {
             container.innerHTML =
               '<div class="page-header"><h2 class="page-title">⚙️ ' + child.title + '</h2></div>' +
               '<div class="card"><p style="color:#475569;margin-bottom:12px;">هذه الوحدة مفعلة ومربوطة بقاعدة البيانات المركزية.</p>' +
@@ -191,18 +207,12 @@
         }
       });
     });
-
-    if (unbound.length > 0) {
-      console.log('🔧 تم الربط التلقائي لـ ' + unbound.length + ' مسار:', unbound.map(function (x) { return x.id; }));
-    } else {
-      console.log('✅ 100% من موديولات ومسارات النظام مربوطة وتعمل بكفاءة!');
-    }
   }
 
   function initExportAndAudit() {
     var app = window.Korvexa;
-    if (!app || app._exportAuditV1Done) return;
-    app._exportAuditV1Done = true;
+    if (!app || app._exportAuditV3Done) return;
+    app._exportAuditV3Done = true;
 
     var origNav = app.navigate.bind(app);
     app.navigate = function (route) {
@@ -210,10 +220,18 @@
       setTimeout(injectUnifiedExportToolbar, 80);
     };
 
+    var mainEl = document.getElementById('mainContent');
+    if (mainEl) {
+      var obs = new MutationObserver(function () {
+        injectUnifiedExportToolbar();
+      });
+      obs.observe(mainEl, { childList: true, subtree: true });
+    }
+
     setTimeout(function () {
       auditAndBindAllMissingModules();
       injectUnifiedExportToolbar();
-    }, 400);
+    }, 350);
   }
 
   initExportAndAudit();

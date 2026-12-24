@@ -1,4 +1,4 @@
-/* korvexa-reports-pro.js v18.0 — نظام التقارير الشامل (قائمة السايدبار المطوية + بطاقات التفاصيل/الملخص + التحليل المتقدم حسب التصنيفات) */
+/* korvexa-reports-pro.js v20.0 — منظومة التقارير التحليلية الشاملة (حسابات حقيقية لكل تقرير + VAT + الربحية + المخزون) */
 (function () {
   'use strict';
 
@@ -14,7 +14,7 @@
             { code: 'S03', name: 'المبيعات حسب الصنف والكميات', icon: '🧾', color: '#e11d48', type: 'sales_prod', dual: true },
             { code: 'S04', name: 'المبيعات حسب تصنيف الأصناف', icon: '🗂️', color: '#0d9488', type: 'sales_prod_cat', dual: true },
             { code: 'S05', name: 'ربحية الفواتير ومجمل الربح', icon: '📈', color: '#10b981', type: 'sales_profit', dual: true },
-            { code: 'S06', name: 'مطابقة الفواتير والمرتجعات', icon: '🔄', color: '#64748b', type: 'sales_cust', dual: false }
+            { code: 'S06', name: 'مطابقة الفواتير والمرتجعات', icon: '🔄', color: '#64748b', type: 'sales_returns_rep', dual: false }
           ]
         },
         {
@@ -32,7 +32,7 @@
             { code: 'S11', name: 'المدفوعات حسب العميل', icon: '💳', color: '#f59e0b', type: 'sales_paid', dual: true },
             { code: 'S12', name: 'المدفوعات حسب تصنيف العملاء', icon: '📂', color: '#10b981', type: 'sales_paid_cat', dual: true },
             { code: 'S13', name: 'الفواتير الآجلة والمستحقة التحصيل', icon: '⏳', color: '#dc2626', type: 'sales_unpaid', dual: true },
-            { code: 'S14', name: 'مبيعات نقاط البيع (POS) اليومية', icon: '🖥️', color: '#0284c7', type: 'sales_cust', dual: true }
+            { code: 'S14', name: 'مبيعات نقاط البيع (POS) اليومية', icon: '🖥️', color: '#0284c7', type: 'sales_pos', dual: true }
           ]
         }
       ]
@@ -44,16 +44,16 @@
           title: 'تقارير متابعة فواتير الشراء والتصنيفات',
           rows: [
             { code: 'P01', name: 'المشتريات حسب المورد', icon: '🚚', color: '#0d9488', type: 'pur_supp', dual: true },
-            { code: 'P02', name: 'المشتريات حسب تصنيف الموردين', icon: '🏷️', color: '#8b5cf6', type: 'pur_supp_cat', dual: true },
+            { code: 'P02', name: 'المشتريات حسب الأصناف المشتراة', icon: '📦', color: '#8b5cf6', type: 'pur_prod', dual: true },
             { code: 'P03', name: 'أرصدة الموردين والمستحقات الدائنة', icon: '💳', color: '#e11d48', type: 'supp_bal', dual: false },
             { code: 'P04', name: 'أعمار ديون الموردين (AP Aging)', icon: '⏳', color: '#f59e0b', type: 'supp_bal', dual: false }
           ]
         },
         {
-          title: 'تقارير المشتريات حسب المدة الزمنية',
+          title: 'تقارير المشتريات والضرائب',
           rows: [
-            { code: 'P05', name: 'المشتريات اليومية والشهرية', icon: '📅', color: '#6366f1', type: 'pur_supp', dual: true },
-            { code: 'P06', name: 'ضرائب المشتريات القابلة للخصم', icon: '🏛️', color: '#10b981', type: 'pur_supp', dual: false }
+            { code: 'P05', name: 'سجل فواتير الشراء التفصيلي', icon: '📅', color: '#6366f1', type: 'pur_list', dual: true },
+            { code: 'P06', name: 'إقرار ضريبة القيمة المضافة (VAT)', icon: '🏛️', color: '#10b981', type: 'vat_report', dual: false }
           ]
         }
       ]
@@ -67,15 +67,14 @@
             { code: 'A01', name: 'قائمة الدخل (الأرباح والخسائر)', icon: '📈', color: '#10b981', route: 'financial_statements', dual: false },
             { code: 'A02', name: 'الميزانية العمومية (المركز المالي)', icon: '🏛️', color: '#0284c7', route: 'financial_statements', dual: false },
             { code: 'A03', name: 'ميزان المراجعة بالأرصدة', icon: '⚖️', color: '#7c3aed', route: 'trial_balance', dual: false },
-            { code: 'A04', name: 'دفتر الأستاذ العام (كشف حساب)', icon: '📖', color: '#0f172a', route: 'general_ledger', dual: false },
-            { code: 'A05', name: 'دفتر القيود اليومية التفصيلي', icon: '📒', color: '#d97706', route: 'journal', dual: false }
+            { code: 'A04', name: 'دفتر القيود اليومية التفصيلي', icon: '📒', color: '#d97706', route: 'journal', dual: false }
           ]
         },
         {
           title: 'الضرائب والأصول الثابتة والمصروفات',
           rows: [
-            { code: 'A06', name: 'إقرار ضريبة القيمة المضافة (VAT)', icon: '🧾', color: '#e11d48', type: 'exp_list', dual: false },
-            { code: 'A07', name: 'تحليل المصروفات حسب البند والتصنيف', icon: '💸', color: '#f59e0b', type: 'exp_list', dual: true },
+            { code: 'A06', name: 'إقرار ضريبة القيمة المضافة (VAT)', icon: '🧾', color: '#e11d48', type: 'vat_report', dual: false },
+            { code: 'A07', name: 'تحليل المصروفات حسب البند والتاريخ', icon: '💸', color: '#f59e0b', type: 'exp_list', dual: true },
             { code: 'A08', name: 'الأصول الثابتة ومجمع الإهلاك', icon: '🏢', color: '#6366f1', route: 'assets', dual: false },
             { code: 'A09', name: 'فحص التوازن المحاسبي للنظام', icon: '🛡️', color: '#059669', route: 'system_diagnostics', dual: false }
           ]
@@ -91,7 +90,8 @@
             { code: 'F01', name: 'تقرير مقاصة الشيكات الشامل', icon: '📑', color: '#0284c7', route: 'checks_clearing', dual: false },
             { code: 'F02', name: 'الشيكات المستلمة تحت التحصيل', icon: '📥', color: '#10b981', route: 'checks_received', dual: false },
             { code: 'F03', name: 'الشيكات المدفوعة وأوراق الدفع', icon: '📤', color: '#e11d48', route: 'checks_paid', dual: false },
-            { code: 'F04', name: 'أرصدة الخزائن والحسابات البنكية', icon: '🏦', color: '#f59e0b', route: 'treasury', dual: false }
+            { code: 'F04', name: 'أرصدة الخزائن والحسابات البنكية', icon: '🏦', color: '#f59e0b', route: 'treasury', dual: false },
+            { code: 'F05', name: 'لوحة تحليلات الشيكات والرسوم', icon: '📊', color: '#6366f1', route: 'checks_analytics', dual: false }
           ]
         }
       ]
@@ -103,8 +103,8 @@
           title: 'أوامر التشغيل وتكلفة الإنتاج',
           rows: [
             { code: 'M01', name: 'أوامر التصنيع والتشغيل', icon: '🏭', color: '#0284c7', route: 'mfg_orders', dual: true },
-            { code: 'M02', name: 'قوائم مكونات التصنيع (BOM)', icon: '⚙️', color: '#6366f1', route: 'mfg_bom', dual: false },
-            { code: 'M03', name: 'تقييم تكلفة الإنتاج الفعلي', icon: '📊', color: '#10b981', type: 'inv_val', dual: false }
+            { code: 'M02', name: 'قوائم مكونات التصنيع (BOM)', icon: '⚙️', color: '#6366f1', route: 'boms', dual: false },
+            { code: 'M03', name: 'تقييم تكلفة المخزون والإنتاج', icon: '📊', color: '#10b981', type: 'inv_val', dual: false }
           ]
         }
       ]
@@ -117,8 +117,7 @@
           rows: [
             { code: 'H01', name: 'كشف بيانات الموظفين الشامل', icon: '👔', color: '#0284c7', route: 'employees', dual: false },
             { code: 'H02', name: 'مسير الرواتب الشهري والبدلات', icon: '💵', color: '#10b981', route: 'payroll', dual: true },
-            { code: 'H03', name: 'الحضور والانصراف والغياب', icon: '🕒', color: '#f59e0b', route: 'attendance', dual: false },
-            { code: 'H04', name: 'السلف والمكافآت والخصومات', icon: '📋', color: '#7c3aed', route: 'loans', dual: false }
+            { code: 'H03', name: 'السلف والمكافآت والخصومات', icon: '📋', color: '#7c3aed', route: 'loans', dual: false }
           ]
         }
       ]
@@ -158,7 +157,7 @@
         {
           title: 'الرقابة والأمان وسجل المستخدمين',
           rows: [
-            { code: 'X01', name: 'سجل مراقبة حركات المستخدمين (Audit Trail)', icon: '🛡️', color: '#0f172a', route: 'audit_trail', dual: false },
+            { code: 'X01', name: 'سجل دخول المستخدمين للنظام', icon: '🛡️', color: '#0f172a', route: 'sys_login_logs', dual: false },
             { code: 'X02', name: 'فحص سلامة وتوازن النظام', icon: '✅', color: '#059669', route: 'system_diagnostics', dual: false }
           ]
         }
@@ -186,16 +185,16 @@
       return true;
     }
 
-    // 1. تقارير المبيعات والعملاء
+    // 1. تقارير المبيعات والربحية والأصناف والعملاء
     if (type.indexOf('sales') === 0 || type.indexOf('cust') === 0 || type === 'ar_aging') {
       var invs = (d.invoices || []).filter(function (i) {
         if (!inRange(i.date)) return false;
         if (type === 'sales_unpaid' && Number(i.total || 0) <= Number(i.paid || 0)) return false;
         if ((type === 'sales_paid' || type === 'sales_paid_cat') && Number(i.paid || 0) <= 0) return false;
+        if (type === 'sales_pos' && String(i.no || '').indexOf('POS') !== 0 && i.customerName !== 'عميل كاشير POS') return false;
         if (fCat !== 'ALL') {
           var cObj = (d.customers || []).find(function (c) { return c.name === i.customerName; });
           var custCat = (cObj && cObj.category) || 'عام';
-          // فحص تصنيف العميل أو تصنيف الصنف داخل الفاتورة
           var hasProdCat = (i.items || []).some(function (it) {
             var pObj = (d.products || []).find(function (p) { return p.name === it.name || p.id === it.productId; });
             return pObj && (pObj.category || 'عام') === fCat;
@@ -216,6 +215,75 @@
         { lbl: 'المتبقي الآجل', val: totR.toFixed(2) + ' ' + cur, color: '#dc2626' }
       ];
 
+      // تقرير ربحية الفواتير ومجمل الربح
+      if (type === 'sales_profit') {
+        var grandCost = 0;
+        var profRows = invs.map(function (iv) {
+          var invCost = 0;
+          (iv.items || []).forEach(function (it) {
+            var pObj = (d.products || []).find(function (p) { return p.id === it.productId || p.name === it.name; });
+            invCost += Number((pObj && pObj.costPrice) || 0) * Number(it.qty || 1);
+          });
+          grandCost += invCost;
+          var rev = Number(iv.total || 0);
+          var profit = rev - invCost;
+          var margin = rev > 0 ? ((profit / rev) * 100).toFixed(1) : '0.0';
+          return '<tr><td><b>#' + iv.no + '</b></td><td>' + iv.date + '</td><td>' + (iv.customerName || 'نقدي') + '</td>' +
+            '<td><b>' + rev.toFixed(2) + '</b></td><td style="color:#d97706;">' + invCost.toFixed(2) + '</td>' +
+            '<td style="color:' + (profit >= 0 ? '#059669' : '#dc2626') + ';font-weight:800;">' + profit.toFixed(2) + '</td>' +
+            '<td><span class="badge ' + (profit >= 0 ? 'badge-green' : 'badge-red') + '">' + margin + '%</span></td></tr>';
+        }).join('');
+
+        kpis[2] = { lbl: 'تكلفة البضاعة المباعة', val: grandCost.toFixed(2) + ' ' + cur, color: '#d97706' };
+        kpis[3] = { lbl: 'مجمل الربح الفعلي', val: (totS - grandCost).toFixed(2) + ' ' + cur, color: '#059669' };
+
+        return {
+          kpis: kpis,
+          table: '<table class="kv-table"><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>العميل</th><th>قيمة البيع</th><th>التكلفة</th><th>مجمل الربح</th><th>الهامش %</th></tr></thead><tbody>' +
+            (profRows || '<tr><td colspan="7" style="text-align:center;padding:18px;">لا توجد فواتير لحساب الربحية.</td></tr>') + '</tbody></table>'
+        };
+      }
+
+      // تقرير المبيعات حسب الصنف والكميات
+      if (type === 'sales_prod') {
+        var prodMap = {};
+        invs.forEach(function (iv) {
+          (iv.items || []).forEach(function (it) {
+            var key = it.name || 'صنف غير مسمى';
+            if (!prodMap[key]) prodMap[key] = { qty: 0, total: 0, count: 0 };
+            prodMap[key].qty += Number(it.qty || 1);
+            prodMap[key].total += Number(it.total || (Number(it.qty || 1) * Number(it.price || 0)));
+            prodMap[key].count++;
+          });
+        });
+        var spRows = Object.keys(prodMap).map(function (k) {
+          var r = prodMap[k];
+          var avg = r.qty > 0 ? (r.total / r.qty) : 0;
+          return '<tr><td><b>' + k + '</b></td><td>' + r.count + '</td><td><b>' + r.qty + '</b></td><td>' + avg.toFixed(2) + '</td><td style="color:#059669;"><b>' + r.total.toFixed(2) + ' ' + cur + '</b></td></tr>';
+        }).join('');
+        return {
+          kpis: kpis,
+          table: '<table class="kv-table"><thead><tr><th>اسم الصنف</th><th>مرات البيع</th><th>إجمالي الكمية المباعة</th><th>متوسط السعر</th><th>إجمالي الإيراد</th></tr></thead><tbody>' +
+            (spRows || '<tr><td colspan="5" style="text-align:center;padding:18px;">لا توجد مبيعات أصناف في الفترة المحددة.</td></tr>') + '</tbody></table>'
+        };
+      }
+
+      // تقرير مرتجعات المبيعات
+      if (type === 'sales_returns_rep') {
+        var rets = (d.salesReturns || []).concat(d.returns || []).filter(function (r) { return inRange(r.date); });
+        var retTot = rets.reduce(function (s, r) { return s + Number(r.total || 0); }, 0);
+        kpis[0] = { lbl: 'عدد المرتجعات', val: rets.length, color: '#dc2626' };
+        kpis[1] = { lbl: 'إجمالي المرتجعات', val: retTot.toFixed(2) + ' ' + cur, color: '#dc2626' };
+        var rRows = rets.map(function (r) {
+          return '<tr><td>' + (r.date || '-') + '</td><td><b>' + (r.customer || r.customerName || 'نقدي') + '</b></td><td>' + (r.product || (r.items && r.items[0] && r.items[0].name) || 'مرتجع فاتورة') + '</td><td><b>' + Number(r.total || 0).toFixed(2) + ' ' + cur + '</b></td></tr>';
+        }).join('');
+        return {
+          kpis: kpis,
+          table: '<table class="kv-table"><thead><tr><th>التاريخ</th><th>العميل</th><th>البيان / الصنف</th><th>قيمة المرتجع</th></tr></thead><tbody>' +
+            (rRows || '<tr><td colspan="4" style="text-align:center;padding:18px;">لا توجد مرتجعات مبيعات.</td></tr>') + '</tbody></table>'
+        };
+      }
+      // تقارير العملاء وأعمار الديون
       if (type === 'cust_by_cat' || type === 'cust_bal' || type === 'ar_aging') {
         var custs = (d.customers || []).filter(function (c) {
           return fCat === 'ALL' || (c.category || 'عام') === fCat;
@@ -239,6 +307,7 @@
         return { kpis: kpis, table: '<table class="kv-table"><thead><tr><th>اسم العميل</th><th>التصنيف</th><th>الهاتف</th><th>الرصيد المستحق</th></tr></thead><tbody>' + (cListRows || '<tr><td colspan="4" style="text-align:center;padding:18px;">لا يوجد عملاء مطابقون.</td></tr>') + '</tbody></table>' };
       }
 
+      // تجميع حسب تصنيف العملاء أو الأصناف
       if (type === 'sales_cust_cat' || type === 'sales_paid_cat' || type === 'sales_prod_cat' || groupMode === 'category' || groupMode === 'prod_category') {
         var map = {};
         if (type === 'sales_prod_cat' || groupMode === 'prod_category') {
@@ -318,24 +387,112 @@
       return { kpis: invKpis, table: '<table class="kv-table"><thead><tr><th>الصنف</th><th>التصنيف</th><th>الماركة</th><th>الرصيد</th><th>التكلفة</th><th>سعر البيع</th><th>إجمالي التكلفة</th></tr></thead><tbody>' + (pRows || '<tr><td colspan="7" style="text-align:center;padding:18px;">لا توجد أصناف.</td></tr>') + '</tbody></table>' };
     }
 
-    // 3. تقارير المشتريات والمصروفات
+    // 3. تقارير المشتريات والموردين وإقرار ضريبة القيمة المضافة (VAT)
     var purs = (d.purchases || []).filter(function (p) { return inRange(p.date); });
     var exps = (d.expenses || []).filter(function (e) { return inRange(e.date); });
+    var purTotal = purs.reduce(function (s, p) { return s + Number(p.total || 0); }, 0);
+    var expTotal = exps.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+
+    var purKpis = [
+      { lbl: 'فواتير الشراء', val: purs.length, color: '#0284c7' },
+      { lbl: 'إجمالي المشتريات', val: purTotal.toFixed(2) + ' ' + cur, color: '#0d9488' },
+      { lbl: 'إجمالي المصروفات', val: expTotal.toFixed(2) + ' ' + cur, color: '#dc2626' },
+      { lbl: 'مستحقات الموردين', val: (d.suppliers || []).reduce(function (s, x) { return s + Number(x.balance || 0); }, 0).toFixed(2) + ' ' + cur, color: '#d97706' }
+    ];
+
+    if (type === 'vat_report') {
+      var vatRate = Number((d.settings && d.settings.taxRate) || 14);
+      var salesList = (d.invoices || []).filter(function (i) { return inRange(i.date); });
+      var salesGross = salesList.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+      var salesNet = salesGross / (1 + (vatRate / 100));
+      var outputVat = salesGross - salesNet;
+
+      var purNet = purTotal / (1 + (vatRate / 100));
+      var inputVat = purTotal - purNet;
+      var netVatPayable = outputVat - inputVat;
+
+      return {
+        kpis: [
+          { lbl: 'نسبة الضريبة المطبقة', val: vatRate + '%', color: '#0284c7' },
+          { lbl: 'ضريبة المخرجات (مبيعات)', val: outputVat.toFixed(2) + ' ' + cur, color: '#dc2626' },
+          { lbl: 'ضريبة المدخلات (مشتريات)', val: inputVat.toFixed(2) + ' ' + cur, color: '#059669' },
+          { lbl: 'صافي الضريبة المستحقة', val: netVatPayable.toFixed(2) + ' ' + cur, color: '#0f172a' }
+        ],
+        table:
+          '<table class="kv-table"><thead><tr><th>البند الضريبي</th><th>المبلغ الخاضع (صافي)</th><th>قيمة الضريبة (' + vatRate + '%)</th><th>الإجمالي شامل الضريبة</th></tr></thead><tbody>' +
+            '<tr><td><b>مبيعات خاضعة للضريبة (مخرجات)</b></td><td>' + salesNet.toFixed(2) + '</td><td style="color:#dc2626;"><b>' + outputVat.toFixed(2) + '</b></td><td>' + salesGross.toFixed(2) + '</td></tr>' +
+            '<tr><td><b>مشتريات قابلة للخصم (مدخلات)</b></td><td>' + purNet.toFixed(2) + '</td><td style="color:#059669;"><b>(' + inputVat.toFixed(2) + ')</b></td><td>' + purTotal.toFixed(2) + '</td></tr>' +
+            '<tr style="background:#0f172a;color:#fff;"><td><b>صافي الضريبة الواجب توريدها / (رصيد دائن)</b></td><td>-</td><td><b>' + netVatPayable.toFixed(2) + ' ' + cur + '</b></td><td>-</td></tr>' +
+          '</tbody></table>'
+      };
+    }
+
+    if (type === 'supp_bal') {
+      var sRowsList = (d.suppliers || []).map(function (s) {
+        return '<tr><td><b>' + s.name + '</b></td><td>' + (s.vendorType || 'شركة') + '</td><td>' + (s.phone || '-') + '</td><td style="color:#dc2626;"><b>' + Number(s.balance || 0).toFixed(2) + ' ' + cur + '</b></td></tr>';
+      }).join('');
+      return {
+        kpis: purKpis,
+        table: '<table class="kv-table"><thead><tr><th>المورد</th><th>النوع</th><th>الهاتف</th><th>الرصيد الدائن المستحق</th></tr></thead><tbody>' +
+          (sRowsList || '<tr><td colspan="4" style="text-align:center;padding:18px;">لا يوجد موردون مسجلون.</td></tr>') + '</tbody></table>'
+      };
+    }
+
+    if (type === 'pur_supp') {
+      var smap = {};
+      purs.forEach(function (p) {
+        var k = p.supplier || 'مورد نقدي';
+        if (!smap[k]) smap[k] = { cnt: 0, tot: 0 };
+        smap[k].cnt++;
+        smap[k].tot += Number(p.total || 0);
+      });
+      var psRows = Object.keys(smap).map(function (k) {
+        return '<tr><td><b>' + k + '</b></td><td>' + smap[k].cnt + '</td><td><b>' + smap[k].tot.toFixed(2) + ' ' + cur + '</b></td></tr>';
+      }).join('');
+      return {
+        kpis: purKpis,
+        table: '<table class="kv-table"><thead><tr><th>المورد</th><th>عدد الفواتير</th><th>إجمالي المشتريات</th></tr></thead><tbody>' +
+          (psRows || '<tr><td colspan="3" style="text-align:center;padding:18px;">لا توجد مشتريات في الفترة المحددة.</td></tr>') + '</tbody></table>'
+      };
+    }
+
+    if (type === 'pur_prod') {
+      var ppmap = {};
+      purs.forEach(function (p) {
+        (p.items || []).forEach(function (it) {
+          var k = it.name || 'صنف';
+          if (!ppmap[k]) ppmap[k] = { qty: 0, tot: 0 };
+          ppmap[k].qty += Number(it.qty || 1);
+          ppmap[k].tot += Number(it.total || 0);
+        });
+      });
+      var ppRows = Object.keys(ppmap).map(function (k) {
+        return '<tr><td><b>' + k + '</b></td><td><b>' + ppmap[k].qty + '</b></td><td><b>' + ppmap[k].tot.toFixed(2) + ' ' + cur + '</b></td></tr>';
+      }).join('');
+      return {
+        kpis: purKpis,
+        table: '<table class="kv-table"><thead><tr><th>الصنف</th><th>الكمية المشتراة</th><th>إجمالي التكلفة</th></tr></thead><tbody>' +
+          (ppRows || '<tr><td colspan="3" style="text-align:center;padding:18px;">لا توجد أصناف مشتراة مسجلة.</td></tr>') + '</tbody></table>'
+      };
+    }
+
+    if (type === 'pur_list') {
+      var plRows = purs.map(function (p) {
+        return '<tr><td><b>#' + p.no + '</b></td><td>' + p.date + '</td><td>' + p.supplier + '</td><td><b>' + Number(p.total || 0).toFixed(2) + ' ' + cur + '</b></td></tr>';
+      }).join('');
+      return {
+        kpis: purKpis,
+        table: '<table class="kv-table"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>المورد</th><th>الإجمالي</th></tr></thead><tbody>' +
+          (plRows || '<tr><td colspan="4" style="text-align:center;padding:18px;">لا توجد فواتير شراء.</td></tr>') + '</tbody></table>'
+      };
+    }
+
     return {
-      kpis: [
-        { lbl: 'المشتريات', val: purs.reduce(function (s, p) { return s + Number(p.total || 0); }, 0).toFixed(2) + ' ' + cur, color: '#0284c7' },
-        { lbl: 'المصروفات', val: exps.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0).toFixed(2) + ' ' + cur, color: '#dc2626' },
-        { lbl: 'الشيكات', val: (d.checks || []).length, color: '#d97706' },
-        { lbl: 'الموظفون', val: (d.employees || []).length, color: '#059669' }
-      ],
-      table: '<table class="kv-table"><thead><tr><th>المرجع / البيان</th><th>التاريخ</th><th>القيمة</th></tr></thead><tbody>' +
-        ((type === 'exp_list' ? exps : (d.journal || []).slice(0, 30)).map(function (row) {
-          if (type === 'exp_list') {
-            return '<tr><td><b>' + row.desc + '</b></td><td>' + row.date + '</td><td style="color:#dc2626;"><b>' + Number(row.amount || 0).toFixed(2) + ' ' + cur + '</b></td></tr>';
-          }
-          var amt = (row.lines || []).reduce(function (s, l) { return s + Number(l.debit || 0); }, 0);
-          return '<tr><td><b>#' + row.no + '</b> — ' + row.memo + '</td><td>' + row.date + '</td><td><b>' + amt.toFixed(2) + ' ' + cur + '</b></td></tr>';
-        }).join('') || '<tr><td colspan="3" style="text-align:center;padding:18px;">لا توجد بيانات في الفترة المحددة.</td></tr>') +
+      kpis: purKpis,
+      table: '<table class="kv-table"><thead><tr><th>التاريخ</th><th>البيان</th><th>القيمة</th></tr></thead><tbody>' +
+        (exps.map(function (row) {
+          return '<tr><td>' + row.date + '</td><td><b>' + row.desc + '</b></td><td style="color:#dc2626;"><b>' + Number(row.amount || 0).toFixed(2) + ' ' + cur + '</b></td></tr>';
+        }).join('') || '<tr><td colspan="3" style="text-align:center;padding:18px;">لا توجد مصروفات في الفترة المحددة.</td></tr>') +
         '</tbody></table>'
     };
   }
@@ -344,28 +501,19 @@
     var sb = document.querySelector('.sidebar');
     if (!sb) return;
 
-    var repRow = null;
-    var candidates = sb.querySelectorAll('div, a, li, button');
-    for (var i = 0; i < candidates.length; i++) {
-      var el = candidates[i];
-      if (el.offsetHeight > 20 && el.offsetHeight < 65 && el.textContent.trim() === 'التقارير') {
-        repRow = el;
-        break;
-      }
-    }
+    var repRow = sb.querySelector('[data-nav-id="reports"]');
     if (!repRow) return;
 
     var subList = document.getElementById('kvDaftraReportsSubmenu');
     if (!subList) {
       subList = document.createElement('div');
       subList.id = 'kvDaftraReportsSubmenu';
-      subList.style.cssText = 'width:100%;box-sizing:border-box;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:4px 0;display:block;';
+      subList.className = 'sb-sub';
+      subList.style.display = sidebarExpanded ? 'flex' : 'none';
 
       subList.innerHTML = DAF_REPORTS.map(function (sec) {
         var isSel = (sec.id === currentSectionId && !activeSingleReport);
-        return '<div class="kv-rep-subitem" data-secid="' + sec.id + '" style="padding:8px 32px 8px 12px;font-size:.82rem;font-weight:' + (isSel ? '800' : '600') + ';color:' + (isSel ? '#0284c7' : '#334155') + ';background:' + (isSel ? '#e0f2fe' : 'transparent') + ';cursor:pointer;transition:.15s;border-right:3px solid ' + (isSel ? '#0284c7' : 'transparent') + ';">' +
-          sec.menuTitle +
-        '</div>';
+        return '<button type="button" class="sb-sub-btn kv-rep-subitem ' + (isSel ? 'active-sub' : '') + '" data-secid="' + sec.id + '">• ' + sec.menuTitle + '</button>';
       }).join('');
 
       subList.querySelectorAll('.kv-rep-subitem').forEach(function (item) {
@@ -377,41 +525,35 @@
           if (window.Korvexa) window.Korvexa.navigate('reports');
         };
       });
+
+      repRow.parentNode.appendChild(subList);
     } else {
       subList.querySelectorAll('.kv-rep-subitem').forEach(function (item) {
         var isSel = (item.getAttribute('data-secid') === currentSectionId && !activeSingleReport);
-        item.style.fontWeight = isSel ? '800' : '600';
-        item.style.color = isSel ? '#0284c7' : '#334155';
-        item.style.background = isSel ? '#e0f2fe' : 'transparent';
-        item.style.borderRightColor = isSel ? '#0284c7' : 'transparent';
+        item.classList.toggle('active-sub', isSel);
       });
-    }
-
-    subList.style.display = sidebarExpanded ? 'block' : 'none';
-
-    if (subList.parentNode !== repRow.parentNode || subList.previousSibling !== repRow) {
-      repRow.parentNode.insertBefore(subList, repRow.nextSibling);
+      subList.style.display = sidebarExpanded ? 'flex' : 'none';
     }
 
     if (!repRow.getAttribute('data-daf-rep-bound')) {
       repRow.setAttribute('data-daf-rep-bound', '1');
-      repRow.style.cursor = 'pointer';
       repRow.addEventListener('click', function () {
         sidebarExpanded = !sidebarExpanded;
-        subList.style.display = sidebarExpanded ? 'block' : 'none';
+        subList.style.display = sidebarExpanded ? 'flex' : 'none';
       });
     }
   }
 
   function initDaftraReportsSystem() {
     var app = window.Korvexa;
-    if (!app || app._daftraReportsV18Done) return;
-    app._daftraReportsV18Done = true;
+    if (!app || app._daftraReportsV20Done) return;
+    app._daftraReportsV20Done = true;
 
-    var obs = new MutationObserver(function () {
+    var origBuildSb = app.buildSidebar.bind(app);
+    app.buildSidebar = function () {
+      origBuildSb();
       syncReportsSubmenuInSidebar();
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
+    };
 
     app.modules.reports = function (container, appRef) {
       var d = appRef.db;
@@ -432,7 +574,7 @@
                 '<div style="display:flex;align-items:center;gap:8px;font-weight:900;font-size:.98rem;color:#0f172a;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;">' +
                   '<span style="font-size:1.1rem;">📑</span><span>' + grp.title + '</span>' +
                 '</div>' +
-                grp.rows.map(function (r) {
+                grp.rows.filter(function (r) { return r && r.name; }).map(function (r) {
                   var btnsHtml = r.dual
                     ? '<div style="display:flex;gap:14px;align-items:center;">' +
                         '<span class="daf-open-rep" data-rcode="' + r.code + '" data-mode="details" style="cursor:pointer;font-size:.82rem;font-weight:700;color:#475569;display:inline-flex;align-items:center;gap:4px;">📄 التفاصيل</span>' +
@@ -483,7 +625,7 @@
       }
 
       // 2. شاشة التقرير التحليلي بالفلاتر المتقدمة والتصنيفات
-      var allCats = ['ALL'].concat(d.customerCategories || []).concat(d.productCategories || []);
+      var allCats = ['ALL'].concat(d.customerCategories || []).concat((d.settings && d.settings.categories) || []);
       var uniqueCats = allCats.filter(function (v, idx, self) { return v && self.indexOf(v) === idx; });
       var catOpts = uniqueCats.map(function (c) {
         return '<option value="' + c + '">' + (c === 'ALL' ? 'جميع التصنيفات والفئات' : c) + '</option>';
@@ -585,7 +727,7 @@
       refreshView();
     };
 
-    syncReportsSubmenuInSidebar();
+    if (app.db) syncReportsSubmenuInSidebar();
   }
 
   initDaftraReportsSystem();

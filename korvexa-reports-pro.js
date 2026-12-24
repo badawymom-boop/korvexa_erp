@@ -850,4 +850,7 @@
   }
 
   initDaftraReportsSystem();
+    window.DAF_REPORTS = DAF_REPORTS;
+  window.buildReportTableAndKpis = buildReportTableAndKpis;
+
 })();

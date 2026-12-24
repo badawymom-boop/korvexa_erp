@@ -1,4 +1,4 @@
-/* korvexa-entity-analytics.js v1.0 — لوحة التحليلات البصرية لكل قسم (الخزائن والبنوك، المبيعات، المخزون، المشتريات) */
+/* korvexa-entity-analytics.js v2.0 — لوحة التحليلات البصرية للخزائن والحسابات البنكية (بدون تكرار أيقونة التحليلات) */
 (function () {
   'use strict';
 
@@ -25,7 +25,8 @@
 
       var treasuries = d.treasuries || [];
       var trBalances = treasuries.map(function (t) {
-        return { name: t.name, type: t.type, val: calcAccBalance(d, t.code) };
+        var c = t.code || (t.type === 'bank' ? '1102' : '1101');
+        return { name: t.name, type: t.type, val: calcAccBalance(d, c) };
       });
 
       var totalCash = trBalances.filter(function (x) { return x.type !== 'bank'; }).reduce(function (s, x) { return s + x.val; }, 0);
@@ -39,7 +40,6 @@
       var sumPosTr = trBalances.filter(function (x) { return x.val > 0; }).reduce(function (s, x) { return s + x.val; }, 0) || 1;
       var palette = ['#0284c7', '#10b981', '#6366f1', '#f59e0b', '#e11d48', '#8b5cf6'];
 
-      // 1. رسم الأعمدة الأفقية لأرصدة الخزائن والحسابات البنكية
       var hBarsHtml = trBalances.map(function (t, i) {
         var pct = Math.max(4, Math.round((Math.abs(t.val) / maxTrVal) * 100));
         var clr = palette[i % palette.length];
@@ -54,7 +54,6 @@
         '</div>';
       }).join('');
 
-      // 2. رسم الدائرة النسبية (Donut Chart) لتوزيع السيولة
       var cumulativePct = 0;
       var donutSegments = trBalances.filter(function (x) { return x.val > 0; }).map(function (t, i) {
         var pct = (t.val / sumPosTr) * 100;
@@ -74,7 +73,6 @@
         '</div>';
       }).join('');
 
-      // 3. تحليل المقبوضات والمدفوعات حسب التصنيف
       var expByCat = {};
       (d.expenses || []).forEach(function (e) {
         var k = e.category || 'مصروفات عامة';
@@ -83,7 +81,7 @@
       var expCatsArr = Object.keys(expByCat).map(function (k) { return { name: k, val: expByCat[k] }; }).slice(0, 6);
       var maxExpCat = Math.max.apply(null, expCatsArr.map(function (x) { return x.val; }).concat([1]));
 
-      var expBarsHtml = expCatsArr.length ? expCatsArr.map(function (c, i) {
+      var expBarsHtml = expCatsArr.length ? expCatsArr.map(function (c) {
         var pct = Math.max(5, Math.round((c.val / maxExpCat) * 100));
         return '<div style="margin-bottom:9px;">' +
           '<div style="display:flex;justify-content:space-between;font-size:.76rem;margin-bottom:2px;"><span>' + c.name + '</span><b style="color:#dc2626;">' + c.val.toFixed(2) + ' ' + cur + '</b></div>' +
@@ -91,7 +89,6 @@
         '</div>';
       }).join('') : '<div style="text-align:center;color:#94a3b8;padding:24px;font-size:.82rem;">لا توجد مصروفات مصنفة مسجلة بعد.</div>';
 
-      // 4. رسم بياني خطي/أعمدة لاتجاه المقبوضات مقابل المدفوعات خلال آخر 7 أيام
       var days = [];
       for (var i = 6; i >= 0; i--) {
         var dt = new Date();
@@ -123,7 +120,6 @@
       '</div>';
 
       mainEl.innerHTML =
-        /* ترويسة لوحة التحليلات */
         '<div class="page-header" style="background:#fff;padding:14px 20px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:16px;">' +
           '<div>' +
             '<h2 class="page-title" style="margin:0;">📊 تحليلات الخزائن والحسابات البنكية</h2>' +
@@ -131,11 +127,9 @@
           '</div>' +
           '<div style="display:flex;gap:8px;">' +
             '<button type="button" class="btn btn-light" onclick="Korvexa.navigate(\'treasuries_mgr\')">➡️ عودة لقائمة الخزائن</button>' +
-            '<button type="button" class="btn btn-primary" onclick="KorvexaExportHub.printNow(false, event)">🖨️ طباعة التحليلات</button>' +
           '</div>' +
         '</div>' +
 
-        /* الصف الأول: 4 بطاقات KPI علوية مطابقة لتصميم دفترة */
         '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px;">' +
           '<div class="card" style="margin:0;text-align:center;padding:16px;border-top:4px solid #0284c7;">' +
             '<div style="font-size:.78rem;color:#64748b;font-weight:700;">الرصيد النقدي (الخزائن)</div>' +
@@ -159,13 +153,11 @@
           '</div>' +
         '</div>' +
 
-        /* الصف الثاني: الرصيد حسب الخزينة والحساب البنكي + المقبوضات مقابل المدفوعات */
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">' +
           '<div class="card" style="margin:0;"><h4 style="margin:0 0 14px;font-size:.92rem;color:#0f172a;">🏦 الرصيد حسب الخزينة والحساب البنكي</h4>' + hBarsHtml + '</div>' +
           '<div class="card" style="margin:0;"><h4 style="margin:0 0 14px;font-size:.92rem;color:#0f172a;">📈 المقبوضات مقابل المدفوعات (آخر 7 أيام)</h4>' + timelineColsHtml + '</div>' +
         '</div>' +
 
-        /* الصف الثالث: المدفوعات حسب التصنيف + الرسم الدائري لتوزيع السيولة */
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">' +
           '<div class="card" style="margin:0;"><h4 style="margin:0 0 14px;font-size:.92rem;color:#0f172a;">💸 المدفوعات والمصروفات حسب التصنيف</h4>' + expBarsHtml + '</div>' +
           '<div class="card" style="margin:0;"><h4 style="margin:0 0 14px;font-size:.92rem;color:#0f172a;">🍩 التوزيع النسبي للسيولة (%)</h4>' +
@@ -181,37 +173,19 @@
     }
   };
 
-  // حقن أيقونة التحليلات 📊 تلقائياً في شريط ترويسة الخزائن والحسابات البنكية
-  function injectAnalyticsIconInHeader() {
-    var route = localStorage.getItem('kv_last_route') || '';
-    if (route !== 'treasuries_mgr') return;
-    var header = document.querySelector('#mainContent .page-header');
-    if (!header || document.getElementById('btnOpenTrAnalytics')) return;
-
-    var btn = document.createElement('button');
-    btn.id = 'btnOpenTrAnalytics';
-    btn.type = 'button';
-    btn.className = 'btn btn-light';
-    btn.style.cssText = 'border:1.5px solid #0284c7;color:#0284c7;font-weight:800;';
-    btn.innerHTML = '📊 تحليلات الخزائن';
-    btn.onclick = function () {
-      window.KorvexaEntityAnalytics.openTreasuryDashboard();
-    };
-
-    var firstBtnGroup = header.querySelector('button')?.parentElement || header;
-    firstBtnGroup.appendChild(btn);
-  }
-
-  function initEntityAnalyticsObserver() {
-    var mainEl = document.getElementById('mainContent');
-    if (!mainEl) { setTimeout(initEntityAnalyticsObserver, 300); return; }
-
-    var obs = new MutationObserver(function () {
-      injectAnalyticsIconInHeader();
+  // إصلاح كود الخزينة الافتراضية (#1101) تلقائياً في قاعدة البيانات لمنع ظهور #undefined
+  function fixMissingTreasuryCodes() {
+    var app = window.Korvexa;
+    if (!app || !app.db || !Array.isArray(app.db.treasuries)) return;
+    var changed = false;
+    app.db.treasuries.forEach(function (t, idx) {
+      if (!t.code) {
+        t.code = (t.type === 'bank' ? '1102' : '1101') + (idx === 0 ? '' : idx);
+        changed = true;
+      }
     });
-    obs.observe(mainEl, { childList: true, subtree: true });
-    injectAnalyticsIconInHeader();
+    if (changed && typeof app.saveDB === 'function') app.saveDB(true);
   }
 
-  initEntityAnalyticsObserver();
+  setTimeout(fixMissingTreasuryCodes, 400);
 })();

@@ -546,26 +546,7 @@
         }
       ],
 
-      buildSidebar: function () {
-        var self = this;
-        var menu = document.getElementById('sidebarMenu');
-        menu.innerHTML = '';
-        var enabledApps = (this.db && this.db.settings && this.db.settings.enabledApps) || {};
-
-        this.navTree.forEach(function (node) {
-          if (node.appKey && enabledApps[node.appKey] === false) return;
-
-          var grp = document.createElement('div');
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'sb-btn';
-          btn.dataset.navId = node.id;
-          btn.innerHTML =
-            '<span class="sb-btn-left"><span class="sb-ico">' + node.icon + '</span><span class="sb-txt">' + node.title + '</span></span>' +
-            (node.children ? '<span class="sb-arrow">▼</span>' : '');
-          grp.appendChild(btn);
-
-          if (!node.children) {
+              if (!node.children) {
             btn.onclick = function () { self.navigate(node.id); };
           } else {
             var subBox = document.createElement('div');
@@ -592,20 +573,7 @@
         });
       },
 
-      navigate: function (routeId) {
-        localStorage.setItem('kv_last_route', routeId);
-        document.querySelectorAll('.sb-btn, .sb-sub-btn').forEach(function (b) { b.classList.remove('active', 'active-sub'); });
-
-        var activeEl = document.querySelector('[data-nav-id="' + routeId + '"]');
-        if (activeEl) {
-          if (activeEl.classList.contains('sb-sub-btn')) {
-            activeEl.classList.add('active-sub');
-            var parentSub = activeEl.closest('.sb-sub');
-            if (parentSub) {
-              parentSub.classList.add('open');
-              if (parentSub.previousElementSibling) parentSub.previousElementSibling.classList.add('active', 'open');
-            }
-          } else {
+              } else {
             activeEl.classList.add('active');
           }
         }
@@ -878,6 +846,7 @@ setTimeout(function () {
         names.forEach(function(n) { caches.delete(n); });
       });
     }
+      </script>{
    <script src="korvexa-core.js?v=1"></script>
   <script src="korvexa-modules.js?v=1"></script>
   <script src="korvexa-rbac.js?v=1"></script>
@@ -897,6 +866,8 @@ setTimeout(function () {
   <script src="korvexa-analytics.js"></script>
   <script src="korvexa-ai.js?v=5"></script>
   <script src="korvexa-i18n-currency.js?v=5"></script>
+  </script>
+  }
 </body>
 </html>
 

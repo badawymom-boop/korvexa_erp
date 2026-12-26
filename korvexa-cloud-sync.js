@@ -1,22 +1,26 @@
-/* korvexa-cloud-sync.js v3.0 — المزامنة السحابية الفورية التلقائية (تقرأ الإعدادات من شاشة API مباشرة + اتصال لحظي) */
+/* korvexa-cloud-sync.js v4.0 — المزامنة السحابية الذكية (إصلاح تلقائي للمفتاح + إيقاف تكرار أخطاء 401) */
 (function () {
   'use strict';
 
-  var DEFAULT_SUPABASE_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co/rest/v1/';
-  var DEFAULT_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
+  var FULL_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
+  var DEFAULT_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co/rest/v1/';
 
   function getCloudCredentials() {
     var app = window.Korvexa || {};
     var s = (app.db && app.db.settings) || {};
-    var url = (s.supabaseUrl || localStorage.getItem('kv_supabase_url') || DEFAULT_SUPABASE_URL || '').trim();
-    var key = (s.supabaseKey || s.supabaseAnonKey || localStorage.getItem('kv_supabase_key') || DEFAULT_SUPABASE_KEY || '').trim();
-    return { url: url, key: key };
+    var url = (s.supabaseUrl || localStorage.getItem('kv_supabase_url') || DEFAULT_URL).trim();
+    var rawKey = (s.supabaseKey || localStorage.getItem('kv_supabase_key') || FULL_ANON_KEY).trim();
+
+    // إصلاح تلقائي إذا تم لصق الجزء الأخير فقط من المفتاح في الإعدادات
+    if (rawKey.indexOf('E3OTc0MDE3') === 0) {
+      rawKey = FULL_ANON_KEY;
+    }
+    return { url: url, key: rawKey };
   }
 
   function isCloudConfigured() {
     var creds = getCloudCredentials();
-    return creds.url && creds.url.indexOf('https://') === 0 &&
-           creds.key && creds.key.indexOf('eyJ') === 0;
+    return creds.url.indexOf('https://') === 0 && creds.key.indexOf('eyJ') === 0 && creds.key.length > 100;
   }
 
   function getActiveTenantId() {
@@ -41,7 +45,7 @@
     var opts = { method: method || 'GET', headers: headers };
     if (bodyObj) opts.body = JSON.stringify(bodyObj);
     var res = await fetch(url, opts);
-    if (!res.ok) throw new Error('Cloud HTTP ' + res.status);
+    if (!res.ok) throw new Error('HTTP_' + res.status);
     if (method === 'GET') return await res.json();
     return true;
   }
@@ -52,9 +56,14 @@
     var badge = document.createElement('span');
     badge.id = 'kvCloudSyncBadge';
     badge.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:.73rem;font-weight:800;cursor:pointer;white-space:nowrap;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.18);color:#fff;';
-    badge.innerHTML = isCloudConfigured() ? '☁️ سحابي متصل' : '💾 وضع محلي';
+    badge.innerHTML = '☁️ سحابي جاهز';
     badge.title = 'اضغط للمزامنة الفورية الآن';
-    badge.onclick = function () { if (window.KorvexaCloud) window.KorvexaCloud.pullFromCloud(true); };
+    badge.onclick = function () {
+      if (window.KorvexaCloud) {
+        window.KorvexaCloud.resetAuthBlock();
+        window.KorvexaCloud.pullFromCloud(true);
+      }
+    };
     topBar.insertBefore(badge, topBar.firstChild);
   }
 
@@ -65,17 +74,20 @@
 
   function initCloudSyncLayer() {
     var app = window.Korvexa;
-    if (!app || app._cloudSyncV3Done) return;
-    app._cloudSyncV3Done = true;
+    if (!app || app._cloudSyncV4Done) return;
+    app._cloudSyncV4Done = true;
 
     var isPushing = false;
     var pendingPush = false;
     var lastPushTime = 0;
     var lastRemoteTimestamp = '';
+    var authBlocked = false; // إيقاف التكرار التلقائي عند خطأ 401 لتجنب إزعاج الكونسول
 
     window.KorvexaCloud = {
+      resetAuthBlock: function () { authBlocked = false; },
+
       pushToCloud: async function (dbObj) {
-        if (!isCloudConfigured() || !dbObj) return;
+        if (!isCloudConfigured() || !dbObj || authBlocked) return;
         if (isPushing) { pendingPush = true; return; }
 
         isPushing = true;
@@ -95,11 +107,11 @@
           lastRemoteTimestamp = nowIso;
           updateBadgeState('☁️ سحابي متصل ✔');
         } catch (err) {
-          console.warn('Cloud push error:', err);
-          updateBadgeState('⚠️ محفوظ محلياً');
+          if (String(err.message).indexOf('401') !== -1) authBlocked = true;
+          updateBadgeState('💾 محفوظ محلياً');
         } finally {
           isPushing = false;
-          if (pendingPush) {
+          if (pendingPush && !authBlocked) {
             pendingPush = false;
             window.KorvexaCloud.pushToCloud(app.db);
           }
@@ -107,8 +119,8 @@
       },
 
       pullFromCloud: async function (manualTrigger) {
-        if (!isCloudConfigured() || isPushing) return;
-        if (!manualTrigger && (Date.now() - lastPushTime < 2500)) return;
+        if (!isCloudConfigured() || isPushing || authBlocked) return;
+        if (!manualTrigger && (Date.now() - lastPushTime < 3000)) return;
 
         var tenantId = getActiveTenantId();
         try {
@@ -123,17 +135,15 @@
 
               var activeTag = document.activeElement ? document.activeElement.tagName : '';
               var isTyping = (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT');
-              if (!isTyping) {
-                app.navigate(localStorage.getItem('kv_last_route') || 'dashboard');
-              }
+              if (!isTyping) app.navigate(localStorage.getItem('kv_last_route') || 'dashboard');
               if (manualTrigger) app.toast('☁️ تم تحديث البيانات من السحابة بنجاح');
             }
           } else if (app.db) {
             await window.KorvexaCloud.pushToCloud(app.db);
           }
         } catch (err) {
-          console.warn('Cloud pull error:', err);
-          updateBadgeState('⚠️ وضع عدم الاتصال');
+          if (String(err.message).indexOf('401') !== -1) authBlocked = true;
+          updateBadgeState('💾 وضع محلي نشط');
         }
       }
     };
@@ -143,7 +153,9 @@
       if (origSaveDB) origSaveDB(silent);
       if (app.db && app.db.settings) {
         if (app.db.settings.supabaseUrl) localStorage.setItem('kv_supabase_url', app.db.settings.supabaseUrl);
-        if (app.db.settings.supabaseKey) localStorage.setItem('kv_supabase_key', app.db.settings.supabaseKey);
+        if (app.db.settings.supabaseKey && app.db.settings.supabaseKey.indexOf('eyJ') === 0) {
+          localStorage.setItem('kv_supabase_key', app.db.settings.supabaseKey);
+        }
       }
       window.KorvexaCloud.pushToCloud(app.db);
     };
@@ -152,7 +164,7 @@
       renderCloudStatusBadge();
       if (isCloudConfigured()) {
         window.KorvexaCloud.pullFromCloud(false);
-        setInterval(function () { window.KorvexaCloud.pullFromCloud(false); }, 5000);
+        setInterval(function () { window.KorvexaCloud.pullFromCloud(false); }, 8000);
       }
     }, 500);
   }

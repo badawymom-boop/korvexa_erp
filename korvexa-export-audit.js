@@ -1,7 +1,14 @@
+/* korvexa-export-audit.js v9.0 — محرك التصدير المباشر (تنزيل ملف PDF حقيقي + Excel + CSV + الطباعة المعزولة بدون التأثير على باقي البرنامج) */
+(function () {
+  'use strict';
+
   function ensureHtml2PdfLib(callback) {
-    if (window.html2pdf) { callback(); return; }
+    if (window.html2pdf) {
+      callback();
+      return;
+    }
     var sc = document.createElement('script');
-    sc.src = 'https://cloudflare.com';
+    sc.src = 'https://jsdelivr.net';
     sc.onload = callback;
     sc.onerror = function () {
       window.KorvexaExportHub.printNow(false);
@@ -109,7 +116,6 @@
       return h ? h.textContent.trim() : 'تقرير Korvexa Cloud ERP';
     },
 
-    // تنزيل ملف PDF حقيقي مباشرة على الجهاز دون فتح الطباعة
     downloadPDF: function (stripCharts, e) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
       var self = this;
@@ -301,8 +307,8 @@
 
   function initExportAndAudit() {
     var app = window.Korvexa;
-    if (!app || app._exportAuditV6Done) return;
-    app._exportAuditV6Done = true;
+    if (!app || app._exportAuditV9Done) return;
+    app._exportAuditV9Done = true;
 
     var origNav = app.navigate.bind(app);
     app.navigate = function (route) {

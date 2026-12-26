@@ -377,22 +377,41 @@
         };
       },
 
+          sanitizeDB: function () {
+        if (!this.db || typeof this.db !== 'object') this.db = this.defaultDB();
+        const base = this.defaultDB();
+        Object.keys(base).forEach((key) => {
+          if (Array.isArray(base[key]) && !Array.isArray(this.db[key])) {
+            this.db[key] = [];
+          }
+        });
+        if (!this.db.settings || typeof this.db.settings !== 'object') {
+          this.db.settings = base.settings;
+        }
+        if (!this.db.treasuries.length) {
+          this.db.treasuries.push({ id: 'tr_main', name: 'الخزينة الرئيسية', type: 'cash', balance: 0 });
+        }
+      },
+
       loadDB: function () {
-        var raw = localStorage.getItem(this.getStorageKey());
+        const raw = localStorage.getItem(this.getStorageKey());
         if (raw) {
           try {
-            var parsed = JSON.parse(raw);
+            const parsed = JSON.parse(raw);
             this.db = Object.assign(this.defaultDB(), parsed);
             this.db.settings = Object.assign(this.defaultDB().settings, parsed.settings || {});
+            this.sanitizeDB();
             return;
           } catch (e) {}
         }
         this.db = this.defaultDB();
+        this.sanitizeDB();
         this.saveDB(true);
       },
 
       saveDB: function (silent) {
         if (!this.db) return;
+        this.sanitizeDB();
         this.db.updatedAt = new Date().toISOString();
         localStorage.setItem(this.getStorageKey(), JSON.stringify(this.db));
         if (!silent) this.toast('✅ تم الحفظ بنجاح');
@@ -400,22 +419,17 @@
       },
 
       syncCloud: async function (silent) {
-        var cfg = this.db && this.db.settings;
-        if (!cfg || !cfg.supabaseUrl || !cfg.supabaseKey) {
-          if (!silent) this.toast('ℹ️ أدخل بيانات Supabase من الإعدادات لتفعيل السحابة');
+        if (!window.KorvexaCloud || !window.KorvexaCloud.isReady()) {
+          if (!silent) this.toast('ℹ️ المزامنة السحابية غير مفعلة');
           return;
         }
-        try {
-          var res = await fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1/korvexa_documents', {
-            method: 'POST',
-            headers: { 'apikey': cfg.supabaseKey, 'Authorization': 'Bearer ' + cfg.supabaseKey, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
-            body: JSON.stringify({ id: this.getStorageKey(), data: this.db, updated_at: new Date().toISOString() })
-          });
-          if (!silent) this.toast(res.ok ? '☁️ تمت المزامنة السحابية' : '⚠️ تعذر الاتصال بالسحابة');
-        } catch (e) {
-          if (!silent) this.toast('⚠️ خطأ في الاتصال بالسحابة');
+        const tenantId = (this.session && this.session.tenant) || 'default';
+        const res = await window.KorvexaCloud.pushToCloud(this.db, tenantId);
+        if (!silent) {
+          this.toast(res && res.ok ? '☁️ تمت المزامنة السحابية' : '⚠️ تعذر الاتصال بالسحابة');
         }
       },
+
 
       navTree: [
         { id: 'dashboard', title: 'لوحة التحكم', icon: '🏠' },

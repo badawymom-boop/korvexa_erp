@@ -1,4 +1,4 @@
-/* korvexa-brand-identity.js v3.0 — هوية Korvexa Signature UI (إصلاح تباين القوائم الفرعية المنطوية في السايدبار + شبكة التطبيقات + خريطة سير العمل) */
+/* korvexa-brand-identity.js v4.0 — هوية Korvexa Signature UI (حل جذري لتباين القوائم الفرعية المنطوية ذات الـ Inline Styles) */
 (function () {
   'use strict';
 
@@ -18,49 +18,26 @@
       '}' +
 
       'body { background: var(--bg-canvas) !important; font-family: "Cairo", system-ui, -apple-system, sans-serif !important; }' +
+      '.topbar, header { background: linear-gradient(90deg, #0B1120 0%, #1E3A8A 58%, #0284C7 100%) !important; border-bottom: 1px solid rgba(56, 189, 248, 0.25) !important; }' +
 
-      /* 1. الشريط العلوي المتدرج بألوان اللوجو */
-      '.topbar, header {' +
-        'background: linear-gradient(90deg, #0B1120 0%, #1E3A8A 58%, #0284C7 100%) !important;' +
-        'border-bottom: 1px solid rgba(56, 189, 248, 0.25) !important;' +
-      '}' +
-
-      /* 2. القائمة الجانبية الكحلية المريحة للنظر (إصلاح شامل للقوائم الرئيسية والفرعية المنطوية) */
+      /* إجبار كل عناصر السايدبار بما فيها ذات الـ inline style على أخذ خلفية كحلية ونص أبيض ناصع */
       '.sidebar, aside, #sidebar {' +
         'background: #0B1120 !important;' +
         'color: #F8FAFC !important;' +
-        'border-left: 1px solid rgba(56, 189, 248, 0.18) !important;' +
       '}' +
-
-      /* إجبار كل القوائم الفرعية المنطوية على أخذ خلفية كحلية متناسقة ونص أبيض واضح 100% */
-      '.sidebar ul, .sidebar div[class*="sub"], .sidebar div[class*="child"], .sidebar .nav-children, aside ul, #sidebar ul {' +
+      '.sidebar [style*="background"], aside [style*="background"], #sidebar [style*="background"] {' +
         'background: #111827 !important;' +
-        'border-radius: 10px !important;' +
-        'margin: 4px 8px !important;' +
-        'padding: 4px 0 !important;' +
-        'border: 1px solid rgba(255, 255, 255, 0.06) !important;' +
+        'background-color: #111827 !important;' +
       '}' +
-
-      '.sidebar a, .sidebar li, .sidebar .nav-item, .sidebar .nav-sub-item, aside a, aside li, #sidebar a, #sidebar li {' +
-        'color: #E2E8F0 !important;' +
-        'background-color: transparent !important;' +
-        'font-weight: 700 !important;' +
-        'transition: all 0.15s ease !important;' +
+      '.sidebar *, aside *, #sidebar * {' +
+        'color: #F1F5F9 !important;' +
       '}' +
-
-      '.sidebar a:hover, .sidebar li:hover, .sidebar .nav-item:hover, .sidebar .nav-sub-item:hover {' +
-        'background: rgba(29, 78, 216, 0.35) !important;' +
-        'color: #FFFFFF !important;' +
-      '}' +
-
-      '.sidebar .active, .sidebar .nav-item.active, .sidebar .nav-sub-item.active, aside .active {' +
+      '.sidebar .active, .sidebar .active *, aside .active, aside .active * {' +
         'background: linear-gradient(90deg, #1D4ED8, #0284C7) !important;' +
         'color: #FFFFFF !important;' +
         'font-weight: 800 !important;' +
-        'border-radius: 8px !important;' +
       '}' +
 
-      /* 3. البطاقات والأزرار */
       '.card { background: #FFFFFF !important; border-radius: 14px !important; border: 1px solid #E2E8F0 !important; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important; }' +
       '.page-header { background: #FFFFFF !important; border-radius: 14px !important; border: 1px solid #E2E8F0 !important; border-right: 5px solid #1D4ED8 !important; }' +
       '.btn-primary { background: linear-gradient(135deg, #1D4ED8, #0284C7) !important; border: none !important; color: #FFFFFF !important; border-radius: 10px !important; }' +

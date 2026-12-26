@@ -161,7 +161,25 @@
     .main-inner { padding: 18px 22px 40px; }
 
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; box-shadow: 0 1px 2px rgba(15,23,42,0.03); margin-bottom: 16px; }
-    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+        .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; background: #fff; padding: 14px 18px; border-radius: 10px; border: 1px solid var(--border); }
+    .page-header > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .page-title { margin: 0; font-size: 1.2rem; font-weight: 800; color: #0f172a; line-height: 1.4; }
+
+    @media (max-width: 900px) {
+      .topbar { padding: 0 8px; gap: 4px; }
+      .topbar .top-pill { padding: 4px 8px; font-size: 0.75rem; }
+      #hdrTenantName { font-size: 0.9rem !important; max-width: 95px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      aside.sidebar {
+        position: fixed !important; top: 54px !important; bottom: 0 !important; right: 0 !important;
+        width: 265px !important; max-width: 82vw !important; z-index: 99998 !important;
+        transform: translateX(105%); transition: transform 0.25s ease !important;
+        box-shadow: -10px 0 30px rgba(0,0,0,0.4) !important;
+      }
+      html[dir="ltr"] aside.sidebar { right: auto !important; left: 0 !important; transform: translateX(-105%); }
+      aside.sidebar.kv-mob-open { transform: translateX(0) !important; }
+      .main-inner { padding: 12px !important; }
+      .page-header { flex-direction: column !important; }
+    }
     .page-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: #0f172a; }
 
     .settings-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -207,7 +225,7 @@
     <div class="login-card">
       <div class="login-logo">Korvexa Cloud ERP</div>
       <div style="font-size:.84rem;color:#64748b;margin-bottom:18px;">منصة إدارة الأعمال السحابية متعددة القطاعات</div>
-      <div class="form-group"><label>اسم الشركة / المؤسسة (Tenant)</label><input id="loginTenant" class="form-control" value="مصنع النورى" /></div>
+      <div class="form-group"><label>اسم الشركة / المؤسسة (Tenant)</label><input id="loginTenant" class="form-control" placeholder="أدخل اسم الشركة" /></div>
       <div class="form-group">
         <label>مجال النشاط (لتفعيل الموديولات المتخصصة تلقائياً)</label>
         <select id="loginSector" class="form-control">
@@ -219,8 +237,8 @@
           <option value="all">جميع القطاعات (النسخة الشاملة)</option>
         </select>
       </div>
-      <div class="form-group"><label>اسم المستخدم</label><input id="loginUser" class="form-control" value="admin" /></div>
-      <div class="form-group"><label>كلمة المرور</label><input id="loginPass" type="password" class="form-control" value="admin123" /></div>
+      <div class="form-group"><label>اسم المستخدم</label><input id="loginUser" class="form-control" placeholder="اسم المستخدم" /></div>
+      <div class="form-group"><label>كلمة المرور</label><input id="loginPass" type="password" class="form-control" placeholder="••••••••" /></div>
       <button type="button" id="btnDoLogin" class="btn btn-primary btn-block">🔐 تسجيل الدخول</button>
     </div>
   </div>
@@ -232,13 +250,17 @@
         <span style="font-weight:800;font-size:1.1rem;" id="hdrTenantName">Korvexa ERP</span>
       </div>
       <div class="topbar-left">
-        <button type="button" class="top-pill" onclick="Korvexa.navigate('pos_screen')">🛒 نقطة البيع POS</button>
+        <button type="button" id="kvLangSwitchTopBtn" class="top-pill" onclick="window.setKorvexaLanguage && window.setKorvexaLanguage(localStorage.getItem('kv_active_lang') === 'en' ? 'ar' : 'en')">🌐 EN</button>
+        <button type="button" class="top-pill" onclick="Korvexa.navigate('pos')">🛒 نقطة البيع POS</button>
         <select id="themeSelector" class="top-pill">
+          <option value="navy">🎨 كحلي تنفيذي</option>
           <option value="emerald">🎨 أخضر زمردي</option>
-          <option value="blue">🎨 أزرق ملكي</option>
-          <option value="purple">🎨 بنفسجي حديث</option>
-          <option value="navy">🎨 كحلي رسمي</option>
-          <option value="clean">🎨 أبيض مشرق</option>
+          <option value="blue">🎨 أزرق سحابي</option>
+          <option value="purple">🎨 بنفسجي تقني</option>
+          <option value="slate">🎨 رمادي فولاذي</option>
+          <option value="gold">🎨 ذهبي ملكي</option>
+          <option value="teal">🎨 فيروزي حديث</option>
+          <option value="clean">🎨 أبيض نقي</option>
         </select>
         <button type="button" id="btnQuickSync" class="top-pill">☁️ مزامنة</button>
         <button type="button" id="btnLogout" class="top-pill" style="background:#fee2e2;color:#dc2626;">🚪 خروج</button>
@@ -246,14 +268,14 @@
     </header>
 
     <div class="workspace">
-      <aside class="sidebar">
+      <aside class="sidebar" id="mainSidebar">
         <div class="sb-scroll-area" data-simplebar data-simplebar-auto-hide="false">
           <div class="sb-menu" id="sidebarMenu"></div>
         </div>
         <div class="sb-footer">
           <div class="sb-user-meta">
             <div style="font-weight:800;font-size:.82rem;" id="sbUserName">المدير</div>
-            <div style="font-size:.72rem;color:#64748b;">Korvexa Multi-ERP v5.0</div>
+            <div style="font-size:.72rem;color:#64748b;">Korvexa Cloud ERP v7.0</div>
           </div>
           <span class="badge badge-green">سحابي</span>
         </div>
@@ -263,6 +285,7 @@
       </main>
     </div>
   </div>
+ </div>
 
   <div id="toastBox"></div>
   <script>

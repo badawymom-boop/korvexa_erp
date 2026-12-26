@@ -916,11 +916,11 @@
     }
     if ('caches' in window) {
       caches.keys().then(function(names) {
-        names.forEach(function(n) { caches.delete(n); });
+       names.forEach(function(n) { caches.delete(n); });
       });
     }
-  <script>
-   <!-- 1. المكتبات الأساسية، الاتصال السحابي، والنواة (تُحمّل أولاً قبل أي منطق) -->
+  </script>
+  <!-- 1. المكتبات الأساسية، الاتصال السحابي، والنواة (تُحمّل أولاً قبل أي منطق) -->
   <script src="simplebar.min.js"></script>
   <script src="korvexa-cloud-sync.js?v=1.0"></script>
   <script src="korvexa-core.js?v=1.0"></script>

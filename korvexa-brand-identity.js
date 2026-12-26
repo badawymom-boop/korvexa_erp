@@ -1,9 +1,10 @@
-/* korvexa-brand-identity.js v2.0 — هوية Korvexa Signature UI + شبكة تطبيقات Odoo المضمونة + خريطة سير العمل */
+/* korvexa-brand-identity.js v3.0 — هوية Korvexa Signature UI (إصلاح تباين القوائم الفرعية المنطوية في السايدبار + شبكة التطبيقات + خريطة سير العمل) */
 (function () {
   'use strict';
 
   function injectKorvexaSignatureTheme() {
-    if (document.getElementById('kvSignatureBrandCss')) return;
+    var oldCss = document.getElementById('kvSignatureBrandCss');
+    if (oldCss) oldCss.remove();
 
     var style = document.createElement('style');
     style.id = 'kvSignatureBrandCss';
@@ -15,10 +16,51 @@
         '--navy-deep: #0B1120 !important;' +
         '--bg-canvas: #F4F7FB !important;' +
       '}' +
+
       'body { background: var(--bg-canvas) !important; font-family: "Cairo", system-ui, -apple-system, sans-serif !important; }' +
-      '.topbar, header { background: linear-gradient(90deg, #0B1120 0%, #1E3A8A 58%, #0284C7 100%) !important; border-bottom: 1px solid rgba(56, 189, 248, 0.25) !important; }' +
-      '.sidebar, aside, #sidebar { background: linear-gradient(180deg, #0B1120 0%, #111827 100%) !important; color: #F1F5F9 !important; }' +
-      '.sidebar .nav-item.active, aside .nav-item.active { background: linear-gradient(90deg, #1D4ED8, #0284C7) !important; color: #FFFFFF !important; font-weight: 800 !important; }' +
+
+      /* 1. الشريط العلوي المتدرج بألوان اللوجو */
+      '.topbar, header {' +
+        'background: linear-gradient(90deg, #0B1120 0%, #1E3A8A 58%, #0284C7 100%) !important;' +
+        'border-bottom: 1px solid rgba(56, 189, 248, 0.25) !important;' +
+      '}' +
+
+      /* 2. القائمة الجانبية الكحلية المريحة للنظر (إصلاح شامل للقوائم الرئيسية والفرعية المنطوية) */
+      '.sidebar, aside, #sidebar {' +
+        'background: #0B1120 !important;' +
+        'color: #F8FAFC !important;' +
+        'border-left: 1px solid rgba(56, 189, 248, 0.18) !important;' +
+      '}' +
+
+      /* إجبار كل القوائم الفرعية المنطوية على أخذ خلفية كحلية متناسقة ونص أبيض واضح 100% */
+      '.sidebar ul, .sidebar div[class*="sub"], .sidebar div[class*="child"], .sidebar .nav-children, aside ul, #sidebar ul {' +
+        'background: #111827 !important;' +
+        'border-radius: 10px !important;' +
+        'margin: 4px 8px !important;' +
+        'padding: 4px 0 !important;' +
+        'border: 1px solid rgba(255, 255, 255, 0.06) !important;' +
+      '}' +
+
+      '.sidebar a, .sidebar li, .sidebar .nav-item, .sidebar .nav-sub-item, aside a, aside li, #sidebar a, #sidebar li {' +
+        'color: #E2E8F0 !important;' +
+        'background-color: transparent !important;' +
+        'font-weight: 700 !important;' +
+        'transition: all 0.15s ease !important;' +
+      '}' +
+
+      '.sidebar a:hover, .sidebar li:hover, .sidebar .nav-item:hover, .sidebar .nav-sub-item:hover {' +
+        'background: rgba(29, 78, 216, 0.35) !important;' +
+        'color: #FFFFFF !important;' +
+      '}' +
+
+      '.sidebar .active, .sidebar .nav-item.active, .sidebar .nav-sub-item.active, aside .active {' +
+        'background: linear-gradient(90deg, #1D4ED8, #0284C7) !important;' +
+        'color: #FFFFFF !important;' +
+        'font-weight: 800 !important;' +
+        'border-radius: 8px !important;' +
+      '}' +
+
+      /* 3. البطاقات والأزرار */
       '.card { background: #FFFFFF !important; border-radius: 14px !important; border: 1px solid #E2E8F0 !important; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important; }' +
       '.page-header { background: #FFFFFF !important; border-radius: 14px !important; border: 1px solid #E2E8F0 !important; border-right: 5px solid #1D4ED8 !important; }' +
       '.btn-primary { background: linear-gradient(135deg, #1D4ED8, #0284C7) !important; border: none !important; color: #FFFFFF !important; border-radius: 10px !important; }' +
@@ -44,10 +86,10 @@
       { route: 'journal', icon: '📒', title: 'القيود اليومية', color: '#3B82F6' },
       { route: 'fixed_assets', icon: '⚙️', title: 'الأصول الثابتة', color: '#6366F1' },
       { route: 'mfg_orders', icon: '🏭', title: 'التصنيع والإنتاج', color: '#0284C7' },
-      { route: 'fleet', icon: '🚛', title: 'السيارات والأسطول', color: '#0EA5E9' },
-      { route: 'contracting', icon: '🏗️', title: 'المقاولات والمواقع', color: '#1D4ED8' },
-      { route: 'education', icon: '🎓', title: 'المدارس والتعليم', color: '#2563EB' },
-      { route: 'medical', icon: '🏥', title: 'المستشفيات والعيادات', color: '#06B6D4' },
+      { route: 'payslips', icon: '💵', title: 'المرتبات والأجور', color: '#0EA5E9' },
+      { route: 'roles_manager', icon: '🛡️', title: 'أدوار الموظفين', color: '#1D4ED8' },
+      { route: 'plugin_manager', icon: '🧩', title: 'مدير التطبيقات', color: '#2563EB' },
+      { route: 'account_info', icon: '🏢', title: 'معلومات الحساب', color: '#06B6D4' },
       { route: 'reports', icon: '📈', title: 'التقارير الذكية (154)', color: '#1E3A8A' }
     ];
 

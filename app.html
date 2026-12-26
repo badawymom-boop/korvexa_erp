@@ -1,7 +1,5 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
 
 <head>
   <meta charset="UTF-8" />
@@ -33,14 +31,10 @@
       display: none !important;
     }
 
-    /* 2. إخفاء آخر قسمين (إدارة المنصة والمبرمج + الدعم الفني) فوراً عن المشتركين */
+    /* 2. إخفاء قسم "إدارة المنصة والمبرمج" فقط عن المشتركين مع إبقاء الدعم الفني */
     body:not(.kv-owner-mode) [data-group="grp_superadmin"],
-    body:not(.kv-owner-mode) [data-group="grp_support"],
     body:not(.kv-owner-mode) [data-route^="superadmin"],
-    body:not(.kv-owner-mode) [data-route^="saas_"],
-    body:not(.kv-owner-mode) [data-route^="support"],
-    body:not(.kv-owner-mode) .sidebar .nav-group:nth-last-child(1),
-    body:not(.kv-owner-mode) .sidebar .nav-group:nth-last-child(2) {
+    body:not(.kv-owner-mode) [data-route^="saas_"] {
       display: none !important;
     }
   </style>
@@ -51,8 +45,8 @@
         document.body.classList.add('kv-owner-mode');
       });
     }
-  
-<script>
+  </script>
+
   if (sessionStorage.getItem('kv_platform_owner_unlocked') === 'true') {
     document.documentElement.classList.add('kv-owner-mode');
     document.addEventListener('DOMContentLoaded', function () {

@@ -1,9 +1,8 @@
-/* korvexa-mobile-responsive.js v1.0 — طبقة التجاوب الكامل للموبايل والتابلت (Mobile-First Responsive Engine) */
+/* korvexa-mobile-responsive.js v2.0 — التجاوب الكامل الاحترافي للموبايل (شريط علوي مدمج صف واحد + فتح/إغلاق القائمة الجانبية Drawer + ترتيب الشاشات) */
 (function () {
   'use strict';
 
   function injectMobileViewportAndStyles() {
-    // 1. التأكد من وجود وسم Viewport الصحيح لمنع التصغير أو التمدد العشوائي على الموبايل
     var vp = document.querySelector('meta[name="viewport"]');
     if (!vp) {
       vp = document.createElement('meta');
@@ -12,7 +11,8 @@
     }
     vp.content = 'width=device-width, initial-scale=1.0, maximum-scale=5.0';
 
-    if (document.getElementById('kvMobileResponsiveCss')) return;
+    var oldStyle = document.getElementById('kvMobileResponsiveCss');
+    if (oldStyle) oldStyle.remove();
 
     var style = document.createElement('style');
     style.id = 'kvMobileResponsiveCss';
@@ -20,98 +20,125 @@
       'html, body { max-width: 100vw; overflow-x: hidden !important; }' +
       '* { box-sizing: border-box; }' +
 
-      /* قواعد الموبايل والتابلت (أقل من 900px) */
       '@media (max-width: 900px) {' +
         'body { font-size: 14px !important; }' +
 
-        /* الشريط العلوي */
+        /* 1. شريط علوي مدمج في صف واحد نظيف (52px فقط) بدون تكدس الأزرار */
         '.topbar, header {' +
-          'height: auto !important; min-height: 52px !important; padding: 8px 10px !important;' +
-          'flex-wrap: wrap !important; gap: 6px !important;' +
+          'height: 52px !important; min-height: 52px !important; max-height: 52px !important;' +
+          'padding: 0 10px !important; flex-wrap: nowrap !important; overflow: hidden !important;' +
+          'display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important;' +
         '}' +
         '.topbar button, .topbar .btn, header button, header .btn {' +
-          'padding: 5px 8px !important; font-size: .74rem !important;' +
+          'padding: 5px 9px !important; font-size: .75rem !important; height: 32px !important;' +
+          'display: inline-flex !important; align-items: center !important; justify-content: center !important; white-space: nowrap !important;' +
         '}' +
-
-        /* القائمة الجانبية كـ Drawer منزلق فوق المحتوى */
-        '.sidebar, aside, #sidebar {' +
-          'position: fixed !important; top: 52px !important; bottom: 0 !important;' +
-          'width: 270px !important; max-width: 82vw !important; z-index: 9998 !important;' +
-          'box-shadow: 0 20px 40px rgba(0,0,0,0.35) !important;' +
-          'transition: transform 0.25s ease !important;' +
-        '}' +
-        'html[dir="rtl"] .sidebar, html[dir="rtl"] aside, html[dir="rtl"] #sidebar { right: 0 !important; left: auto !important; }' +
-        'html[dir="ltr"] .sidebar, html[dir="ltr"] aside, html[dir="ltr"] #sidebar { left: 0 !important; right: auto !important; }' +
-        '.sidebar.collapsed, aside.collapsed, #sidebar.collapsed {' +
+        /* إخفاء الأزرار الزائدة في شريط الموبايل فقط حتى لا ينكسر الصف */
+        '#btnTopAI, #btnTopHelp, #btnTopPOS, .topbar-user-info, #kvQuickPlusBtn {' +
           'display: none !important;' +
         '}' +
 
-        /* منطقة المحتوى الرئيسي بعرض الشاشة الكامل */
-        '.main-content, #mainContent, .content-wrapper {' +
+        /* 2. القائمة الجانبية المنزلقة (Mobile Drawer) */
+        'aside, .sidebar, #sidebar {' +
+          'position: fixed !important; top: 52px !important; bottom: 0 !important;' +
+          'width: 275px !important; max-width: 82vw !important; z-index: 99998 !important;' +
+          'overflow-y: auto !important; box-shadow: 0 20px 50px rgba(0,0,0,0.5) !important;' +
+          'transition: transform 0.25s ease !important;' +
+          'display: block !important;' +
+        '}' +
+        'html[dir="rtl"] aside, html[dir="rtl"] .sidebar, html[dir="rtl"] #sidebar {' +
+          'right: 0 !important; left: auto !important; transform: translateX(105%) !important;' +
+        '}' +
+        'html[dir="ltr"] aside, html[dir="ltr"] .sidebar, html[dir="ltr"] #sidebar {' +
+          'left: 0 !important; right: auto !important; transform: translateX(-105%) !important;' +
+        '}' +
+        'aside.kv-mob-open, .sidebar.kv-mob-open, #sidebar.kv-mob-open {' +
+          'transform: translateX(0) !important;' +
+        '}' +
+
+        /* خلفية معتمة خلف القائمة المفتوحة */
+        '#kvMobileDrawerBackdrop {' +
+          'display: none; position: fixed; inset: 0; top: 52px; background: rgba(11,17,32,0.55); z-index: 99990;' +
+        '}' +
+        '#kvMobileDrawerBackdrop.show { display: block !important; }' +
+
+        /* 3. منطقة المحتوى الرئيسي بعرض الشاشة الكامل */
+        '.main-content, #mainContent, .content-wrapper, .main-area {' +
           'margin-right: 0 !important; margin-left: 0 !important;' +
           'width: 100% !important; max-width: 100vw !important; padding: 10px !important;' +
         '}' +
 
-        /* ترويسات الصفحات */
-        '.page-header {' +
-          'flex-direction: column !important; align-items: stretch !important;' +
-          'padding: 12px !important; gap: 10px !important;' +
-        '}' +
+        /* 4. ترويسات الصفحات والشبكات */
+        '.page-header { flex-direction: column !important; align-items: stretch !important; padding: 12px !important; gap: 10px !important; }' +
         '.page-header > div { width: 100% !important; justify-content: flex-start !important; }' +
         '.page-title { font-size: 1.05rem !important; }' +
-
-        /* تحويل جميع الشبكات (Grids) ذات الأعمدة المتعددة إلى عمود واحد منظم */
-        '#mainContent [style*="display:grid"], #mainContent [style*="display: grid"] {' +
-          'grid-template-columns: 1fr !important; gap: 10px !important;' +
-        '}' +
-
-        /* البطاقات الأفقية (مثل بطاقات العملاء والقيود والأصول) */
-        '.jf-entry-card, .cust-visual-row, .asset-visual-row, .coa-root-card {' +
-          'flex-direction: column !important; align-items: flex-start !important;' +
-          'padding: 12px !important; gap: 10px !important;' +
-        '}' +
-        '.jf-entry-card > div, .cust-visual-row > div, .asset-visual-row > div {' +
-          'width: 100% !important; min-width: 0 !important; justify-content: space-between !important;' +
-        '}' +
-
-        /* الجداول قابلة للتمرير الأفقي النظيف بدون كسر الشاشة */
+        '#mainContent [style*="display:grid"], #mainContent [style*="display: grid"] { grid-template-columns: 1fr !important; gap: 10px !important; }' +
         '.card { padding: 12px !important; overflow-x: auto !important; }' +
         'table.kv-table { display: block !important; width: 100% !important; overflow-x: auto !important; white-space: nowrap !important; }' +
-
-        /* النوافذ المنبثقة (Modals) بعرض الموبايل */
-        '#jfDetailModal > div, #trMovesModal > div, #kvUniversalPreviewModal > div {' +
-          'width: 96vw !important; max-width: 96vw !important; max-height: 90vh !important; margin: auto !important;' +
-        '}' +
-
-        /* حقول الإدخال والأزرار بحجم مريح للمس */
-        'input.form-control, select.form-control, textarea.form-control {' +
-          'font-size: 16px !important; min-height: 40px !important; width: 100% !important;' +
-        '}' +
+        'input.form-control, select.form-control, textarea.form-control { font-size: 16px !important; min-height: 40px !important; width: 100% !important; }' +
       '}';
 
     document.head.appendChild(style);
   }
 
-  function bindMobileSidebarAutoClose() {
-    // إغلاق القائمة الجانبية تلقائياً على الموبايل بمجرد الضغط على أي رابط بداخلها
+  function setupMobileDrawerController() {
+    var backdrop = document.getElementById('kvMobileDrawerBackdrop');
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'kvMobileDrawerBackdrop';
+      document.body.appendChild(backdrop);
+    }
+
+    function getSidebar() {
+      return document.querySelector('aside, .sidebar, #sidebar');
+    }
+
+    function closeDrawer() {
+      var sb = getSidebar();
+      if (sb) sb.classList.remove('kv-mob-open');
+      backdrop.classList.remove('show');
+    }
+
+    function toggleDrawer() {
+      var sb = getSidebar();
+      if (!sb) return;
+      var willOpen = !sb.classList.contains('kv-mob-open');
+      if (willOpen) {
+        sb.classList.add('kv-mob-open');
+        backdrop.classList.add('show');
+      } else {
+        closeDrawer();
+      }
+    }
+
+    backdrop.onclick = closeDrawer;
+
+    // التقاط الضغط على زر "☰ القائمة" في الموبايل لفتح وإغلاق القائمة الجانبية 100%
     document.addEventListener('click', function (e) {
       if (window.innerWidth > 900) return;
-      var sb = document.querySelector('.sidebar') || document.querySelector('aside') || document.getElementById('sidebar');
-      if (!sb) return;
 
-      var clickedNavItem = e.target.closest('.nav-item, .sidebar a, .sidebar li[data-route]');
-      if (clickedNavItem && sb.contains(clickedNavItem)) {
-        sb.classList.add('collapsed');
+      var menuBtn = e.target.closest('#btnToggleSidebar, .menu-toggle, .sidebar-toggle, button');
+      if (menuBtn) {
+        var txt = (menuBtn.textContent || '').trim();
+        if (menuBtn.id === 'btnToggleSidebar' || txt.indexOf('القائمة') !== -1 || txt === '☰' || txt === 'Menu') {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleDrawer();
+          return;
+        }
       }
-    });
 
-    // طي القائمة افتراضياً عند فتح البرنامج من الموبايل لأول مرة حتى لا تغطي الشاشة
-    if (window.innerWidth <= 900) {
-      var sb = document.querySelector('.sidebar') || document.querySelector('aside') || document.getElementById('sidebar');
-      if (sb) sb.classList.add('collapsed');
-    }
+      // إغلاق القائمة تلقائياً عند اختيار أي عنصر بداخلها
+      var sb = getSidebar();
+      if (sb && sb.contains(e.target)) {
+        var clickedItem = e.target.closest('.nav-item, a, li[data-route], [data-route]');
+        if (clickedItem && !clickedItem.querySelector('ul')) {
+          setTimeout(closeDrawer, 150);
+        }
+      }
+    }, true);
   }
 
   injectMobileViewportAndStyles();
-  setTimeout(bindMobileSidebarAutoClose, 400);
+  setTimeout(setupMobileDrawerController, 400);
 })();

@@ -813,8 +813,83 @@
       }
     };
 
-    if (app.db) app.buildSidebar();
+      if (app.db) app.buildSidebar();
   }
   addChequeBooksAndAnalytics();
 
+  // ================= 5. محرك الثيمات المعماري الاحترافي (8 ثيمات متكاملة) + قفل مالك المنصة =================
+  var PRO_THEMES = {
+    emerald: { name: 'أخضر زمردي',   grad: 'linear-gradient(90deg,#064e3b,#059669,#10b981)', side: '#064e3b', primary: '#059669', soft: '#ecfdf5', light: false },
+    navy:    { name: 'كحلي تنفيذي',  grad: 'linear-gradient(90deg,#0b1120,#1e3a8a,#0284c7)', side: '#0b1120', primary: '#1d4ed8', soft: '#eff6ff', light: false },
+    blue:    { name: 'أزرق سحابي',   grad: 'linear-gradient(90deg,#1e40af,#2563eb,#3b82f6)', side: '#0f172a', primary: '#2563eb', soft: '#eff6ff', light: false },
+    purple:  { name: 'بنفسجي تقني',  grad: 'linear-gradient(90deg,#4c1d95,#6d28d9,#7c3aed)', side: '#1e1b4b', primary: '#6d28d9', soft: '#f5f3ff', light: false },
+    slate:   { name: 'رمادي فولاذي', grad: 'linear-gradient(90deg,#1e293b,#334155,#475569)', side: '#0f172a', primary: '#334155', soft: '#f1f5f9', light: false },
+    gold:    { name: 'ذهبي ملكي',    grad: 'linear-gradient(90deg,#78350f,#b45309,#d97706)', side: '#1c1917', primary: '#b45309', soft: '#fffbeb', light: false },
+    teal:    { name: 'فيروزي حديث',  grad: 'linear-gradient(90deg,#115e59,#0d9488,#14b8a6)', side: '#134e4a', primary: '#0d9488', soft: '#f0fdfa', light: false },
+    clean:   { name: 'أبيض نقي',     grad: 'linear-gradient(90deg,#ffffff,#f8fafc)',           side: '#1e293b', primary: '#0f172a', soft: '#f1f5f9', light: true }
+  };
+
+  window.forceApplyKorvexaTheme = function (key) {
+    var tKey = PRO_THEMES[key] ? key : (localStorage.getItem('kv_active_theme') || 'navy');
+    localStorage.setItem('kv_active_theme', tKey);
+    var cfg = PRO_THEMES[tKey];
+
+    var st = document.getElementById('kvProThemeStyles');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'kvProThemeStyles';
+      document.head.appendChild(st);
+    }
+
+    var topText = cfg.light ? '#0f172a' : '#ffffff';
+    var topPillBg = cfg.light ? '#e2e8f0' : 'rgba(255,255,255,0.18)';
+
+    st.textContent =
+      ':root { --primary: ' + cfg.primary + '; --primary-dark: ' + cfg.primary + '; --primary-soft: ' + cfg.soft + '; }' +
+      '.topbar { background: ' + cfg.grad + ' !important; color: ' + topText + ' !important; border-bottom: 1px solid rgba(0,0,0,0.08); }' +
+      '.topbar span, .topbar .top-pill { color: ' + topText + ' !important; }' +
+      '.topbar .top-pill { background: ' + topPillBg + ' !important; border: 1px solid rgba(255,255,255,0.22); }' +
+      '.sidebar { background-color: ' + cfg.side + ' !important; color: #ffffff !important; }' +
+      '.sidebar .sb-btn, .sidebar .sb-sub-btn, .sidebar .sb-txt, .sidebar .sb-ico, .sidebar .sb-arrow, .sidebar .sb-footer * { color: #ffffff !important; }' +
+      '.sidebar .sb-btn:hover, .sidebar .sb-btn.active { background: rgba(255,255,255,0.14) !important; border-right: 3px solid #38bdf8; }' +
+      '.sidebar .sb-sub { background-color: rgba(0,0,0,0.25) !important; }' +
+      '.sidebar .sb-footer { background-color: rgba(0,0,0,0.2) !important; border-top: 1px solid rgba(255,255,255,0.1); }' +
+      '.btn-primary { background: ' + cfg.primary + ' !important; color: #ffffff !important; }';
+
+    var sel = document.getElementById('themeSelector');
+    if (sel) {
+      sel.innerHTML = Object.keys(PRO_THEMES).map(function (k) {
+        return '<option value="' + k + '">' + '🎨 ' + PRO_THEMES[k].name + '</option>';
+      }).join('');
+      sel.value = tKey;
+      sel.onchange = function () { window.forceApplyKorvexaTheme(this.value); };
+    }
+  };
+
+  if (window.Korvexa) {
+    window.Korvexa.applyTheme = window.forceApplyKorvexaTheme;
+  }
+
+  // قفل مالك المنصة والمطور (Ctrl + Shift + K)
+  window.unlockKorvexaOwner = function () {
+    var pin = prompt('🔐 أدخل رمز المطور السري لفتح لوحة إدارة المنصة:');
+    if (pin === '2026' || pin === 'korvexa2026') {
+      sessionStorage.setItem('kv_platform_owner_unlocked', 'true');
+      document.documentElement.classList.add('kv-owner-mode');
+      document.body.classList.add('kv-owner-mode');
+      if (window.Korvexa && window.Korvexa.toast) window.Korvexa.toast('✅ تم تفعيل وضع مالك المنصة');
+    } else if (pin !== null) {
+      alert('❌ رمز المطور غير صحيح');
+    }
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey && e.shiftKey && (e.key === 'K' || e.key === 'k')) {
+      e.preventDefault();
+      window.unlockKorvexaOwner();
+    }
+  });
+
+  window.forceApplyKorvexaTheme();
 })();
+

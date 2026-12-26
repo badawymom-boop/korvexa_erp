@@ -1,26 +1,8 @@
-/* korvexa-export-audit.js v9.0 — محرك التصدير المباشر (تنزيل ملف PDF حقيقي + Excel + CSV + الطباعة المعزولة بدون التأثير على باقي البرنامج) */
+/* korvexa-export-audit.js v11.0 — محرك التصدير والطباعة المعزولة المحلي 100% (بدون أي اعتماد على روابط خارجية) */
 (function () {
   'use strict';
 
-  function ensureHtml2PdfLib(callback) {
-    if (window.html2pdf) {
-      callback();
-      return;
-    }
-    var sc = document.createElement('script');
-    sc.src = 'https://jsdelivr.net';
-    sc.onload = function () {
-      if (window.html2pdf) callback();
-      else window.KorvexaExportHub.printNow(false);
-    };
-    sc.onerror = function () {
-      window.KorvexaExportHub.printNow(false);
-    };
-    document.head.appendChild(sc);
-  }
-
-
-  function buildIsolatedPrintDocument(title, innerHtml) {
+  function buildIsolatedPrintDocument(title, innerHtml, autoPromptPdf) {
     var app = window.Korvexa || {};
     var s = (app.db && app.db.settings) || {};
     var comp = s.companyName || 'Korvexa Cloud ERP';
@@ -41,7 +23,7 @@
         'th{background:#F1F5F9;font-weight:800;color:#0F172A;}' +
         '.card{border:1px solid #E2E8F0;border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:none!important;}' +
         '.badge{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;border:1px solid #CBD5E1;}' +
-        '.no-print,button,select,input,.kv-doc8-menu,.tr-act-menu,.cust-act-menu{display:none!important;}' +
+        '.no-print,button,select,input,.kv-doc8-menu,.tr-act-menu,.cust-act-menu,.kv-unified-export-bar{display:none!important;}' +
         '.print-ftr{margin-top:28px;padding-top:10px;border-top:1px dashed #CBD5E1;display:flex;justify-content:space-between;font-size:11px;color:#64748B;}' +
         '@media print{@page{size:' + (isThermal ? '80mm auto' : 'A4') + ';margin:' + (isThermal ? '4mm' : '12mm') + ';}}' +
       '</style></head><body>' +
@@ -54,8 +36,8 @@
       '</body></html>';
   }
 
-  function printIsolatedHTML(title, bodyHtml) {
-    var fullHtml = buildIsolatedPrintDocument(title, bodyHtml);
+  function printIsolatedHTML(title, bodyHtml, isPdfMode) {
+    var fullHtml = buildIsolatedPrintDocument(title, bodyHtml, isPdfMode);
     var oldFrame = document.getElementById('kvIsolatedPrintFrame');
     if (oldFrame) oldFrame.remove();
 
@@ -69,15 +51,19 @@
     doc.write(fullHtml);
     doc.close();
 
+    var origDocTitle = document.title;
+    document.title = title.replace(/[^\w\u0600-\u06FF]+/g, '_');
+
     setTimeout(function () {
       iframe.contentWindow.focus();
       iframe.contentWindow.print();
-    }, 350);
+      setTimeout(function () { document.title = origDocTitle; }, 1000);
+    }, 300);
   }
 
   window.KorvexaPrint = window.KorvexaPrint || {};
   window.KorvexaPrint.printHTML = function (title, html) {
-    printIsolatedHTML(title, html);
+    printIsolatedHTML(title, html, false);
   };
 
   window.KorvexaExportHub = {
@@ -122,38 +108,11 @@
 
     downloadPDF: function (stripCharts, e) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
-      var self = this;
-      var title = self.getPageTitle();
-      var cleanBody = self.getCleanHTML(stripCharts);
       var app = window.Korvexa || {};
-      var s = (app.db && app.db.settings) || {};
-      var comp = s.companyName || 'Korvexa Cloud ERP';
-
-      if (app.toast) app.toast('⏳ جاري تجهيز وتنزيل ملف PDF...');
-
-      ensureHtml2PdfLib(function () {
-        var wrapper = document.createElement('div');
-        wrapper.style.cssText = 'direction:rtl;font-family:"Cairo",Tahoma,Arial,sans-serif;padding:24px;background:#fff;color:#0F172A;width:780px;';
-        wrapper.innerHTML =
-          '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1D4ED8;padding-bottom:12px;margin-bottom:18px;">' +
-            '<div><h2 style="margin:0;color:#0B1120;">' + comp + '</h2><div style="font-size:12px;color:#64748B;">' + (s.address || '') + '</div></div>' +
-            '<div style="text-align:left;"><b style="color:#1D4ED8;font-size:15px;">' + title + '</b><div style="font-size:11px;color:#64748B;">' + new Date().toLocaleDateString('ar-EG') + '</div></div>' +
-          '</div>' +
-          cleanBody;
-
-        var safeName = title.replace(/[^\w\u0600-\u06FF]+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.pdf';
-        var opt = {
-          margin: 10,
-          filename: safeName,
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        };
-
-        window.html2pdf().set(opt).from(wrapper).save().then(function () {
-          if (app.toast) app.toast('✅ تم تنزيل ملف PDF بنجاح: ' + safeName);
-        });
-      });
+      if (app.toast) app.toast('📄 اختر "حفظ بتنسيق PDF / Save as PDF" من نافذة الحفظ');
+      var title = this.getPageTitle();
+      var html = this.getCleanHTML(stripCharts);
+      printIsolatedHTML(title, html, true);
     },
 
     preview: function (e) {
@@ -175,8 +134,7 @@
           '<div style="background:#0B1120;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;">' +
             '<span style="font-weight:800;">👁️ معاينة المستند — ' + title + '</span>' +
             '<div style="display:flex;gap:8px;">' +
-              '<button type="button" id="kvPrevDoPdf" class="btn btn-info" style="padding:6px 14px;">📄 تنزيل PDF</button>' +
-              '<button type="button" id="kvPrevDoPrint" class="btn btn-primary" style="padding:6px 16px;">🖨️ طباعة الآن</button>' +
+              '<button type="button" id="kvPrevDoPrint" class="btn btn-primary" style="padding:6px 16px;">🖨️ طباعة / حفظ PDF</button>' +
               '<button type="button" id="kvPrevClose" class="btn btn-light" style="padding:6px 12px;">✖ إغلاق</button>' +
             '</div>' +
           '</div>' +
@@ -193,15 +151,14 @@
 
       document.body.appendChild(modal);
       document.getElementById('kvPrevClose').onclick = function () { modal.remove(); };
-      document.getElementById('kvPrevDoPdf').onclick = function (ev) { modal.remove(); window.KorvexaExportHub.downloadPDF(false, ev); };
-      document.getElementById('kvPrevDoPrint').onclick = function () { modal.remove(); printIsolatedHTML(title, bodyHtml); };
+      document.getElementById('kvPrevDoPrint').onclick = function () { modal.remove(); printIsolatedHTML(title, bodyHtml, false); };
     },
 
     printNow: function (stripCharts, e) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
       var title = this.getPageTitle();
       var html = this.getCleanHTML(stripCharts);
-      printIsolatedHTML(title, html);
+      printIsolatedHTML(title, html, false);
     },
 
     exportExcel: function (e) {
@@ -282,8 +239,8 @@
       '<div style="position:relative;display:inline-block;">' +
         '<button type="button" class="btn btn-info kv-exp-toggle">📥 تصدير ▾</button>' +
         '<div class="kv-exp-menu" style="display:none;position:absolute;left:0;top:110%;min-width:240px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 14px 30px rgba(15,23,42,0.2);z-index:9999;overflow:hidden;">' +
-          '<div class="kv-exp-item" onclick="KorvexaExportHub.downloadPDF(false, event)" style="padding:10px 14px;font-size:.83rem;font-weight:700;cursor:pointer;border-bottom:1px solid #f1f5f9;">📄 تنزيل PDF (شامل الرسوم البيانية)</div>' +
-          '<div class="kv-exp-item" onclick="KorvexaExportHub.downloadPDF(true, event)" style="padding:10px 14px;font-size:.83rem;font-weight:700;cursor:pointer;border-bottom:1px solid #f1f5f9;">📑 تنزيل PDF (بدون رسوم بيانية)</div>' +
+          '<div class="kv-exp-item" onclick="KorvexaExportHub.downloadPDF(false, event)" style="padding:10px 14px;font-size:.83rem;font-weight:700;cursor:pointer;border-bottom:1px solid #f1f5f9;">📄 تصدير PDF (شامل الرسوم البيانية)</div>' +
+          '<div class="kv-exp-item" onclick="KorvexaExportHub.downloadPDF(true, event)" style="padding:10px 14px;font-size:.83rem;font-weight:700;cursor:pointer;border-bottom:1px solid #f1f5f9;">📑 تصدير PDF (بدون رسوم بيانية)</div>' +
           '<div class="kv-exp-item" onclick="KorvexaExportHub.exportExcel(event)" style="padding:10px 14px;font-size:.83rem;font-weight:700;cursor:pointer;border-bottom:1px solid #f1f5f9;color:#059669;">📊 تصدير Excel (.xls)</div>' +
           '<div class="kv-exp-item" onclick="KorvexaExportHub.exportCSV(event)" style="padding:10px 14px;font-size:.83rem;font-weight:700;cursor:pointer;color:#0284c7;">📋 تصدير CSV (.csv)</div>' +
         '</div>' +
@@ -311,8 +268,8 @@
 
   function initExportAndAudit() {
     var app = window.Korvexa;
-    if (!app || app._exportAuditV9Done) return;
-    app._exportAuditV9Done = true;
+    if (!app || app._exportAuditV11Done) return;
+    app._exportAuditV11Done = true;
 
     var origNav = app.navigate.bind(app);
     app.navigate = function (route) {

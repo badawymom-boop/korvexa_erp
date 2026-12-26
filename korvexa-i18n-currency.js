@@ -1,227 +1,256 @@
+/* korvexa-i18n-currency.js v6.0 — محرك التعريب والترجمة الشاملة الفورية (العربية RTL ⇄ الإنجليزية LTR) لجميع الشاشات والقوائم والتقارير */
 (function () {
-  if (!window.Korvexa) return;
+  'use strict';
 
-  // 1. قاموس الترجمة الأساسي (عربي <-> إنجليزي)
-  var dict = {
+  var AR_TO_EN_DICT = {
+    // 1. الأقسام الرئيسية والقائمة الجانبية
     'لوحة التحكم': 'Dashboard',
+    'الرئيسية': 'Home',
     'المبيعات': 'Sales',
-    'نقاط البيع': 'Point of Sale (POS)',
+    'إدارة الفواتير': 'Invoices Management',
+    'إنشاء فاتورة': 'Create Invoice',
+    'فاتورة مبيعات جديدة': 'New Sales Invoice',
+    'نقطة البيع POS': 'Point of Sale (POS)',
+    'عروض الأسعار': 'Quotations',
+    'مرتجعات المبيعات': 'Sales Returns',
+    'الأقساط والائتمان': 'Installments & Credit',
+    'إدارة الأقساط': 'Installments Management',
+    'المبيعات المستهدفة والعمولات': 'Sales Targets & Commissions',
+    'العملاء': 'Clients',
+    'إدارة العملاء': 'Clients Management',
+    'تصنيفات العملاء': 'Client Categories',
+    'كشف حساب عميل': 'Client Statement',
+    'قوائم الأسعار': 'Price Lists',
     'المخزون': 'Inventory',
-    'التصنيع': 'Manufacturing',
-    'السيارات والحركة': 'Fleet & Transport',
-    'المدارس والتعليم': 'Education & Schools',
-    'المستشفيات والعيادات': 'Hospitals & Clinics',
-    'المقاولات والإنشاءات': 'Contracting & Construction',
-    'المبيعات المستهدفة والعمولات': 'Targets & Commissions',
-    'العملاء': 'Customers',
-    'الموردين': 'Suppliers',
-    'المشتريات': 'Purchases',
-    'المالية': 'Finance',
-    'الحسابات العامة': 'General Ledger',
-    'دورة الشيكات': 'Checks Cycle',
-    'الموظفين': 'Employees (HR)',
-    'الهيكل التنظيمي': 'Org Structure',
-    'المرتبات': 'Payroll',
-    'التقارير': 'Reports',
-    'الإعدادات': 'Settings',
-    'مركز الذكاء الاصطناعي': 'AI Analytics Center',
-    'بدء البيع': 'Start Sale',
-    'إنشاء فاتورة': 'New Invoice',
+    'المنتجات والخدمات': 'Products & Services',
+    'إدارة المستودعات': 'Warehouses Management',
     'الأذون المخزنية': 'Stock Vouchers',
+    'التحويلات المخزنية': 'Stock Transfers',
+    'الجرد والتسويات': 'Stocktaking & Adjustments',
+    'المشتريات': 'Purchases',
+    'فواتير الشراء': 'Purchase Invoices',
+    'فاتورة مشتريات جديدة': 'New Purchase Invoice',
+    'الموردين': 'Suppliers',
+    'إدارة الموردين': 'Suppliers Management',
+    'مرتجعات المشتريات': 'Purchase Returns',
+    'المالية': 'Finance',
+    'خزائن وحسابات بنكية': 'Treasuries & Bank Accounts',
+    'المصروفات': 'Expenses',
+    'سندات القبض': 'Receipts',
+    'إعدادات المالية': 'Finance Settings',
+    'طرق الدفع وبوابات التحصيل': 'Payment Methods & Gateways',
+    'التحويلات بين الخزائن والبنوك': 'Treasury & Bank Transfers',
+    'الحسابات العامة': 'General Accounting',
+    'دليل الحسابات': 'Chart of Accounts',
     'القيود اليومية': 'Journal Entries',
-    'إجمالي المبيعات': 'Total Sales',
-    'المحصّل فعلياً': 'Collected',
-    'ذمم العملاء (الآجل)': 'Receivables',
-    'القيود المحاسبية': 'Accounting Entries',
-    'أحدث الفواتير': 'Recent Invoices',
-    'حالة التحصيل': 'Collection Status',
-    '☰ القائمة': '☰ Menu',
-    '☁️ مزامنة': '☁️ Sync',
-    '🚪 خروج': '🚪 Logout'
+    'إضافة قيد': 'Add Journal Entry',
+    'دفتر الأستاذ العام': 'General Ledger',
+    'ميزان المراجعة': 'Trial Balance',
+    'قائمة الدخل': 'Income Statement',
+    'الميزانية العمومية': 'Balance Sheet',
+    'مراكز التكلفة': 'Cost Centers',
+    'الأصول الثابتة والإهلاك': 'Fixed Assets & Depreciation',
+    'دورة الشيكات': 'Checks Cycle',
+    'التصنيع': 'Manufacturing',
+    'قوائم المواد BOM': 'Bill of Materials (BOM)',
+    'أوامر التصنيع': 'Production Orders',
+    'السيارات والأسطول': 'Fleet & Vehicles',
+    'المقاولات والمواقع': 'Contracting & Sites',
+    'المدارس والتعليم': 'Schools & Education',
+    'المستشفيات والعيادات': 'Hospitals & Clinics',
+    'الموظفين': 'Employees',
+    'الهيكل التنظيمي': 'Organizational Structure',
+    'المرتبات': 'Payroll',
+    'الحضور والانصراف': 'Attendance',
+    'الإجازات': 'Leaves',
+    'التقارير الذكية': 'Smart Reports',
+    'التقارير': 'Reports',
+    'القوالب': 'Templates',
+    'الإعدادات': 'Settings',
+    'معلومات الحساب': 'Account Information',
+    'إعدادات الحساب': 'Account Settings',
+    'العملات وأسعار الصرف': 'Currencies & Exchange Rates',
+    'ألوان النظام': 'System Themes',
+    'إدارة الاشتراكات': 'Subscriptions Management',
+
+    // 2. الشريط العلوي والأزرار المشتركة
+    'المدير العام': 'General Manager',
+    'مركز الذكاء الاصطناعي': 'AI Hub',
+    'المساعدة': 'Help',
+    'القائمة': 'Menu',
+    'سحابي متصل': 'Cloud Synced',
+    'مزامنة': 'Sync',
+    'حفظ': 'Save',
+    'حفظ واعتماد': 'Save & Post',
+    'حفظ كمسودة': 'Save as Draft',
+    'إلغاء': 'Cancel',
+    'بحث': 'Search',
+    'إلغاء الفلتر': 'Reset Filter',
+    'إعادة تعيين': 'Reset',
+    'معاينة': 'Preview',
+    'طباعة': 'Print',
+    'تصدير': 'Export',
+    'تعديل': 'Edit',
+    'حذف': 'Delete',
+    'تعطيل': 'Disable',
+    'تفعيل': 'Enable',
+    'نشط': 'Active',
+    'معطّل': 'Inactive',
+    'جديد': 'New',
+    'الكل': 'All',
+
+    // 3. عناوين الجداول والبطاقات
+    'الاسم': 'Name',
+    'الكود': 'Code',
+    'رقم الكود': 'Code Number',
+    'التاريخ': 'Date',
+    'من تاريخ': 'From Date',
+    'إلى تاريخ': 'To Date',
+    'المبلغ': 'Amount',
+    'الإجمالي': 'Total',
+    'المدفوع': 'Paid',
+    'المتبقي': 'Remaining',
+    'الرصيد': 'Balance',
+    'الرصيد الحالي': 'Current Balance',
+    'الرصيد الافتتاحي': 'Opening Balance',
+    'الوصف': 'Description',
+    'البيان': 'Statement / Memo',
+    'الحالة': 'Status',
+    'إجراءات': 'Actions',
+    'الهاتف': 'Phone',
+    'جوال': 'Mobile',
+    'العنوان': 'Address',
+    'المدينة': 'City',
+    'البلد': 'Country',
+    'التصنيف': 'Category',
+    'العملة': 'Currency',
+    'الكمية': 'Quantity',
+    'السعر': 'Price',
+    'التكلفة': 'Cost',
+    'مدين': 'Debit',
+    'دائن': 'Credit',
+    'الأصول': 'Assets',
+    'الخصوم': 'Liabilities',
+    'رأس المال وحقوق الملكية': 'Equity & Capital',
+    'الإيرادات': 'Revenues',
+    'المصروفات': 'Expenses'
   };
 
-  // 2. تهيئة العملات الافتراضية وأسعار الصرف
-  function ensureCurrencies(db) {
-    if (!db || !db.settings) return;
-    if (!Array.isArray(db.settings.currencies) || !db.settings.currencies.length) {
-      var base = db.settings.currency || 'ج.م';
-      db.settings.currencies = [
-        { code: 'EGP', symbol: 'ج.م', name: 'جنيه مصري', rate: 1, isBase: base === 'ج.م' },
-        { code: 'SAR', symbol: 'ر.س', name: 'ريال سعودي', rate: 13.20, isBase: base === 'ر.س' },
-        { code: 'USD', symbol: '$', name: 'دولار أمريكي', rate: 49.50, isBase: base === '$' },
-        { code: 'AED', symbol: 'د.إ', name: 'درهم إماراتي', rate: 13.48, isBase: base === 'د.إ' },
-        { code: 'EUR', symbol: '€', name: 'يورو أوروبي', rate: 53.80, isBase: base === '€' }
-      ];
+  // بناء قاموس عكسي (English -> Arabic)
+  var EN_TO_AR_DICT = {};
+  Object.keys(AR_TO_EN_DICT).forEach(function (ar) {
+    EN_TO_AR_DICT[AR_TO_EN_DICT[ar]] = ar;
+  });
+
+  function translateSingleString(str, targetLang) {
+    if (!str || typeof str !== 'string') return str;
+    var trimmed = str.trim();
+    if (!trimmed || trimmed.length > 90) return str;
+
+    var dict = (targetLang === 'en') ? AR_TO_EN_DICT : EN_TO_AR_DICT;
+    if (dict[trimmed]) {
+      return str.replace(trimmed, dict[trimmed]);
     }
+
+    // استبدال العبارات المركبة مع الحفاظ على الأيقونات والرموز
+    var result = str;
+    Object.keys(dict).forEach(function (k) {
+      if (k.length >= 4 && result.indexOf(k) !== -1) {
+        result = result.split(k).join(dict[k]);
+      }
+    });
+    return result;
   }
 
-  // دوال مساعدة للتحويل بين العملات في أي مكان بالنظام
-  Korvexa.convertAmount = function (amount, fromSymbol, toSymbol) {
-    ensureCurrencies(Korvexa.db);
-    var list = Korvexa.db.settings.currencies;
-    var fromObj = list.find(function (c) { return c.symbol === fromSymbol || c.code === fromSymbol; }) || { rate: 1 };
-    var toObj = list.find(function (c) { return c.symbol === toSymbol || c.code === toSymbol; }) || { rate: 1 };
-    var inBase = Number(amount || 0) * Number(fromObj.rate || 1);
-    return inBase / Number(toObj.rate || 1);
-  };
+  function applyDOMTranslation(targetLang) {
+    var isEn = (targetLang === 'en');
+    document.documentElement.lang = isEn ? 'en' : 'ar';
+    document.documentElement.dir = isEn ? 'ltr' : 'rtl';
+    document.body.style.direction = isEn ? 'ltr' : 'rtl';
+    document.body.style.textAlign = isEn ? 'left' : 'right';
 
-  // 3. تطبيق اللغة والاتجاه (RTL / LTR)
-  Korvexa.setLanguage = function (lang) {
-    localStorage.setItem('kv_lang', lang);
-    document.documentElement.lang = lang;
-    document.documentElement.dir = (lang === 'en') ? 'ltr' : 'rtl';
-    translateDOM(lang);
-  };
-
-  function translateDOM(lang) {
-    if (lang !== 'en') return;
+    // ترجمة العقد النصية الظاهرة مع استثناء المدخلات وبيانات العملاء/الأصناف داخل <code>
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
     var node;
     while ((node = walker.nextNode())) {
-      var txt = node.nodeValue.trim();
-      if (txt && dict[txt]) {
-        node.nodeValue = node.nodeValue.replace(txt, dict[txt]);
+      var parent = node.parentElement;
+      if (!parent) continue;
+      var tag = parent.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'CODE') continue;
+      if (parent.closest('[data-no-i18n]')) continue;
+
+      var val = node.nodeValue;
+      if (val && val.trim()) {
+        var translated = translateSingleString(val, targetLang);
+        if (translated !== val) node.nodeValue = translated;
       }
-      // ترجمة عناصر القوائم الفرعية التي تبدأ بـ "• "
-      if (txt.indexOf('• ') === 0) {
-        var clean = txt.slice(2).trim();
-        if (dict[clean]) node.nodeValue = '• ' + dict[clean];
+    }
+
+    // ترجمة النصوص التوضيحية داخل حقول البحث والإدخال (placeholders)
+    document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function (inp) {
+      var ph = inp.getAttribute('placeholder');
+      if (ph) {
+        var tPh = translateSingleString(ph, targetLang);
+        if (tPh !== ph) inp.setAttribute('placeholder', tPh);
       }
-    }
+    });
   }
 
-  // 4. إضافة أزرار تبديل اللغة والعملة في الشريط العلوي
-  function injectTopControls() {
-    var topLeft = document.querySelector('.topbar-left');
-    if (!topLeft || document.getElementById('kvLangSelect')) return;
+  window.setKorvexaLanguage = function (langCode) {
+    var lang = (langCode === 'en') ? 'en' : 'ar';
+    localStorage.setItem('kv_active_lang', lang);
 
-    // محول اللغة
-    var langSel = document.createElement('select');
-    langSel.id = 'kvLangSelect';
-    langSel.className = 'top-pill';
-    langSel.innerHTML = '<option value="ar">🌐 عربي</option><option value="en">🌐 English</option>';
-    langSel.value = localStorage.getItem('kv_lang') || 'ar';
-    langSel.onchange = function () {
-      Korvexa.setLanguage(this.value);
-      if (this.value === 'ar') location.reload();
-    };
-    topLeft.insertBefore(langSel, topLeft.firstChild);
-
-    // محول العملة النشطة للعرض
-    var curSel = document.createElement('select');
-    curSel.id = 'kvCurSelect';
-    curSel.className = 'top-pill';
-    curSel.title = 'العملة النشطة';
-    curSel.onchange = function () {
-      if (!Korvexa.db) return;
-      Korvexa.db.settings.currency = this.value;
-      Korvexa.saveDB(true);
-      Korvexa.navigate(localStorage.getItem('kv_last_route') || 'dashboard');
-      Korvexa.toast('💱 تم تغيير العملة النشطة إلى ' + this.value);
-    };
-    topLeft.insertBefore(curSel, langSel);
-  }
-
-  function refreshCurrencyDropdown() {
-    var curSel = document.getElementById('kvCurSelect');
-    if (!curSel || !Korvexa.db) return;
-    ensureCurrencies(Korvexa.db);
-    var activeCur = Korvexa.db.settings.currency || 'ج.م';
-    curSel.innerHTML = Korvexa.db.settings.currencies.map(function (c) {
-      return '<option value="' + c.symbol + '" ' + (c.symbol === activeCur ? 'selected' : '') + '>💱 ' + c.code + ' (' + c.symbol + ')</option>';
-    }).join('');
-  }
-
-  // 5. إضافة صفحة "إدارة العملات وأسعار الصرف" داخل الإعدادات
-  var settingsNode = Korvexa.navTree.find(function (n) { return n.id === 'grp_sys_settings'; });
-  if (settingsNode && Array.isArray(settingsNode.children)) {
-    if (!settingsNode.children.some(function (c) { return c.id === 'sys_currencies'; })) {
-      settingsNode.children.splice(2, 0, { id: 'sys_currencies', title: 'العملات وأسعار الصرف' });
-    }
-  }
-
-  Korvexa.modules.sys_currencies = function (container, app) {
-    ensureCurrencies(app.db);
-    var list = app.db.settings.currencies;
-
-    function renderCurrencies() {
-      container.innerHTML =
-        '<div class="page-header">' +
-          '<h2 class="page-title">💱 إدارة العملات وأسعار الصرف</h2>' +
-        '</div>' +
-        '<div class="card">' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr 2fr 1fr auto;gap:10px;align-items:end;margin-bottom:16px;">' +
-            '<div class="form-group" style="margin:0;"><label>الرمز (Code)</label><input id="ncCode" class="form-control" placeholder="USD"></div>' +
-            '<div class="form-group" style="margin:0;"><label>العلامة</label><input id="ncSym" class="form-control" placeholder="$"></div>' +
-            '<div class="form-group" style="margin:0;"><label>اسم العملة</label><input id="ncName" class="form-control" placeholder="دولار أمريكي"></div>' +
-            '<div class="form-group" style="margin:0;"><label>سعر الصرف (مقابل الأساسية)</label><input id="ncRate" type="number" step="0.0001" class="form-control" value="1"></div>' +
-            '<button type="button" id="btnAddCur" class="btn btn-primary" style="height:40px;">+ إضافة</button>' +
-          '</div>' +
-          '<table class="kv-table">' +
-            '<thead><tr><th>الكود</th><th>الرمز</th><th>العملة</th><th>سعر الصرف</th><th>الحالة</th><th>إجراء</th></tr></thead>' +
-            '<tbody>' +
-              list.map(function (c, idx) {
-                return '<tr>' +
-                  '<td><b>' + c.code + '</b></td>' +
-                  '<td><span class="badge badge-blue">' + c.symbol + '</span></td>' +
-                  '<td>' + c.name + '</td>' +
-                  '<td><input type="number" step="0.0001" class="form-control" style="width:110px;padding:4px 8px;" data-rate="' + idx + '" value="' + c.rate + '" ' + (c.isBase ? 'disabled' : '') + '></td>' +
-                  '<td>' + (c.isBase ? '<span class="badge badge-green">العملة الأساسية</span>' : '<span class="badge badge-amber">عملة فرعية</span>') + '</td>' +
-                  '<td>' + (!c.isBase ? '<button type="button" class="btn btn-danger" style="padding:4px 9px;font-size:.78rem;" data-delc="' + idx + '">حذف</button>' : '-') + '</td>' +
-                '</tr>';
-              }).join('') +
-            '</tbody>' +
-          '</table>' +
-          '<button type="button" id="btnSaveCurs" class="btn btn-primary" style="margin-top:14px;">💾 حفظ أسعار الصرف</button>' +
-        '</div>';
-
-      document.getElementById('btnAddCur').onclick = function () {
-        var code = document.getElementById('ncCode').value.trim().toUpperCase();
-        var sym = document.getElementById('ncSym').value.trim();
-        var name = document.getElementById('ncName').value.trim();
-        var rate = Number(document.getElementById('ncRate').value) || 1;
-        if (!code || !sym || !name) return app.toast('⚠️ أكمل بيانات العملة أولاً');
-        list.push({ code: code, symbol: sym, name: name, rate: rate, isBase: false });
-        app.saveDB();
-        refreshCurrencyDropdown();
-        renderCurrencies();
-      };
-
-      document.getElementById('btnSaveCurs').onclick = function () {
-        container.querySelectorAll('[data-rate]').forEach(function (inp) {
-          var i = Number(inp.getAttribute('data-rate'));
-          list[i].rate = Number(inp.value) || 1;
-        });
-        app.saveDB();
-        refreshCurrencyDropdown();
-      };
-
-      container.querySelectorAll('[data-delc]').forEach(function (btn) {
-        btn.onclick = function () {
-          list.splice(Number(this.getAttribute('data-delc')), 1);
-          app.saveDB();
-          refreshCurrencyDropdown();
-          renderCurrencies();
-        };
-      });
+    var app = window.Korvexa;
+    if (app && app.db && app.db.settings) {
+      app.db.settings.lang = lang;
+      if (typeof app.saveDB === 'function') app.saveDB(true);
     }
 
-    renderCurrencies();
+    applyDOMTranslation(lang);
+    var btn = document.getElementById('kvLangSwitchTopBtn');
+    if (btn) btn.innerHTML = (lang === 'en') ? '🌐 العربية' : '🌐 EN';
   };
 
-  // 6. مراقبة التنقل لتطبيق اللغة وتحديث القائمة العلوية تلقائياً
-  var origNavigate = Korvexa.navigate.bind(Korvexa);
-  Korvexa.navigate = function (routeId) {
-    origNavigate(routeId);
-    injectTopControls();
-    refreshCurrencyDropdown();
-    if (localStorage.getItem('kv_lang') === 'en') {
-      setTimeout(function () { translateDOM('en'); }, 50);
-    }
-  };
+  function injectTopbarLanguageSwitcher() {
+    var topbar = document.querySelector('.topbar') || document.querySelector('header');
+    if (!topbar || document.getElementById('kvLangSwitchTopBtn')) return;
 
-  setInterval(function () {
-    injectTopControls();
-    refreshCurrencyDropdown();
-  }, 1500);
+    var curLang = localStorage.getItem('kv_active_lang') || 'ar';
+    var btn = document.createElement('button');
+    btn.id = 'kvLangSwitchTopBtn';
+    btn.type = 'button';
+    btn.style.cssText =
+      'background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.35);' +
+      'border-radius:8px;padding:5px 11px;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap;';
+    btn.innerHTML = (curLang === 'en') ? '🌐 العربية' : '🌐 EN';
+    btn.title = 'تبديل لغة الواجهة بالكامل (عربي / English)';
+    btn.onclick = function (e) {
+      e.stopPropagation();
+      var nextLang = (localStorage.getItem('kv_active_lang') === 'en') ? 'ar' : 'en';
+      window.setKorvexaLanguage(nextLang);
+    };
+
+    var actionsBox = topbar.querySelector('.topbar-actions') || topbar.lastElementChild;
+    if (actionsBox) {
+      actionsBox.insertBefore(btn, actionsBox.firstChild);
+    }
+  }
+
+  function initFullBilingualSystem() {
+    var savedLang = localStorage.getItem('kv_active_lang') || 'ar';
+    injectTopbarLanguageSwitcher();
+    applyDOMTranslation(savedLang);
+
+    // مراقبة أي شاشة أو قائمة تُفتح ديناميكياً لترجمتها تلقائياً إذا كانت اللغة الإنجليزية مفعلة
+    var obs = new MutationObserver(function () {
+      injectTopbarLanguageSwitcher();
+      var activeLang = localStorage.getItem('kv_active_lang') || 'ar';
+      if (activeLang === 'en') {
+        applyDOMTranslation('en');
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  setTimeout(initFullBilingualSystem, 450);
 })();

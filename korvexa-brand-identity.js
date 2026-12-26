@@ -1,4 +1,4 @@
-/* korvexa-brand-identity.js v4.0 — هوية Korvexa Signature UI (حل جذري لتباين القوائم الفرعية المنطوية ذات الـ Inline Styles) */
+/* korvexa-brand-identity.js v5.0 — هوية Korvexa Signature UI (إصلاح نهائي لخلفية القوائم الفرعية المنطوية في السايدبار) */
 (function () {
   'use strict';
 
@@ -20,19 +20,20 @@
       'body { background: var(--bg-canvas) !important; font-family: "Cairo", system-ui, -apple-system, sans-serif !important; }' +
       '.topbar, header { background: linear-gradient(90deg, #0B1120 0%, #1E3A8A 58%, #0284C7 100%) !important; border-bottom: 1px solid rgba(56, 189, 248, 0.25) !important; }' +
 
-      /* إجبار كل عناصر السايدبار بما فيها ذات الـ inline style على أخذ خلفية كحلية ونص أبيض ناصع */
-      '.sidebar, aside, #sidebar {' +
-        'background: #0B1120 !important;' +
+      /* فرض الخلفية الكحلية والنص الأبيض الناصع على جميع مستويات القائمة الجانبية بلا استثناء */
+      'aside, .sidebar, #sidebar, aside div, .sidebar div, #sidebar div, aside ul, .sidebar ul, #sidebar ul {' +
+        'background-color: #0B1120 !important;' +
         'color: #F8FAFC !important;' +
       '}' +
-      '.sidebar [style*="background"], aside [style*="background"], #sidebar [style*="background"] {' +
-        'background: #111827 !important;' +
-        'background-color: #111827 !important;' +
-      '}' +
-      '.sidebar *, aside *, #sidebar * {' +
+      'aside a, .sidebar a, #sidebar a, aside li, .sidebar li, #sidebar li, aside span, .sidebar span, #sidebar span {' +
         'color: #F1F5F9 !important;' +
+        'background: transparent !important;' +
       '}' +
-      '.sidebar .active, .sidebar .active *, aside .active, aside .active * {' +
+      'aside a:hover, .sidebar a:hover, aside .nav-item:hover, .sidebar .nav-item:hover {' +
+        'background: rgba(29, 78, 216, 0.4) !important;' +
+        'color: #FFFFFF !important;' +
+      '}' +
+      'aside .active, .sidebar .active, aside .nav-item.active, .sidebar .nav-item.active {' +
         'background: linear-gradient(90deg, #1D4ED8, #0284C7) !important;' +
         'color: #FFFFFF !important;' +
         'font-weight: 800 !important;' +
@@ -149,6 +150,7 @@
 
   injectKorvexaSignatureTheme();
   setInterval(function () {
+    injectKorvexaSignatureTheme();
     ensureOdooAppGridButton();
     injectQuickBooksWorkflowStrip();
   }, 800);

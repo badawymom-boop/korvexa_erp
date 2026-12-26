@@ -50,8 +50,8 @@
       '.topbar, header { background: ' + cfg.grad + ' !important; color: ' + topText + ' !important; border-bottom: 1px solid rgba(0,0,0,0.1) !important; }' +
       '.topbar *, header * { color: ' + topText + ' !important; }' +
       '.topbar button, .topbar .btn, header button, header .btn { background: ' + topBtnBg + ' !important; border-color: rgba(255,255,255,0.3) !important; }' +
-      '#kvQuickPlusMenu, #kvQuickPlusMenu *, #kvOdooAppGridModal, #kvOdooAppGridModal * { color: initial !important; }' +
-      '#kvOdooAppGridModal { color: #fff !important; }' +
+      '#kvOdooAppGridModal, #kvOdooAppGridModal * { color: #FFFFFF !important; }
+#kvOdooAppGridModal .kv-app-tile { background: #1E293B !important; border: 1px solid rgba(56, 189, 248, 0.35) !important; }
       'aside, .sidebar, #sidebar, aside div, .sidebar div, aside ul, .sidebar ul { background-color: ' + cfg.side + ' !important; color: #f8fafc !important; }' +
       'aside a, .sidebar a, aside li, .sidebar li, aside span, .sidebar span { color: #e2e8f0 !important; background: transparent !important; }' +
       '.btn-primary { background: ' + cfg.primary + ' !important; color: #fff !important; }' +

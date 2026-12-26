@@ -358,15 +358,18 @@
     };
   }
 
-  function initAiHubModule() {
+      function initAiHubModule() {
     var app = window.Korvexa;
     if (!app) { setTimeout(initAiHubModule, 200); return; }
+    app.modules.ai_center = renderAIHubFullScreen;
     app.modules.ai_hub = renderAIHubFullScreen;
     app.modules.ai = renderAIHubFullScreen;
-    if (app.db && (localStorage.getItem('kv_last_route') === 'ai_hub' || localStorage.getItem('kv_last_route') === 'ai')) {
-      app.navigate('ai_hub');
+    var cur = localStorage.getItem('kv_last_route');
+    if (app.db && (cur === 'ai_center' || cur === 'ai_hub' || cur === 'ai')) {
+      app.navigate('ai_center');
     }
   }
 
   initAiHubModule();
 })();
+

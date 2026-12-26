@@ -3,7 +3,7 @@
   'use strict';
 
   var FULL_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
-  var DEFAULT_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co/rest/v1/';
+  var DEFAULT_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
 
   function getCloudCredentials() {
     var app = window.Korvexa || {};

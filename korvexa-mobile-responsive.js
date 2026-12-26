@@ -1,8 +1,8 @@
-/* korvexa-mobile-responsive.js v2.0 — التجاوب الكامل الاحترافي للموبايل (شريط علوي مدمج صف واحد + فتح/إغلاق القائمة الجانبية Drawer + ترتيب الشاشات) */
+/* korvexa-mobile-responsive.js v3.0 — ضبط عرض القائمة الجانبية على الكمبيوتر والموبايل بدون أي فراغ أسود */
 (function () {
   'use strict';
 
-  function injectMobileViewportAndStyles() {
+  function injectResponsiveStyles() {
     var vp = document.querySelector('meta[name="viewport"]');
     if (!vp) {
       vp = document.createElement('meta');
@@ -20,10 +20,23 @@
       'html, body { max-width: 100vw; overflow-x: hidden !important; }' +
       '* { box-sizing: border-box; }' +
 
+      /* 1. على الكمبيوتر (أكبر من 900px): القائمة الجانبية ظاهرة دائماً بدون فراغ أسود */
+      '@media (min-width: 901px) {' +
+        '.workspace { display: flex !important; width: 100% !important; }' +
+        'aside.sidebar, .sidebar, #sidebar {' +
+          'width: 260px !important; min-width: 260px !important; max-width: 260px !important;' +
+          'display: flex !important; flex-direction: column !important; transform: none !important;' +
+          'position: relative !important; top: 0 !important;' +
+        '}' +
+        'aside.sidebar.collapsed, .sidebar.collapsed, #sidebar.collapsed {' +
+          'width: 0 !important; min-width: 0 !important; overflow: hidden !important; display: none !important;' +
+        '}' +
+        '.main-area, .main-content { flex: 1 !important; width: auto !important; min-width: 0 !important; }' +
+      '}' +
+
+      /* 2. على الموبايل والتابلت (900px فأقل): شريط علوي صف واحد + قائمة منزلقة Drawer */
       '@media (max-width: 900px) {' +
         'body { font-size: 14px !important; }' +
-
-        /* 1. شريط علوي مدمج في صف واحد نظيف (52px فقط) بدون تكدس الأزرار */
         '.topbar, header {' +
           'height: 52px !important; min-height: 52px !important; max-height: 52px !important;' +
           'padding: 0 10px !important; flex-wrap: nowrap !important; overflow: hidden !important;' +
@@ -33,45 +46,24 @@
           'padding: 5px 9px !important; font-size: .75rem !important; height: 32px !important;' +
           'display: inline-flex !important; align-items: center !important; justify-content: center !important; white-space: nowrap !important;' +
         '}' +
-        /* إخفاء الأزرار الزائدة في شريط الموبايل فقط حتى لا ينكسر الصف */
-        '#btnTopAI, #btnTopHelp, #btnTopPOS, .topbar-user-info, #kvQuickPlusBtn {' +
-          'display: none !important;' +
-        '}' +
+        '#btnTopAI, #btnTopHelp, #btnTopPOS, .topbar-user-info, #kvQuickPlusBtn { display: none !important; }' +
 
-        /* 2. القائمة الجانبية المنزلقة (Mobile Drawer) */
-        'aside, .sidebar, #sidebar {' +
+        'aside.sidebar, .sidebar, #sidebar {' +
           'position: fixed !important; top: 52px !important; bottom: 0 !important;' +
           'width: 275px !important; max-width: 82vw !important; z-index: 99998 !important;' +
           'overflow-y: auto !important; box-shadow: 0 20px 50px rgba(0,0,0,0.5) !important;' +
-          'transition: transform 0.25s ease !important;' +
-          'display: block !important;' +
+          'transition: transform 0.25s ease !important; display: flex !important; flex-direction: column !important;' +
         '}' +
-        'html[dir="rtl"] aside, html[dir="rtl"] .sidebar, html[dir="rtl"] #sidebar {' +
-          'right: 0 !important; left: auto !important; transform: translateX(105%) !important;' +
-        '}' +
-        'html[dir="ltr"] aside, html[dir="ltr"] .sidebar, html[dir="ltr"] #sidebar {' +
-          'left: 0 !important; right: auto !important; transform: translateX(-105%) !important;' +
-        '}' +
-        'aside.kv-mob-open, .sidebar.kv-mob-open, #sidebar.kv-mob-open {' +
-          'transform: translateX(0) !important;' +
-        '}' +
+        'html[dir="rtl"] aside.sidebar, html[dir="rtl"] .sidebar { right: 0 !important; left: auto !important; transform: translateX(105%) !important; }' +
+        'html[dir="ltr"] aside.sidebar, html[dir="ltr"] .sidebar { left: 0 !important; right: auto !important; transform: translateX(-105%) !important; }' +
+        'aside.sidebar.kv-mob-open, .sidebar.kv-mob-open { transform: translateX(0) !important; }' +
 
-        /* خلفية معتمة خلف القائمة المفتوحة */
-        '#kvMobileDrawerBackdrop {' +
-          'display: none; position: fixed; inset: 0; top: 52px; background: rgba(11,17,32,0.55); z-index: 99990;' +
-        '}' +
+        '#kvMobileDrawerBackdrop { display: none; position: fixed; inset: 0; top: 52px; background: rgba(11,17,32,0.55); z-index: 99990; }' +
         '#kvMobileDrawerBackdrop.show { display: block !important; }' +
 
-        /* 3. منطقة المحتوى الرئيسي بعرض الشاشة الكامل */
-        '.main-content, #mainContent, .content-wrapper, .main-area {' +
-          'margin-right: 0 !important; margin-left: 0 !important;' +
-          'width: 100% !important; max-width: 100vw !important; padding: 10px !important;' +
-        '}' +
-
-        /* 4. ترويسات الصفحات والشبكات */
+        '.main-area, .main-content, #mainContent { margin: 0 !important; width: 100% !important; max-width: 100vw !important; padding: 10px !important; }' +
         '.page-header { flex-direction: column !important; align-items: stretch !important; padding: 12px !important; gap: 10px !important; }' +
         '.page-header > div { width: 100% !important; justify-content: flex-start !important; }' +
-        '.page-title { font-size: 1.05rem !important; }' +
         '#mainContent [style*="display:grid"], #mainContent [style*="display: grid"] { grid-template-columns: 1fr !important; gap: 10px !important; }' +
         '.card { padding: 12px !important; overflow-x: auto !important; }' +
         'table.kv-table { display: block !important; width: 100% !important; overflow-x: auto !important; white-space: nowrap !important; }' +
@@ -81,7 +73,7 @@
     document.head.appendChild(style);
   }
 
-  function setupMobileDrawerController() {
+  function setupSidebarController() {
     var backdrop = document.getElementById('kvMobileDrawerBackdrop');
     if (!backdrop) {
       backdrop = document.createElement('div');
@@ -90,55 +82,55 @@
     }
 
     function getSidebar() {
-      return document.querySelector('aside, .sidebar, #sidebar');
+      return document.querySelector('aside.sidebar, .sidebar, #sidebar');
     }
 
-    function closeDrawer() {
+    // التأكد من عدم بقاء القائمة مطوية بالخطأ على الكمبيوتر
+    if (window.innerWidth > 900) {
+      var sbInit = getSidebar();
+      if (sbInit) sbInit.classList.remove('collapsed');
+    }
+
+    function closeMobileDrawer() {
       var sb = getSidebar();
       if (sb) sb.classList.remove('kv-mob-open');
       backdrop.classList.remove('show');
     }
 
-    function toggleDrawer() {
-      var sb = getSidebar();
-      if (!sb) return;
-      var willOpen = !sb.classList.contains('kv-mob-open');
-      if (willOpen) {
-        sb.classList.add('kv-mob-open');
-        backdrop.classList.add('show');
-      } else {
-        closeDrawer();
-      }
-    }
+    backdrop.onclick = closeMobileDrawer;
 
-    backdrop.onclick = closeDrawer;
-
-    // التقاط الضغط على زر "☰ القائمة" في الموبايل لفتح وإغلاق القائمة الجانبية 100%
     document.addEventListener('click', function (e) {
-      if (window.innerWidth > 900) return;
-
       var menuBtn = e.target.closest('#btnToggleSidebar, .menu-toggle, .sidebar-toggle, button');
       if (menuBtn) {
         var txt = (menuBtn.textContent || '').trim();
         if (menuBtn.id === 'btnToggleSidebar' || txt.indexOf('القائمة') !== -1 || txt === '☰' || txt === 'Menu') {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleDrawer();
+          var sb = getSidebar();
+          if (!sb) return;
+          if (window.innerWidth <= 900) {
+            e.preventDefault();
+            e.stopPropagation();
+            var willOpen = !sb.classList.contains('kv-mob-open');
+            sb.classList.toggle('kv-mob-open', willOpen);
+            backdrop.classList.toggle('show', willOpen);
+          } else {
+            sb.classList.toggle('collapsed');
+          }
           return;
         }
       }
 
-      // إغلاق القائمة تلقائياً عند اختيار أي عنصر بداخلها
-      var sb = getSidebar();
-      if (sb && sb.contains(e.target)) {
-        var clickedItem = e.target.closest('.nav-item, a, li[data-route], [data-route]');
-        if (clickedItem && !clickedItem.querySelector('ul')) {
-          setTimeout(closeDrawer, 150);
+      if (window.innerWidth <= 900) {
+        var sb2 = getSidebar();
+        if (sb2 && sb2.contains(e.target)) {
+          var clickedItem = e.target.closest('.nav-item, a, [data-route]');
+          if (clickedItem && !clickedItem.querySelector('ul')) {
+            setTimeout(closeMobileDrawer, 150);
+          }
         }
       }
     }, true);
   }
 
-  injectMobileViewportAndStyles();
-  setTimeout(setupMobileDrawerController, 400);
+  injectResponsiveStyles();
+  setTimeout(setupSidebarController, 350);
 })();

@@ -691,6 +691,21 @@
         if (routeId === 'dashboard') this.renderDashboard(container);
         else if (routeId.indexOf('sys_') === 0) this.renderSystemSettingsPage(container, routeId);
         else if (routeId.indexOf('settings_') === 0) this.renderModuleSettingsHub(container, routeId);
+                  const aliases = {
+            ai_hub: 'ai_center', ai: 'ai_center',
+            treasuries: 'treasury', treasuries_mgr: 'treasury',
+            taxes_settings: 'sys_taxes',
+            numbering_settings: 'sys_numbering',
+            roles_manager: 'roles',
+            plugin_manager: 'sys_apps', apps_manager: 'sys_apps',
+            account_info: 'sys_account_info',
+            payslips: 'payroll',
+            emp_loans: 'loans'
+          };
+          if (!this.modules[routeId] && aliases[routeId]) {
+            routeId = aliases[routeId];
+          }
+
         else if (typeof this.modules[routeId] === 'function') {
             try {
               this.modules[routeId](container, this);

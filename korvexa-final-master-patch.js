@@ -1,4 +1,4 @@
-/* korvexa-final-master-patch.js v3.0 — الملف الشامل النهائي (مركز الذكاء الاصطناعي + الثيمات + الاتصال السحابي الصامت + حماية قسم إدارة المنصة Super Admin) */
+/* korvexa-final-master-patch.js v4.0 — الملف الشامل النهائي (مركز الذكاء الاصطناعي + الثيمات الخمسة + الاتصال السحابي الصامت + عزل قسم إدارة المنصة Super Admin بالكامل) */
 (function () {
   'use strict';
 
@@ -140,16 +140,33 @@
   function hideSuperAdminFromClients() {
     if (isPlatformOwnerUnlocked()) return;
 
-    document.querySelectorAll('aside li, aside div, aside a, .sidebar li, .sidebar div, .sidebar a').forEach(function (el) {
-      var txt = (el.textContent || '').trim();
-      if (txt === 'إدارة المنصة والمبرمج' || txt.indexOf('إدارة المنصة والمبرمج') === 0) {
-        var groupBox = el.closest('.nav-group, li') || el;
-        groupBox.style.display = 'none';
-      }
-    });
+    var sb = document.querySelector('aside, .sidebar, #sidebar');
+    if (sb) {
+      sb.querySelectorAll('*').forEach(function (el) {
+        if (el.children.length > 2) return;
+        var txt = (el.textContent || '').trim();
+        if (
+          txt === 'إدارة المنصة والمبرمج' ||
+          txt.indexOf('إدارة المنصة والمبرمج') !== -1 ||
+          txt.indexOf('اشتراكات العملاء وحساباتهم') !== -1 ||
+          txt.indexOf('التعديلات المقترحة والدعم الفني') !== -1 ||
+          txt.indexOf('مركز الطوارئ وإصلاح الأعطال') !== -1 ||
+          txt.indexOf('التحديثات ووضع الصيانة') !== -1
+        ) {
+          var box = el.closest('.nav-group, li') || el;
+          box.style.setProperty('display', 'none', 'important');
+        }
+      });
+    }
 
     var curRoute = localStorage.getItem('kv_last_route') || '';
-    if (curRoute.indexOf('superadmin') !== -1 || curRoute.indexOf('saas_') !== -1 || curRoute.indexOf('dev_') !== -1) {
+    if (
+      curRoute.indexOf('superadmin') !== -1 ||
+      curRoute.indexOf('saas_') !== -1 ||
+      curRoute.indexOf('dev_') !== -1 ||
+      curRoute.indexOf('emergency') !== -1 ||
+      curRoute.indexOf('maintenance') !== -1
+    ) {
       if (window.Korvexa && window.Korvexa.navigate) {
         window.Korvexa.navigate('dashboard');
       }

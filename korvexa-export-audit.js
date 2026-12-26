@@ -1,14 +1,9 @@
-/* korvexa-export-audit.js v6.0 — التصدير الحقيقي المباشر (تنزيل ملف PDF حقيقي بدون فتح نافذة الطباعة + Excel + CSV + الطباعة المعزولة) */
-(function () {
-  'use strict';
-
   function ensureHtml2PdfLib(callback) {
     if (window.html2pdf) { callback(); return; }
     var sc = document.createElement('script');
     sc.src = 'https://cloudflare.com';
     sc.onload = callback;
     sc.onerror = function () {
-      alert('تعذر تحميل مكتبة PDF المباشر، سيتم فتح الحفظ كـ PDF من المتصفح.');
       window.KorvexaExportHub.printNow(false);
     };
     document.head.appendChild(sc);

@@ -1,4 +1,4 @@
-/* korvexa-i18n-currency.js v6.0 — محرك التعريب والترجمة الشاملة الفورية (العربية RTL ⇄ الإنجليزية LTR) لجميع الشاشات والقوائم والتقارير */
+/* korvexa-i18n-currency.js v7.0 — محرك التعريب والترجمة الشاملة الفورية (العربية RTL ⇄ الإنجليزية LTR) + إصلاح وضوح ألوان القائمة الجانبية */
 (function () {
   'use strict';
 
@@ -6,11 +6,14 @@
     // 1. الأقسام الرئيسية والقائمة الجانبية
     'لوحة التحكم': 'Dashboard',
     'الرئيسية': 'Home',
+    'مركز الذكاء الاصطناعي': 'AI Hub',
     'المبيعات': 'Sales',
+    'نقاط البيع': 'Point of Sale',
+    'نقطة البيع': 'Point of Sale',
+    'نقطة البيع POS': 'Point of Sale (POS)',
     'إدارة الفواتير': 'Invoices Management',
     'إنشاء فاتورة': 'Create Invoice',
     'فاتورة مبيعات جديدة': 'New Sales Invoice',
-    'نقطة البيع POS': 'Point of Sale (POS)',
     'عروض الأسعار': 'Quotations',
     'مرتجعات المبيعات': 'Sales Returns',
     'الأقساط والائتمان': 'Installments & Credit',
@@ -54,7 +57,9 @@
     'التصنيع': 'Manufacturing',
     'قوائم المواد BOM': 'Bill of Materials (BOM)',
     'أوامر التصنيع': 'Production Orders',
+    'السيارات والحركة': 'Fleet & Vehicles',
     'السيارات والأسطول': 'Fleet & Vehicles',
+    'المقاولات والإنشاءات': 'Contracting & Construction',
     'المقاولات والمواقع': 'Contracting & Sites',
     'المدارس والتعليم': 'Schools & Education',
     'المستشفيات والعيادات': 'Hospitals & Clinics',
@@ -73,12 +78,21 @@
     'ألوان النظام': 'System Themes',
     'إدارة الاشتراكات': 'Subscriptions Management',
 
-    // 2. الشريط العلوي والأزرار المشتركة
+    // 2. أزرار الثيمات والشريط العلوي والسفلي
+    'أخضر زمردي': 'Emerald Green',
+    'أزرق ملكي': 'Royal Blue',
+    'بنفسجي حديث': 'Modern Purple',
+    'كحلي رسمي': 'Formal Navy',
+    'أبيض مشرق': 'Bright White',
+    'لديك سؤال؟': 'Have a question?',
+    'مدير عام': 'General Manager',
     'المدير العام': 'General Manager',
-    'مركز الذكاء الاصطناعي': 'AI Hub',
+    'سحابي': 'Cloud',
+    'سحابي متصل': 'Cloud Synced',
+    'محفوظ محلياً (سيُرفع عند عودة النت)': 'Saved Locally (Offline Sync Pending)',
+    'وضع محلي (بانتظار مفتاح Supabase)': 'Local Mode (Awaiting Supabase Key)',
     'المساعدة': 'Help',
     'القائمة': 'Menu',
-    'سحابي متصل': 'Cloud Synced',
     'مزامنة': 'Sync',
     'حفظ': 'Save',
     'حفظ واعتماد': 'Save & Post',
@@ -136,26 +150,36 @@
     'المصروفات': 'Expenses'
   };
 
-  // بناء قاموس عكسي (English -> Arabic)
   var EN_TO_AR_DICT = {};
   Object.keys(AR_TO_EN_DICT).forEach(function (ar) {
     EN_TO_AR_DICT[AR_TO_EN_DICT[ar]] = ar;
   });
 
+  function injectSidebarReadabilityFix() {
+    if (document.getElementById('kvSidebarReadabilityCss')) return;
+    var st = document.createElement('style');
+    st.id = 'kvSidebarReadabilityCss';
+    st.textContent =
+      '.sidebar, aside, #sidebar { color: #F1F5F9 !important; }' +
+      '.sidebar *, aside *, #sidebar * { color: #E2E8F0 !important; }' +
+      '.sidebar .nav-item.active, .sidebar .nav-item.active *, aside .active * { color: #FFFFFF !important; font-weight: 800 !important; }';
+    document.head.appendChild(st);
+  }
+
   function translateSingleString(str, targetLang) {
     if (!str || typeof str !== 'string') return str;
     var trimmed = str.trim();
-    if (!trimmed || trimmed.length > 90) return str;
+    if (!trimmed || trimmed.length > 95) return str;
 
     var dict = (targetLang === 'en') ? AR_TO_EN_DICT : EN_TO_AR_DICT;
     if (dict[trimmed]) {
       return str.replace(trimmed, dict[trimmed]);
     }
 
-    // استبدال العبارات المركبة مع الحفاظ على الأيقونات والرموز
     var result = str;
-    Object.keys(dict).forEach(function (k) {
-      if (k.length >= 4 && result.indexOf(k) !== -1) {
+    var keys = Object.keys(dict).sort(function (a, b) { return b.length - a.length; });
+    keys.forEach(function (k) {
+      if (k.length >= 3 && result.indexOf(k) !== -1) {
         result = result.split(k).join(dict[k]);
       }
     });
@@ -169,7 +193,6 @@
     document.body.style.direction = isEn ? 'ltr' : 'rtl';
     document.body.style.textAlign = isEn ? 'left' : 'right';
 
-    // ترجمة العقد النصية الظاهرة مع استثناء المدخلات وبيانات العملاء/الأصناف داخل <code>
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
     var node;
     while ((node = walker.nextNode())) {
@@ -186,7 +209,6 @@
       }
     }
 
-    // ترجمة النصوص التوضيحية داخل حقول البحث والإدخال (placeholders)
     document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function (inp) {
       var ph = inp.getAttribute('placeholder');
       if (ph) {
@@ -237,11 +259,11 @@
   }
 
   function initFullBilingualSystem() {
+    injectSidebarReadabilityFix();
     var savedLang = localStorage.getItem('kv_active_lang') || 'ar';
     injectTopbarLanguageSwitcher();
     applyDOMTranslation(savedLang);
 
-    // مراقبة أي شاشة أو قائمة تُفتح ديناميكياً لترجمتها تلقائياً إذا كانت اللغة الإنجليزية مفعلة
     var obs = new MutationObserver(function () {
       injectTopbarLanguageSwitcher();
       var activeLang = localStorage.getItem('kv_active_lang') || 'ar';

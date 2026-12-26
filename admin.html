@@ -1,3 +1,6 @@
+تمام—ده الملف كاملًا كما ورد في السياق، انسخه والصقه مكان الملف القديم:
+
+html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -8,23 +11,23 @@
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
-    :root { --primary:#10b981; --primary-dark:#059669; --navy:#0f172a; --bg:#f1f5f9; --border:#e2e8f0; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:'Cairo',sans-serif; background:var(--bg); color:#1e293b; }
+    :root { --primary:10b981; --primary-dark:059669; --navy:0f172a; --bg:f1f5f9; --border:e2e8f0; }
+     { box-sizing:border-box; }
+    body { margin:0; font-family:'Cairo',sans-serif; background:var(--bg); color:1e293b; }
     .container { max-width:1180px; margin:26px auto; padding:0 16px; display:grid; grid-template-columns:1.55fr 1fr; gap:20px; align-items:start; }
-    .card { background:#fff; border:1px solid var(--border); border-radius:16px; padding:24px; box-shadow:0 6px 20px rgba(15,23,42,0.05); margin-bottom:16px; }
+    .card { background:fff; border:1px solid var(--border); border-radius:16px; padding:24px; box-shadow:0 6px 20px rgba(15,23,42,0.05); margin-bottom:16px; }
     .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
     .form-group { display:flex; flex-direction:column; gap:5px; margin-bottom:10px; }
-    .form-group label { font-size:.82rem; font-weight:800; color:#334155; }
-    .form-control { padding:10px 12px; border:1px solid #cbd5e1; border-radius:9px; font-family:'Cairo',sans-serif; font-size:.9rem; outline:none; width:100%; }
+    .form-group label { font-size:.82rem; font-weight:800; color:334155; }
+    .form-control { padding:10px 12px; border:1px solid cbd5e1; border-radius:9px; font-family:'Cairo',sans-serif; font-size:.9rem; outline:none; width:100%; }
     .form-control:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(16,185,129,0.12); }
     .mod-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 16px; }
-    .mod-item { border:1px solid var(--border); border-radius:10px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; background:#f8fafc; transition:.15s; }
+    .mod-item { border:1px solid var(--border); border-radius:10px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; background:f8fafc; transition:.15s; }
     .mod-item:hover { border-color:var(--primary); }
-    .mod-item.active { background:#ecfdf5; border-color:var(--primary); }
-    .btn-submit { width:100%; padding:13px; border:none; border-radius:11px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-family:'Cairo',sans-serif; font-weight:900; font-size:1.05rem; cursor:pointer; box-shadow:0 8px 20px rgba(16,185,129,0.28); }
+    .mod-item.active { background:ecfdf5; border-color:var(--primary); }
+    .btn-submit { width:100%; padding:13px; border:none; border-radius:11px; background:linear-gradient(135deg,10b981,059669); color:fff; font-family:'Cairo',sans-serif; font-weight:900; font-size:1.05rem; cursor:pointer; box-shadow:0 8px 20px rgba(16,185,129,0.28); }
     .btn-submit:hover { filter:brightness(1.04); }
-    .feature-row { display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid #f1f5f9; }
+    .feature-row { display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid f1f5f9; }
     .feature-row:last-child { border-bottom:none; }
     @media (max-width:920px) { .container { grid-template-columns:1fr; } .form-grid, .mod-grid { grid-template-columns:1fr; } }
   </style>
@@ -35,16 +38,16 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:12px;">
         <h2 style="margin:0;font-size:1.25rem;color:var(--navy);">🚀 إنشاء حساب وتخصيص الباقة</h2>
-        <a href="index.html" style="text-decoration:none;background:#f1f5f9;color:#334155;padding:6px 12px;border-radius:8px;font-weight:800;font-size:.82rem;">🏠 الرئيسية</a>
+        <a href="index.html" style="text-decoration:none;background:f1f5f9;color:334155;padding:6px 12px;border-radius:8px;font-weight:800;font-size:.82rem;">🏠 الرئيسية</a>
       </div>
 
       <div class="form-grid">
         <div class="form-group">
-          <label>الاسم التجاري / اسم الشركة *</label>
+          <label>الاسم التجاري / اسم الشركة </label>
           <input id="regCompany" class="form-control" placeholder="مثال: شركة النور للتجارة">
         </div>
         <div class="form-group">
-          <label>مجال النشاط التجاري *</label>
+          <label>مجال النشاط التجاري </label>
           <select id="regSector" class="form-control">
             <option value="all">محلات تجارية وتوزيع وجملة</option>
             <option value="fleet">شركات النقل والسيارات واللوجستيات</option>
@@ -56,7 +59,7 @@
         </div>
 
         <div class="form-group">
-          <label>الدولة ومفتاح الاتصال *</label>
+          <label>الدولة ومفتاح الاتصال </label>
           <select id="regCountry" class="form-control">
             <option value="EG|+20|ج.م|1">🇪🇬 جمهورية مصر العربية (+20) — ج.م</option>
             <option value="SA|+966|ر.س|0.12">🇸🇦 المملكة العربية السعودية (+966) — ر.س</option>
@@ -67,19 +70,19 @@
           </select>
         </div>
         <div class="form-group">
-          <label>رقم الواتساب للتواصل والتفعيل *</label>
+          <label>رقم الواتساب للتواصل والتفعيل </label>
           <div style="display:flex;gap:6px;direction:ltr;">
-            <input id="regDialPreview" class="form-control" style="width:82px;text-align:center;font-weight:800;background:#f8fafc;" value="+20" readonly>
+            <input id="regDialPreview" class="form-control" style="width:82px;text-align:center;font-weight:800;background:f8fafc;" value="+20" readonly>
             <input id="regPhone" class="form-control" placeholder="010xxxxxxxx">
           </div>
         </div>
 
         <div class="form-group">
-          <label>البريد الإلكتروني *</label>
+          <label>البريد الإلكتروني </label>
           <input id="regEmail" type="email" class="form-control" placeholder="owner@company.com">
         </div>
         <div class="form-group">
-          <label>كلمة مرور المدير العام *</label>
+          <label>كلمة مرور المدير العام </label>
           <input id="regPass" type="password" class="form-control" value="admin123">
         </div>
 
@@ -90,176 +93,15 @@
         <div class="form-group">
           <label>نظام الاشتراك</label>
           <select id="regBilling" class="form-control">
-            <option value="trial">تجربة مجانية شاملة لمدة 21 يوماً (0)</option>
+            <option value="trial">تجربة مجانية شاملة لمدة 14 يوماً (0)</option>
             <option value="monthly">اشتراك شهري مرن</option>
-            <option value="yearly">اشتراك سنوي (خصم 15% + موديول هدية 🎁)</option>
+            <option value="yearly">اشتراك سنوي (خصم 10% 🎁)</option>
           </select>
         </div>
       </div>
 
-      <div style="font-weight:800;font-size:.86rem;color:#059669;margin:8px 0 6px;">🧩 اختر البرامج والموديولات التي تحتاجها في نظامك:</div>
+      <div style="font-weight:800;font-size:.86rem;color:059669;margin:8px 0 6px;">🧩 اختر البرامج والموديولات التي تحتاجها في نظامك:</div>
       <div class="mod-grid" id="modsContainer">
         <label class="mod-item active"><input type="checkbox" class="mod-chk" value="sales" data-price="120" checked> <span>المبيعات والفواتير الأساسية</span> <b class="m-price">120</b></label>
         <label class="mod-item active"><input type="checkbox" class="mod-chk" value="pos" data-price="60" checked> <span>نقاط البيع والكاشير (POS)</span> <b class="m-price">60</b></label>
-        <label class="mod-item active"><input type="checkbox" class="mod-chk" value="inventory" data-price="70" checked> <span>المخزون والأذون والجرد</span> <b class="m-price">70</b></label>
-        <label class="mod-item"><input type="checkbox" class="mod-chk" value="mfg" data-price="100"> <span>التصنيع والإنتاج (BOM)</span> <b class="m-price">100</b></label>
-        <label class="mod-item active"><input type="checkbox" class="mod-chk" value="accounting" data-price="80" checked> <span>الحسابات العامة والقيود</span> <b class="m-price">80</b></label>
-        <label class="mod-item active"><input type="checkbox" class="mod-chk" value="checks" data-price="50" checked> <span>دورة الشيكات والمقاصة</span> <b class="m-price">50</b></label>
-        <label class="mod-item"><input type="checkbox" class="mod-chk" value="fleet" data-price="90"> <span>السيارات والحركة والأسطول</span> <b class="m-price">90</b></label>
-        <label class="mod-item"><input type="checkbox" class="mod-chk" value="hr" data-price="50"> <span>الموظفون والرواتب والعقود</span> <b class="m-price">50</b></label>
-        <label class="mod-item"><input type="checkbox" class="mod-chk" value="edu" data-price="120"> <span>قطاع المدارس والأكاديميات</span> <b class="m-price">120</b></label>
-        <label class="mod-item"><input type="checkbox" class="mod-chk" value="med" data-price="120"> <span>قطاع المستشفيات والعيادات</span> <b class="m-price">120</b></label>
-      </div>
-
-      <div class="form-group">
-        <label>كود ترشيح / كوبون خصم (اختياري)</label>
-        <input id="regCoupon" class="form-control" value="KORVEXA21" placeholder="أدخل كود الخصم">
-      </div>
-
-      <button type="button" id="btnCreateAccount" class="btn-submit">✨ إنشاء الحساب وتفعيل التجربة (21 يوماً مجاناً)</button>
-      <div style="text-align:center;font-size:.76rem;color:#64748b;margin-top:8px;">
-        ✅ تفعيل فوري خلال ثوانٍ &nbsp;•&nbsp; ✅ بدون بطاقة ائتمان &nbsp;•&nbsp; ✅ بياناتك معزولة ومحمية بالكامل
-      </div>
-    </div>
-
-    <!-- العمود الأيسر: ملخص الباقة + التعريف بالبرنامج ولماذا يتم اختياره -->
-    <div>
-      <div class="card">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
-          <div style="width:36px;height:36px;border-radius:10px;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.2rem;">K</div>
-          <h3 style="margin:0;color:var(--navy);">Korvexa Cloud ERP</h3>
-        </div>
-        <div style="font-size:.82rem;color:#64748b;margin-bottom:6px;">ملخص الباقة المختارة:</div>
-        <ul style="margin:0 0 12px;padding-right:18px;font-size:.86rem;line-height:1.8;">
-          <li>عدد البرامج المختارة: <b id="sumModsCount">5 موديول</b></li>
-          <li>عدد المستخدمين: <b id="sumUsersCount">2 مستخدم</b></li>
-        </ul>
-        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;margin-bottom:12px;">
-          <div style="font-size:.78rem;color:#64748b;">الإجمالي بعد التجربة:</div>
-          <div style="font-size:1.65rem;font-weight:900;color:#059669;" id="sumTrialBig">0 ج.م (تجربة 21 يوم)</div>
-          <div style="font-size:.8rem;color:#2563eb;font-weight:700;" id="sumAfterPrice">✔ قيمة الباقة بعد التجربة: 420 ج.م / شهرياً</div>
-        </div>
-
-        <div style="background:#0f172a;color:#fff;border-radius:12px;padding:14px;font-size:.8rem;line-height:1.65;">
-          <div style="color:#34d399;font-weight:800;margin-bottom:4px;">🛡️ منظومة الدعم الفني والضمان:</div>
-          يحصل حسابك فور التسجيل على رقم دعم فني ثابت وكود تحقق متغير، مع مكتبة فيديوهات تعليمية وتواصل مباشر عبر واتساب.
-        </div>
-      </div>
-
-      <!-- بطاقة التعريف عن البرنامج ومميزاته وأفضليته -->
-      <div class="card">
-        <h3 style="margin:0 0 10px;font-size:1.05rem;color:var(--navy);border-bottom:2px solid #ecfdf5;padding-bottom:8px;">
-          🏆 لماذا تختار الشركات Korvexa Cloud ERP؟
-        </h3>
-        <div class="feature-row">
-          <span style="font-size:1.25rem;">🔗</span>
-          <div><b style="font-size:.86rem;">ترابط محاسبي ومخزني آلي 100%</b><div style="font-size:.77rem;color:#64748b;">كل فاتورة بيع أو شراء أو حركة مخزنية تولّد قيدها اليومي وكارت الصنف وميزان المراجعة تلقائياً دون تدخل يدوي.</div></div>
-        </div>
-        <div class="feature-row">
-          <span style="font-size:1.25rem;">☁️</span>
-          <div><b style="font-size:.86rem;">سحابي متكامل + تطبيق موبايل (PWA & QR)</b><div style="font-size:.77rem;color:#64748b;">أدر فروعك ومخازنك من الكمبيوتر أو الهاتف في أي وقت مع إمكانية العمل السريع وتثبيته كتطبيق على هاتفك.</div></div>
-        </div>
-        <div class="feature-row">
-          <span style="font-size:1.25rem;">🧩</span>
-          <div><b style="font-size:.86rem;">مرونة التخصيص (ادفع فقط ما تحتاجه)</b><div style="font-size:.77rem;color:#64748b;">نظام معياري يتيح لك تفعيل الموديولات المناسبة لنشاطك فقط وتوسيعها مستقبلاً مع هدية موديول مجاني في الاشتراك السنوي.</div></div>
-        </div>
-        <div class="feature-row">
-          <span style="font-size:1.25rem;">📊</span>
-          <div><b style="font-size:.86rem;">120 تقرير مالي وتحليلي + ذكاء اصطناعي</b><div style="font-size:.77rem;color:#64748b;">تقارير لحظية للأرباح والخسائر، مقاصة الشيكات وتنبيهات الاستحقاق، كشوف حسابات العملاء والموردين، وربحية السيارات.</div></div>
-        </div>
-        <div class="feature-row">
-          <span style="font-size:1.25rem;">🔐</span>
-          <div><b style="font-size:.86rem;">عزل تام للبيانات وصلاحيات دقيقة للموظفين</b><div style="font-size:.77rem;color:#64748b;">قاعدة بيانات مستقلة لشركتك، وصلاحيات مخصصة لكل كاشير أو محاسب أو أمين مخزن، وبوابة خاصة للعملاء والموردين.</div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (function () {
-      var countrySel = document.getElementById('regCountry');
-      var dialPrev = document.getElementById('regDialPreview');
-      var usersInp = document.getElementById('regUsers');
-      var billSel = document.getElementById('regBilling');
-      var chks = document.querySelectorAll('.mod-chk');
-
-      function recalcPackage() {
-        var parts = countrySel.value.split('|');
-        var dial = parts[1], cur = parts[2], rate = Number(parts[3] || 1);
-        dialPrev.value = dial;
-
-        var totalBase = 0, count = 0;
-        chks.forEach(function (c) {
-          var baseP = Number(c.getAttribute('data-price') || 0);
-          var localP = Math.round(baseP * rate);
-          c.parentElement.querySelector('.m-price').textContent = localP + ' ' + cur;
-          c.parentElement.classList.toggle('active', c.checked);
-          if (c.checked) { totalBase += localP; count++; }
-        });
-
-        var uCount = Math.max(1, Number(usersInp.value || 1));
-        var extraUsersCost = Math.max(0, uCount - 1) * Math.round(20 * rate);
-        var monthlyTotal = totalBase + extraUsersCost;
-
-        document.getElementById('sumModsCount').textContent = count + ' موديول';
-        document.getElementById('sumUsersCount').textContent = uCount + ' مستخدم';
-
-        if (billSel.value === 'yearly') {
-          var yearly = Math.round(monthlyTotal * 12 * 0.85);
-          document.getElementById('sumTrialBig').textContent = yearly + ' ' + cur + ' / سنوياً';
-          document.getElementById('sumAfterPrice').textContent = '🎁 يشمل خصم 15% + موديول إضافي مجاني';
-        } else {
-          document.getElementById('sumTrialBig').textContent = '0 ' + cur + ' (تجربة 21 يوم)';
-          document.getElementById('sumAfterPrice').textContent = '✔ قيمة الباقة بعد التجربة: ' + monthlyTotal + ' ' + cur + ' / شهرياً';
-        }
-      }
-
-      countrySel.onchange = recalcPackage;
-      usersInp.oninput = recalcPackage;
-      billSel.onchange = recalcPackage;
-      chks.forEach(function (c) { c.onchange = recalcPackage; });
-      recalcPackage();
-
-      document.getElementById('btnCreateAccount').onclick = function () {
-        var comp = document.getElementById('regCompany').value.trim();
-        var phone = document.getElementById('regPhone').value.trim();
-        var email = document.getElementById('regEmail').value.trim();
-        var pass = document.getElementById('regPass').value.trim() || 'admin123';
-        if (!comp || !phone) { alert('يرجى إدخال اسم الشركة ورقم الواتساب'); return; }
-
-        var parts = countrySel.value.split('|');
-        var fullPhone = parts[1] + phone.replace(/^0+/, '');
-        var selectedMods = [];
-        chks.forEach(function (c) { if (c.checked) selectedMods.push(c.value); });
-
-        var endDt = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
-        var tenants = JSON.parse(localStorage.getItem('korvexa_platform_tenants') || '[]');
-        tenants.unshift({
-          id: 't_' + Date.now().toString(36),
-          company: comp,
-          sector: document.getElementById('regSector').value,
-          phone: fullPhone,
-          email: email,
-          usersLimit: Number(usersInp.value || 2),
-          modules: selectedMods,
-          plan: billSel.value,
-          status: 'active',
-          startDate: new Date().toISOString().slice(0, 10),
-          endDate: endDt
-        });
-        localStorage.setItem('korvexa_platform_tenants', JSON.stringify(tenants));
-
-        localStorage.setItem('kv_cloud_session', JSON.stringify({
-          tenant: comp,
-          user: 'admin',
-          fullName: 'المدير العام',
-          sector: document.getElementById('regSector').value,
-          roleKey: 'admin'
-        }));
-
-        location.href = 'app.html';
-      };
-    })();
-  </script>
-</body>
-</html>
+        <label class="mod-item active"><input type="checkbox" class="mod-chk" value="inventory" data-price="70" checked> <span>المخزون والأذون

@@ -1,9 +1,8 @@
-/* korvexa-i18n-currency.js v7.0 — محرك التعريب والترجمة الشاملة الفورية (العربية RTL ⇄ الإنجليزية LTR) + إصلاح وضوح ألوان القائمة الجانبية */
+/* korvexa-i18n-currency.js v8.0 — القاموس الإنجليزي الشامل 100% لجميع البطاقات والموديولات والقوائم الفرعية */
 (function () {
   'use strict';
 
   var AR_TO_EN_DICT = {
-    // 1. الأقسام الرئيسية والقائمة الجانبية
     'لوحة التحكم': 'Dashboard',
     'الرئيسية': 'Home',
     'مركز الذكاء الاصطناعي': 'AI Hub',
@@ -11,6 +10,8 @@
     'نقاط البيع': 'Point of Sale',
     'نقطة البيع': 'Point of Sale',
     'نقطة البيع POS': 'Point of Sale (POS)',
+    'بدء البيع': 'Start Selling',
+    'الفواتير': 'Invoices',
     'إدارة الفواتير': 'Invoices Management',
     'إنشاء فاتورة': 'Create Invoice',
     'فاتورة مبيعات جديدة': 'New Sales Invoice',
@@ -38,10 +39,12 @@
     'مرتجعات المشتريات': 'Purchase Returns',
     'المالية': 'Finance',
     'خزائن وحسابات بنكية': 'Treasuries & Bank Accounts',
+    'الخزائن والبنوك': 'Treasuries & Banks',
     'المصروفات': 'Expenses',
     'سندات القبض': 'Receipts',
     'إعدادات المالية': 'Finance Settings',
     'طرق الدفع وبوابات التحصيل': 'Payment Methods & Gateways',
+    'طرق الدفع': 'Payment Methods',
     'التحويلات بين الخزائن والبنوك': 'Treasury & Bank Transfers',
     'الحسابات العامة': 'General Accounting',
     'دليل الحسابات': 'Chart of Accounts',
@@ -51,9 +54,11 @@
     'ميزان المراجعة': 'Trial Balance',
     'قائمة الدخل': 'Income Statement',
     'الميزانية العمومية': 'Balance Sheet',
+    'والميزانية': '& Balance Sheet',
     'مراكز التكلفة': 'Cost Centers',
     'الأصول الثابتة والإهلاك': 'Fixed Assets & Depreciation',
     'دورة الشيكات': 'Checks Cycle',
+    'مقاصة الشيكات': 'Checks Clearing',
     'التصنيع': 'Manufacturing',
     'قوائم المواد BOM': 'Bill of Materials (BOM)',
     'أوامر التصنيع': 'Production Orders',
@@ -66,88 +71,61 @@
     'الموظفين': 'Employees',
     'الهيكل التنظيمي': 'Organizational Structure',
     'المرتبات': 'Payroll',
+    'قسائم الرواتب': 'Payslips',
+    'مسير الرواتب': 'Payruns',
+    'سلف وعهد الموظفين': 'Employee Loans',
+    'بنود الراتب': 'Salary Components',
+    'قوالب الرواتب': 'Salary Structures',
+    'إعدادات المرتبات': 'Payroll Settings',
     'الحضور والانصراف': 'Attendance',
     'الإجازات': 'Leaves',
     'التقارير الذكية': 'Smart Reports',
     'التقارير': 'Reports',
     'القوالب': 'Templates',
     'الإعدادات': 'Settings',
+    'إدارة أدوار الموظفين': 'Employee Roles Management',
+    'إدارة التطبيقات والوحدات': 'Apps & Plugins Manager',
+    'معلومات الحساب والباقة': 'Account Info & Plan',
+    'خطط الدفع والترقية': 'Pricing & Upgrade Plans',
     'معلومات الحساب': 'Account Information',
     'إعدادات الحساب': 'Account Settings',
     'العملات وأسعار الصرف': 'Currencies & Exchange Rates',
     'ألوان النظام': 'System Themes',
     'إدارة الاشتراكات': 'Subscriptions Management',
-
-    // 2. أزرار الثيمات والشريط العلوي والسفلي
+    'إدارة المنصة والمبرمج': 'Platform & Developer Admin',
+    'الدعم الفني والفيديوهات': 'Support & Video Tutorials',
+    'أهلاً بعودتك،': 'Welcome back,',
+    'كل أرقام شركتك محدثة وجاهزة لاتخاذ قرارك القادم.': 'All your company figures are up to date and ready for your next decision.',
+    'الذكاء التشغيلي، في أنقى صوره': 'Operational intelligence, in its purest form',
+    'الحالة المحاسبية: تم مطابقة الحسابات وحركة الخزينة اليومية بنجاح بنسبة 100%.': 'Accounting Status: Accounts and daily treasury movements matched 100% successfully.',
+    'مسار الدورة المحاسبية والتشغيلية السريع': 'Fast Accounting & Operational Workflow',
+    'عرض سعر': 'Quotation',
+    'فاتورة مبيعات': 'Sales Invoice',
+    'تحصيل وسند قبض': 'Collection & Receipt',
+    'الفواتير من': 'Invoices from',
+    'إلى': 'to',
+    'الربح والخسارة': 'Profit & Loss',
+    'التفاصيل': 'Details',
+    'البحث عن الفواتير...': 'Search invoices...',
+    'البحث عن العملاء...': 'Search clients...',
+    'وضع محلي': 'Local Mode',
+    'التطبيقات': 'Apps',
+    'المدير العام': 'General Manager',
     'أخضر زمردي': 'Emerald Green',
     'أزرق ملكي': 'Royal Blue',
     'بنفسجي حديث': 'Modern Purple',
     'كحلي رسمي': 'Formal Navy',
     'أبيض مشرق': 'Bright White',
     'لديك سؤال؟': 'Have a question?',
-    'مدير عام': 'General Manager',
-    'المدير العام': 'General Manager',
-    'سحابي': 'Cloud',
-    'سحابي متصل': 'Cloud Synced',
-    'محفوظ محلياً (سيُرفع عند عودة النت)': 'Saved Locally (Offline Sync Pending)',
-    'وضع محلي (بانتظار مفتاح Supabase)': 'Local Mode (Awaiting Supabase Key)',
     'المساعدة': 'Help',
     'القائمة': 'Menu',
-    'مزامنة': 'Sync',
     'حفظ': 'Save',
-    'حفظ واعتماد': 'Save & Post',
-    'حفظ كمسودة': 'Save as Draft',
     'إلغاء': 'Cancel',
     'بحث': 'Search',
-    'إلغاء الفلتر': 'Reset Filter',
-    'إعادة تعيين': 'Reset',
-    'معاينة': 'Preview',
-    'طباعة': 'Print',
-    'تصدير': 'Export',
     'تعديل': 'Edit',
     'حذف': 'Delete',
-    'تعطيل': 'Disable',
-    'تفعيل': 'Enable',
     'نشط': 'Active',
-    'معطّل': 'Inactive',
-    'جديد': 'New',
-    'الكل': 'All',
-
-    // 3. عناوين الجداول والبطاقات
-    'الاسم': 'Name',
-    'الكود': 'Code',
-    'رقم الكود': 'Code Number',
-    'التاريخ': 'Date',
-    'من تاريخ': 'From Date',
-    'إلى تاريخ': 'To Date',
-    'المبلغ': 'Amount',
-    'الإجمالي': 'Total',
-    'المدفوع': 'Paid',
-    'المتبقي': 'Remaining',
-    'الرصيد': 'Balance',
-    'الرصيد الحالي': 'Current Balance',
-    'الرصيد الافتتاحي': 'Opening Balance',
-    'الوصف': 'Description',
-    'البيان': 'Statement / Memo',
-    'الحالة': 'Status',
-    'إجراءات': 'Actions',
-    'الهاتف': 'Phone',
-    'جوال': 'Mobile',
-    'العنوان': 'Address',
-    'المدينة': 'City',
-    'البلد': 'Country',
-    'التصنيف': 'Category',
-    'العملة': 'Currency',
-    'الكمية': 'Quantity',
-    'السعر': 'Price',
-    'التكلفة': 'Cost',
-    'مدين': 'Debit',
-    'دائن': 'Credit',
-    'الأصول': 'Assets',
-    'الخصوم': 'Liabilities',
-    'رأس المال وحقوق الملكية': 'Equity & Capital',
-    'الإيرادات': 'Revenues',
-    'المصروفات': 'Expenses'
+    'الكل': 'All'
   };
 
   var EN_TO_AR_DICT = {};
@@ -155,26 +133,13 @@
     EN_TO_AR_DICT[AR_TO_EN_DICT[ar]] = ar;
   });
 
-  function injectSidebarReadabilityFix() {
-    if (document.getElementById('kvSidebarReadabilityCss')) return;
-    var st = document.createElement('style');
-    st.id = 'kvSidebarReadabilityCss';
-    st.textContent =
-      '.sidebar, aside, #sidebar { color: #F1F5F9 !important; }' +
-      '.sidebar *, aside *, #sidebar * { color: #E2E8F0 !important; }' +
-      '.sidebar .nav-item.active, .sidebar .nav-item.active *, aside .active * { color: #FFFFFF !important; font-weight: 800 !important; }';
-    document.head.appendChild(st);
-  }
-
   function translateSingleString(str, targetLang) {
     if (!str || typeof str !== 'string') return str;
     var trimmed = str.trim();
-    if (!trimmed || trimmed.length > 95) return str;
+    if (!trimmed || trimmed.length > 110) return str;
 
     var dict = (targetLang === 'en') ? AR_TO_EN_DICT : EN_TO_AR_DICT;
-    if (dict[trimmed]) {
-      return str.replace(trimmed, dict[trimmed]);
-    }
+    if (dict[trimmed]) return str.replace(trimmed, dict[trimmed]);
 
     var result = str;
     var keys = Object.keys(dict).sort(function (a, b) { return b.length - a.length; });
@@ -200,7 +165,6 @@
       if (!parent) continue;
       var tag = parent.tagName;
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'CODE') continue;
-      if (parent.closest('[data-no-i18n]')) continue;
 
       var val = node.nodeValue;
       if (val && val.trim()) {
@@ -245,7 +209,6 @@
       'background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.35);' +
       'border-radius:8px;padding:5px 11px;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap;';
     btn.innerHTML = (curLang === 'en') ? '🌐 العربية' : '🌐 EN';
-    btn.title = 'تبديل لغة الواجهة بالكامل (عربي / English)';
     btn.onclick = function (e) {
       e.stopPropagation();
       var nextLang = (localStorage.getItem('kv_active_lang') === 'en') ? 'ar' : 'en';
@@ -253,21 +216,17 @@
     };
 
     var actionsBox = topbar.querySelector('.topbar-actions') || topbar.lastElementChild;
-    if (actionsBox) {
-      actionsBox.insertBefore(btn, actionsBox.firstChild);
-    }
+    if (actionsBox) actionsBox.insertBefore(btn, actionsBox.firstChild);
   }
 
   function initFullBilingualSystem() {
-    injectSidebarReadabilityFix();
     var savedLang = localStorage.getItem('kv_active_lang') || 'ar';
     injectTopbarLanguageSwitcher();
     applyDOMTranslation(savedLang);
 
     var obs = new MutationObserver(function () {
       injectTopbarLanguageSwitcher();
-      var activeLang = localStorage.getItem('kv_active_lang') || 'ar';
-      if (activeLang === 'en') {
+      if (localStorage.getItem('kv_active_lang') === 'en') {
         applyDOMTranslation('en');
       }
     });

@@ -1,29 +1,29 @@
-/* korvexa-login-pro.js v2.0 — شاشة تسجيل الدخول الاحترافية لـ Korvexa Cloud ERP (بدون نقل عناصر DOM لمنع تعطل زر الدخول) */
+/* korvexa-login-pro.js v3.0 — شاشة تسجيل الدخول الاحترافية النظيفة (طي بصري للحقول الإضافية بدون نقل DOM + زر عين صغير داخل الحقل) */
 (function () {
   'use strict';
 
   function enhanceKorvexaLoginScreen() {
     var loginOverlay = document.getElementById('loginScreen') || document.querySelector('.login-overlay, .login-screen, #authScreen');
-    if (!loginOverlay || loginOverlay.getAttribute('data-login-pro-v2')) return;
+    if (!loginOverlay || loginOverlay.getAttribute('data-login-pro-v3')) return;
 
     var card = loginOverlay.querySelector('.login-card, .card, form') || loginOverlay.firstElementChild;
     if (!card) return;
 
-    loginOverlay.setAttribute('data-login-pro-v2', '1');
+    loginOverlay.setAttribute('data-login-pro-v3', '1');
 
-    // 1. تنسيق الخلفية الفاتحة العصرية بألوان شعار Korvexa
+    // 1. خلفية فاتحة عصرية بألوان شعار Korvexa
     loginOverlay.style.cssText =
       'position:fixed;inset:0;z-index:999999;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
       'background:radial-gradient(circle at 15% 20%, rgba(29,78,216,0.08) 0%, transparent 45%),' +
       'radial-gradient(circle at 85% 80%, rgba(6,182,212,0.1) 0%, transparent 45%), #F4F7FB;' +
       'padding:20px;font-family:"Cairo",sans-serif;overflow-y:auto;';
 
-    // 2. تنسيق بطاقة تسجيل الدخول لتكون متوسطة وأنيقة
+    // 2. بطاقة تسجيل دخول مدمجة ونظيفة
     card.style.cssText =
-      'background:#FFFFFF;width:100%;max-width:440px;border-radius:18px;padding:28px 26px;' +
+      'background:#FFFFFF;width:100%;max-width:420px;border-radius:18px;padding:30px 26px;' +
       'box-shadow:0 18px 45px rgba(15,23,42,0.08);border:1px solid #E2E8F0;position:relative;';
 
-    // 3. تقليل النصوص الإعلانية الطويلة داخل البطاقة دون مساس بحقول الإدخال الأصلية
+    // 3. تبسيط العنوان وإخفاء النصوص الإضافية الطويلة
     card.querySelectorAll('p, div, span').forEach(function (el) {
       if (el.children.length > 0) return;
       var t = (el.textContent || '').trim();
@@ -32,15 +32,49 @@
       }
       if (t === 'الذكاء التشغيلي، في أنقى صوره.') {
         el.textContent = 'سجّل الدخول إلى حسابك';
-        el.style.fontSize = '1.2rem';
+        el.style.fontSize = '1.22rem';
         el.style.fontWeight = '900';
         el.style.color = '#0F172A';
-        el.style.marginBottom = '12px';
+        el.style.marginBottom = '14px';
       }
     });
 
-    // 4. إضافة زر إظهار/إخفاء كلمة المرور وصف (تذكرني / نسيت كلمة المرور) دون نقل أي حقل من مكانه
+    // 4. إخفاء حقول "اسم الشركة" و"مجال النشاط" بصرياً فقط (display:none) دون نقلها من DOM + زر إظهارها عند الحاجة
+    var extraFieldContainers = [];
+    var tenantVal = 'الشركة الرئيسية';
+    card.querySelectorAll('input, select').forEach(function (inp) {
+      var id = (inp.id || '').toLowerCase();
+      var ph = (inp.placeholder || '').toLowerCase();
+      if (inp.tagName === 'SELECT' || id.indexOf('sector') !== -1 || id.indexOf('industry') !== -1) {
+        if (inp.parentElement) extraFieldContainers.push(inp.parentElement);
+      } else if (id.indexOf('tenant') !== -1 || id.indexOf('comp') !== -1 || ph.indexOf('الشركة') !== -1) {
+        if (inp.value) tenantVal = inp.value;
+        if (inp.parentElement) extraFieldContainers.push(inp.parentElement);
+      }
+    });
+
+    if (extraFieldContainers.length > 0) {
+      extraFieldContainers.forEach(function (box) { box.style.display = 'none'; });
+
+      var toggleStrip = document.createElement('div');
+      toggleStrip.style.cssText =
+        'margin-bottom:14px;padding:7px 12px;border-radius:10px;background:#F8FAFC;border:1px dashed #CBD5E1;' +
+        'display:flex;justify-content:space-between;align-items:center;font-size:.78rem;cursor:pointer;color:#1E293B;';
+      toggleStrip.innerHTML = '<span>🏢 المؤسسة: <b>' + tenantVal + '</b></span><span style="color:#1D4ED8;font-weight:800;">تغيير ▾</span>';
+
+      var isExpanded = false;
+      toggleStrip.onclick = function () {
+        isExpanded = !isExpanded;
+        extraFieldContainers.forEach(function (box) { box.style.display = isExpanded ? 'block' : 'none'; });
+      };
+
+      extraFieldContainers[0].insertAdjacentElement('beforebegin', toggleStrip);
+    }
+
+    // 5. زر العين الصغير داخل حقل كلمة المرور + صف (تذكرني / نسيت كلمة المرور)
     var passInput = card.querySelector('input[type="password"]');
+    var submitBtn = card.querySelector('#btnLogin, button[type="submit"], button.btn-primary');
+
     if (passInput && passInput.parentElement && !document.getElementById('kvLoginEyeBtn')) {
       passInput.parentElement.style.position = 'relative';
       var eyeBtn = document.createElement('button');
@@ -48,7 +82,9 @@
       eyeBtn.type = 'button';
       eyeBtn.innerHTML = '👁️';
       eyeBtn.title = 'إظهار / إخفاء كلمة المرور';
-      eyeBtn.style.cssText = 'position:absolute;left:10px;bottom:8px;background:none;border:none;cursor:pointer;font-size:1rem;opacity:0.75;';
+      eyeBtn.style.cssText =
+        'position:absolute;left:10px;bottom:7px;width:auto!important;padding:2px 6px!important;' +
+        'background:transparent!important;border:none!important;box-shadow:none!important;cursor:pointer;font-size:1rem;opacity:0.75;';
       eyeBtn.onclick = function (e) {
         e.preventDefault();
         e.stopPropagation();
@@ -57,7 +93,7 @@
       passInput.parentElement.appendChild(eyeBtn);
 
       var rememberRow = document.createElement('div');
-      rememberRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin:10px 0 14px;font-size:.82rem;';
+      rememberRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin:10px 0 16px;font-size:.82rem;';
       rememberRow.innerHTML =
         '<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:#334155;">' +
           '<input type="checkbox" id="kvRememberMeChk" checked style="accent-color:#1D4ED8;width:15px;height:15px;"> تذكرني' +
@@ -71,19 +107,18 @@
       };
     }
 
-    // 5. تنسيق زر تسجيل الدخول بلون اللوجو الأزرق الملكي
-    var submitBtn = card.querySelector('button[type="submit"], button.btn-primary, #btnLogin, button:last-of-type');
+    // 6. تنسيق زر تسجيل الدخول الأساسي فقط
     if (submitBtn) {
       submitBtn.style.cssText =
         'width:100%;padding:11px;border-radius:10px;border:none;font-size:.95rem;font-weight:800;cursor:pointer;' +
         'background:linear-gradient(135deg,#1D4ED8,#0284C7);color:#FFFFFF;box-shadow:0 6px 16px rgba(29,78,216,0.28);';
     }
 
-    // 6. إضافة التذييل الأنيق أسفل بطاقة الدخول
+    // 7. تذييل أنيق أسفل بطاقة الدخول
     if (!document.getElementById('kvLoginBrandFooter')) {
       var ftr = document.createElement('div');
       ftr.id = 'kvLoginBrandFooter';
-      ftr.style.cssText = 'margin-top:16px;font-size:.8rem;color:#64748B;font-weight:700;text-align:center;';
+      ftr.style.cssText = 'margin-top:18px;font-size:.8rem;color:#64748B;font-weight:700;text-align:center;';
       ftr.innerHTML = 'مدعوم بواسطة <b style="color:#1D4ED8;">Korvexa Cloud ERP</b> • الذكاء التشغيلي، في أنقى صوره';
       loginOverlay.appendChild(ftr);
     }

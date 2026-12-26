@@ -1,24 +1,49 @@
-/* korvexa-final-master-patch.js v8.0 — الملف الشامل النهائي المدمج (إصلاح عرض القائمة + فتح مركز الذكاء الاصطناعي + الثيمات + حماية Super Admin) */
+/* korvexa-final-master-patch.js v9.0 — الموحّد المعماري النهائي (توحيد كافة المسارات + تثبيت عرض السايدبار + الثيمات الخمسة + السحابة + عزل Super Admin) */
 (function () {
   'use strict';
 
   var SB_URL = 'https://supabase.co';
-  var SB_KEY = 'ضع_مفتاح_ANON_PUBLIC_الحقيقي_المنسوخ_من_SUPABASE_هنا';
+  var SB_KEY = 'ضع_مفتاح_ANON_PUBLIC_الحقيقي_هنا';
 
-  // ================= 1. ربط وتفعيل مسار مركز الذكاء الاصطناعي (ai_center) باستمرار =================
-  function ensureAiCenterRoute() {
+  // ================= 1. توحيد كافة المسارات المترادفة لمنع أي شاشة "جارٍ تحميل..." =================
+  function unifyAllModuleRoutes() {
     var app = window.Korvexa;
-    if (!app) return;
-    var aiFn = app.modules.ai_hub || app.modules.ai;
-    if (aiFn && !app.modules.ai_center) {
-      app.modules.ai_center = aiFn;
-      if (localStorage.getItem('kv_last_route') === 'ai_center' && app.db) {
-        app.navigate('ai_center');
+    if (!app || !app.modules) return;
+
+    var aliasGroups = [
+      ['ai_center', 'ai_hub', 'ai'],
+      ['treasury', 'treasuries', 'treasuries_mgr'],
+      ['sys_taxes', 'taxes_settings'],
+      ['sys_numbering', 'numbering_settings'],
+      ['roles', 'roles_manager'],
+      ['sys_apps', 'plugin_manager', 'apps_manager'],
+      ['sys_account_info', 'account_info'],
+      ['payroll', 'payslips'],
+      ['loans', 'emp_loans']
+    ];
+
+    aliasGroups.forEach(function (grp) {
+      var handler = null;
+      grp.forEach(function (route) {
+        if (typeof app.modules[route] === 'function') handler = app.modules[route];
+      });
+      if (handler) {
+        grp.forEach(function (route) {
+          app.modules[route] = handler;
+        });
+      }
+    });
+
+    var lastR = localStorage.getItem('kv_last_route');
+    if (lastR && typeof app.modules[lastR] === 'function' && app.db) {
+      var mainEl = document.getElementById('mainContent');
+      if (mainEl && mainEl.textContent.indexOf('جارٍ تحميل') !== -1) {
+        app.navigate(lastR);
       }
     }
   }
 
-  // ================= 2. محرك الثيمات الخمسة القطعي =================
+  // ================= 2. محرك الثيمات الخمسة وتثبيت القائمة الجانبية بعرض 260px =================
   var THEMES = {
     emerald: { grad: 'linear-gradient(90deg,#064e3b,#059669,#10b981)', side: '#064e3b', primary: '#059669', light: false },
     blue:    { grad: 'linear-gradient(90deg,#1e3a8a,#1d4ed8,#2563eb)', side: '#0f172a', primary: '#1d4ed8', light: false },
@@ -50,6 +75,10 @@
       '#kvQuickPlusMenu, #kvQuickPlusMenu * { color: #0F172A !important; background-color: #FFFFFF !important; }' +
       '#kvOdooAppGridModal, #kvOdooAppGridModal * { color: #FFFFFF !important; }' +
       '#kvOdooAppGridModal .kv-app-tile { background: #1E293B !important; border: 1px solid rgba(56,189,248,0.35) !important; }' +
+      '@media (min-width: 901px) {' +
+        'html body:not(.sb-collapsed) aside.sidebar { width: 260px !important; min-width: 260px !important; }' +
+        'html body:not(.sb-collapsed) .sb-txt, html body:not(.sb-collapsed) .sb-arrow, html body:not(.sb-collapsed) .sb-user-meta { display: inline-block !important; }' +
+      '}' +
       'html body aside.sidebar, html body .sidebar, html body #sidebar { background-color: ' + cfg.side + ' !important; color: #FFFFFF !important; }' +
       'html body .sidebar .sb-btn, html body .sidebar .sb-sub-btn, html body .sidebar .sb-txt, html body .sidebar .sb-ico, html body .sidebar .sb-arrow, html body .sidebar .sb-footer * { color: #FFFFFF !important; opacity: 1 !important; visibility: visible !important; }' +
       'html body .sidebar .sb-sub { background-color: rgba(0,0,0,0.28) !important; }' +
@@ -147,7 +176,7 @@
         if (el.children.length > 2) return;
         var txt = (el.textContent || '').trim();
 
-        if (txt === 'إعدادات الترقيم المتسلسل') {
+        if (txt === 'إعدادات الترقيم المتسلسل' || txt === 'إعدادات الضرائب') {
           if (seenTexts[txt]) {
             el.style.setProperty('display', 'none', 'important');
             return;
@@ -167,19 +196,6 @@
           box.style.setProperty('display', 'none', 'important');
         }
       });
-    }
-
-    var curRoute = localStorage.getItem('kv_last_route') || '';
-    if (
-      curRoute.indexOf('superadmin') !== -1 ||
-      curRoute.indexOf('saas_') !== -1 ||
-      curRoute.indexOf('dev_') !== -1 ||
-      curRoute.indexOf('emergency') !== -1 ||
-      curRoute.indexOf('maintenance') !== -1
-    ) {
-      if (window.Korvexa && window.Korvexa.navigate) {
-        window.Korvexa.navigate('dashboard');
-      }
     }
   }
 
@@ -201,13 +217,12 @@
     }
   });
 
-  // فتح القائمة الجانبية بعرضها الكامل على الكمبيوتر وإزالة أي طي بالخطأ
   if (window.innerWidth > 900) {
     document.body.classList.remove('sb-collapsed');
   }
 
-  ensureAiCenterRoute();
-  setInterval(ensureAiCenterRoute, 400);
+  unifyAllModuleRoutes();
+  setInterval(unifyAllModuleRoutes, 500);
 
   setTimeout(function () {
     window.forceApplyKorvexaTheme();

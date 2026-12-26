@@ -1,4 +1,4 @@
-/* korvexa-final-master-patch.js v4.0 — الملف الشامل النهائي (مركز الذكاء الاصطناعي + الثيمات الخمسة + الاتصال السحابي الصامت + عزل قسم إدارة المنصة Super Admin بالكامل) */
+/* korvexa-final-master-patch.js v6.0 — الملف الشامل النهائي المتوافق تماماً مع app.html */
 (function () {
   'use strict';
 
@@ -21,7 +21,7 @@
     }
   }
 
-  // ================= 2. محرك الثيمات الخمسة القطعي (يتغلب على كل قواعد !important) =================
+  // ================= 2. محرك الثيمات الخمسة القطعي (أولوية CSS قصوى للتغلب على أي قاعدة سابقة) =================
   var THEMES = {
     emerald: { grad: 'linear-gradient(90deg,#064e3b,#059669,#10b981)', side: '#064e3b', primary: '#059669', light: false },
     blue:    { grad: 'linear-gradient(90deg,#1e3a8a,#1d4ed8,#2563eb)', side: '#0f172a', primary: '#1d4ed8', light: false },
@@ -47,15 +47,16 @@
 
     st.textContent =
       ':root { --primary: ' + cfg.primary + ' !important; --primary-dark: ' + cfg.primary + ' !important; }' +
-      '.topbar, header { background: ' + cfg.grad + ' !important; color: ' + topText + ' !important; border-bottom: 1px solid rgba(0,0,0,0.1) !important; }' +
-      '.topbar *, header * { color: ' + topText + ' !important; }' +
-      '.topbar button, .topbar .btn, header button, header .btn { background: ' + topBtnBg + ' !important; border-color: rgba(255,255,255,0.3) !important; }' +
-      '#kvOdooAppGridModal, #kvOdooAppGridModal * { color: #FFFFFF !important; }
-#kvOdooAppGridModal .kv-app-tile { background: #1E293B !important; border: 1px solid rgba(56, 189, 248, 0.35) !important; }
-      'aside, .sidebar, #sidebar, aside div, .sidebar div, aside ul, .sidebar ul { background-color: ' + cfg.side + ' !important; color: #f8fafc !important; }' +
-      'aside a, .sidebar a, aside li, .sidebar li, aside span, .sidebar span { color: #e2e8f0 !important; background: transparent !important; }' +
-      '.btn-primary { background: ' + cfg.primary + ' !important; color: #fff !important; }' +
-      '.page-header { border-right: 5px solid ' + cfg.primary + ' !important; }';
+      'html body .topbar, html body header { background: ' + cfg.grad + ' !important; color: ' + topText + ' !important; border-bottom: 1px solid rgba(0,0,0,0.1) !important; }' +
+      'html body .topbar *, html body header * { color: ' + topText + ' !important; }' +
+      'html body .topbar button, html body .topbar .btn { background: ' + topBtnBg + ' !important; border-color: rgba(255,255,255,0.3) !important; }' +
+      '#kvQuickPlusMenu, #kvQuickPlusMenu * { color: #0F172A !important; background-color: #FFFFFF !important; }' +
+      '#kvOdooAppGridModal, #kvOdooAppGridModal * { color: #FFFFFF !important; }' +
+      '#kvOdooAppGridModal .kv-app-tile { background: #1E293B !important; border: 1px solid rgba(56,189,248,0.35) !important; }' +
+      'html body aside, html body .sidebar, html body #sidebar, html body aside div, html body .sidebar div, html body aside ul, html body .sidebar ul { background-color: ' + cfg.side + ' !important; color: #f8fafc !important; }' +
+      'html body aside a, html body .sidebar a, html body aside li, html body .sidebar li, html body aside span, html body .sidebar span { color: #e2e8f0 !important; background: transparent !important; }' +
+      'html body .btn-primary { background: ' + cfg.primary + ' !important; color: #fff !important; }' +
+      'html body .page-header { border-right: 5px solid ' + cfg.primary + ' !important; }';
   };
 
   document.addEventListener('click', function (e) {
@@ -72,7 +73,7 @@
     if (map[txt]) {
       window.forceApplyKorvexaTheme(map[txt]);
       if (window.Korvexa && window.Korvexa.toast) {
-        window.Korvexa.toast('🎨 تم تغيير الثيم إلى: ' + txt);
+        window.Korvexa.toast('🎨 تم تفعيل ثيم: ' + txt);
       }
     }
   }, true);
@@ -130,7 +131,7 @@
     }
   }
 
-  // ================= 4. حماية وعزل قسم "إدارة المنصة والمبرمج (Super Admin)" عن المشتركين =================
+  // ================= 4. عزل قسم "إدارة المنصة والمبرمج (Super Admin)" فقط مع بقاء الدعم الفني للمشتركين =================
   var DEV_UNLOCK_KEY = 'kv_platform_owner_unlocked';
 
   function isPlatformOwnerUnlocked() {
@@ -142,9 +143,21 @@
 
     var sb = document.querySelector('aside, .sidebar, #sidebar');
     if (sb) {
+      var seenTexts = {};
       sb.querySelectorAll('*').forEach(function (el) {
         if (el.children.length > 2) return;
         var txt = (el.textContent || '').trim();
+
+        // إزالة أي عنصر فرعي مكرر في السايدبار
+        if (txt === 'إعدادات الترقيم المتسلسل') {
+          if (seenTexts[txt]) {
+            el.style.setProperty('display', 'none', 'important');
+            return;
+          }
+          seenTexts[txt] = true;
+        }
+
+        // إخفاء قسم إدارة المنصة والمبرمج وعناصره الأربعة فقط
         if (
           txt === 'إدارة المنصة والمبرمج' ||
           txt.indexOf('إدارة المنصة والمبرمج') !== -1 ||

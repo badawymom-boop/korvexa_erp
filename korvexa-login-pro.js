@@ -1,15 +1,15 @@
-/* korvexa-login-pro.js v3.0 — شاشة تسجيل الدخول الاحترافية النظيفة (طي بصري للحقول الإضافية بدون نقل DOM + زر عين صغير داخل الحقل) */
+/* korvexa-login-pro.js v4.0 — شاشة تسجيل الدخول الذكية (حفظ تلقائي للمؤسسة + طي دائم لحقول الشركة والنشاط للمشتركين العائدين) */
 (function () {
   'use strict';
 
   function enhanceKorvexaLoginScreen() {
     var loginOverlay = document.getElementById('loginScreen') || document.querySelector('.login-overlay, .login-screen, #authScreen');
-    if (!loginOverlay || loginOverlay.getAttribute('data-login-pro-v3')) return;
+    if (!loginOverlay || loginOverlay.getAttribute('data-login-pro-v4')) return;
 
     var card = loginOverlay.querySelector('.login-card, .card, form') || loginOverlay.firstElementChild;
     if (!card) return;
 
-    loginOverlay.setAttribute('data-login-pro-v3', '1');
+    loginOverlay.setAttribute('data-login-pro-v4', '1');
 
     // 1. خلفية فاتحة عصرية بألوان شعار Korvexa
     loginOverlay.style.cssText =
@@ -20,10 +20,10 @@
 
     // 2. بطاقة تسجيل دخول مدمجة ونظيفة
     card.style.cssText =
-      'background:#FFFFFF;width:100%;max-width:420px;border-radius:18px;padding:30px 26px;' +
+      'background:#FFFFFF;width:100%;max-width:410px;border-radius:18px;padding:30px 26px;' +
       'box-shadow:0 18px 45px rgba(15,23,42,0.08);border:1px solid #E2E8F0;position:relative;';
 
-    // 3. تبسيط العنوان وإخفاء النصوص الإضافية الطويلة
+    // 3. تبسيط العنوان وإخفاء النصوص التسويقية الزائدة
     card.querySelectorAll('p, div, span').forEach(function (el) {
       if (el.children.length > 0) return;
       var t = (el.textContent || '').trim();
@@ -39,36 +39,50 @@
       }
     });
 
-    // 4. إخفاء حقول "اسم الشركة" و"مجال النشاط" بصرياً فقط (display:none) دون نقلها من DOM + زر إظهارها عند الحاجة
-    var extraFieldContainers = [];
-    var tenantVal = 'الشركة الرئيسية';
+    // 4. استرجاع وحفظ المؤسسة والنشاط تلقائياً + إبقاء الحقلين مطويين للمشتركين العائدين
+    var savedTenant = localStorage.getItem('kv_saved_tenant_name') || '';
+    var savedSector = localStorage.getItem('kv_saved_tenant_sector') || '';
+    var tenantInp = null, sectorSel = null, extraContainers = [];
+
     card.querySelectorAll('input, select').forEach(function (inp) {
       var id = (inp.id || '').toLowerCase();
       var ph = (inp.placeholder || '').toLowerCase();
       if (inp.tagName === 'SELECT' || id.indexOf('sector') !== -1 || id.indexOf('industry') !== -1) {
-        if (inp.parentElement) extraFieldContainers.push(inp.parentElement);
+        sectorSel = inp;
+        if (savedSector) inp.value = savedSector;
+        if (inp.parentElement) extraContainers.push(inp.parentElement);
       } else if (id.indexOf('tenant') !== -1 || id.indexOf('comp') !== -1 || ph.indexOf('الشركة') !== -1) {
-        if (inp.value) tenantVal = inp.value;
-        if (inp.parentElement) extraFieldContainers.push(inp.parentElement);
+        tenantInp = inp;
+        if (savedTenant) inp.value = savedTenant;
+        if (inp.parentElement) extraContainers.push(inp.parentElement);
       }
     });
 
-    if (extraFieldContainers.length > 0) {
-      extraFieldContainers.forEach(function (box) { box.style.display = 'none'; });
+    if (extraContainers.length > 0) {
+      // طي الحقول افتراضياً
+      extraContainers.forEach(function (box) { box.style.display = 'none'; });
 
+      var activeCompName = (tenantInp && tenantInp.value.trim()) || 'الشركة الرئيسية';
       var toggleStrip = document.createElement('div');
       toggleStrip.style.cssText =
         'margin-bottom:14px;padding:7px 12px;border-radius:10px;background:#F8FAFC;border:1px dashed #CBD5E1;' +
         'display:flex;justify-content:space-between;align-items:center;font-size:.78rem;cursor:pointer;color:#1E293B;';
-      toggleStrip.innerHTML = '<span>🏢 المؤسسة: <b>' + tenantVal + '</b></span><span style="color:#1D4ED8;font-weight:800;">تغيير ▾</span>';
+      toggleStrip.innerHTML = '<span>🏢 <b id="kvActiveTenantLabel">' + activeCompName + '</b></span><span style="color:#1D4ED8;font-weight:800;">تبديل الشركة ▾</span>';
 
       var isExpanded = false;
       toggleStrip.onclick = function () {
         isExpanded = !isExpanded;
-        extraFieldContainers.forEach(function (box) { box.style.display = isExpanded ? 'block' : 'none'; });
+        extraContainers.forEach(function (box) { box.style.display = isExpanded ? 'block' : 'none'; });
       };
 
-      extraFieldContainers[0].insertAdjacentElement('beforebegin', toggleStrip);
+      if (tenantInp) {
+        tenantInp.addEventListener('input', function () {
+          var lbl = document.getElementById('kvActiveTenantLabel');
+          if (lbl) lbl.textContent = tenantInp.value.trim() || 'الشركة الرئيسية';
+        });
+      }
+
+      extraContainers[0].insertAdjacentElement('beforebegin', toggleStrip);
     }
 
     // 5. زر العين الصغير داخل حقل كلمة المرور + صف (تذكرني / نسيت كلمة المرور)
@@ -103,15 +117,24 @@
       passInput.parentElement.insertAdjacentElement('afterend', rememberRow);
 
       document.getElementById('kvForgotPassLink').onclick = function () {
-        alert('🔐 لاستعادة كلمة المرور:\n• الحساب الافتراضي للمدير العام هو: admin / admin123\n• أو تواصل مع مدير النظام (Super Admin) لإعادة تعيين كلمة المرور.');
+        alert('🔐 لاستعادة كلمة المرور:\n• الحساب الافتراضي للمدير العام هو: admin / admin123\n• أو تواصل مع مدير النظام لإعادة تعيين كلمة المرور.');
       };
     }
 
-    // 6. تنسيق زر تسجيل الدخول الأساسي فقط
+    // 6. تنسيق وحفظ المؤسسة تلقائياً عند الضغط على زر تسجيل الدخول
     if (submitBtn) {
       submitBtn.style.cssText =
         'width:100%;padding:11px;border-radius:10px;border:none;font-size:.95rem;font-weight:800;cursor:pointer;' +
         'background:linear-gradient(135deg,#1D4ED8,#0284C7);color:#FFFFFF;box-shadow:0 6px 16px rgba(29,78,216,0.28);';
+
+      submitBtn.addEventListener('click', function () {
+        if (tenantInp && tenantInp.value.trim()) {
+          localStorage.setItem('kv_saved_tenant_name', tenantInp.value.trim());
+        }
+        if (sectorSel && sectorSel.value) {
+          localStorage.setItem('kv_saved_tenant_sector', sectorSel.value);
+        }
+      });
     }
 
     // 7. تذييل أنيق أسفل بطاقة الدخول

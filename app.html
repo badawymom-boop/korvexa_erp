@@ -691,9 +691,16 @@
         if (routeId === 'dashboard') this.renderDashboard(container);
         else if (routeId.indexOf('sys_') === 0) this.renderSystemSettingsPage(container, routeId);
         else if (routeId.indexOf('settings_') === 0) this.renderModuleSettingsHub(container, routeId);
-        else if (typeof this.modules[routeId] === 'function') this.modules[routeId](container, this);
-        else container.innerHTML = '<div class="card" style="text-align:center;padding:40px;"><h3>جارٍ تحميل (' + routeId + ')...</h3></div>';
-      },
+        else if (typeof this.modules[routeId] === 'function') {
+            try {
+              this.modules[routeId](container, this);
+            } catch (err) {
+              console.error('Module error:', routeId, err);
+              container.innerHTML = '<div class="card" style="text-align:center;padding:30px;color:#dc2626;"><h3>⚠️ حدث خطأ غير متوقع في عرض هذه الشاشة</h3></div>';
+            }
+          } else {
+            container.innerHTML = '<div class="card" style="text-align:center;padding:40px;"><h3>جارٍ تحميل (' + routeId + ')...</h3></div>';
+          }
 
       renderSystemSettingsPage: function (container, routeId) {
         var self = this;
@@ -899,13 +906,27 @@
         localStorage.removeItem('kv_cloud_session');
       },
 
-      enterApp: function (isNewLogin) {
+            enterApp: async function (isNewLogin) {
         this.loadDB();
+        if (window.KorvexaCloud && window.KorvexaCloud.isReady()) {
+          const tenantId = (this.session && this.session.tenant) || 'default';
+          const cloudRes = await window.KorvexaCloud.pullFromCloud(tenantId);
+          if (cloudRes && cloudRes.ok && cloudRes.found && cloudRes.data) {
+            this.db = Object.assign(this.defaultDB(), cloudRes.data);
+            this.sanitizeDB();
+            localStorage.setItem(this.getStorageKey(), JSON.stringify(this.db));
+          }
+        }
         if (isNewLogin) {
           this.db.loginLogs = this.db.loginLogs || [];
-          this.db.loginLogs.unshift({ user: this.session.user, tenant: this.session.tenant, time: new Date().toLocaleString('ar-EG') });
+          this.db.loginLogs.unshift({
+            user: this.session.user,
+            tenant: this.session.tenant,
+            time: new Date().toLocaleString('ar-EG')
+          });
           this.saveDB(true);
         }
+
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('appShell').style.display = 'flex';
         document.getElementById('hdrTenantName').textContent = this.db.settings.companyName;
@@ -1001,8 +1022,7 @@
   <script src="korvexa-login-pro.js?v=1.0"></script>
 
   <!-- 9. ملفات قيد التفكيك والحذف النهائي (سيتم إزالتها بعد نقل ما يلزم منها) -->
-  <script src="korvexa-master-fix.js?v=1.0"></script>
-  <script src="korvexa-final-master-patch.js?v=1.0"></script>
+   <script src="korvexa-final-master-patch.js?v=1.0"></script>
 
 </body>
 </html>

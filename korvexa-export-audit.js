@@ -9,12 +9,16 @@
     }
     var sc = document.createElement('script');
     sc.src = 'https://jsdelivr.net';
-    sc.onload = callback;
+    sc.onload = function () {
+      if (window.html2pdf) callback();
+      else window.KorvexaExportHub.printNow(false);
+    };
     sc.onerror = function () {
       window.KorvexaExportHub.printNow(false);
     };
     document.head.appendChild(sc);
   }
+
 
   function buildIsolatedPrintDocument(title, innerHtml) {
     var app = window.Korvexa || {};

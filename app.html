@@ -6,9 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Korvexa Cloud ERP — منصة إدارة الأعمال السحابية متعددة القطاعات</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="preconnect" href="https://googleapis.com" />
-  <link rel="preconnect" href="https://gstatic.com" crossorigin />
-  <link href="https://googleapis.com" rel="stylesheet" />
   <link rel="icon" href="logo-full.png" type="image/png">
 
   <style id="kvZeroFlickerAndSecurityCss">
@@ -38,11 +35,15 @@
       display: none !important;
     }
   </style>
+
   <script>
     if (sessionStorage.getItem('kv_platform_owner_unlocked') === 'true') {
       document.documentElement.classList.add('kv-owner-mode');
       document.addEventListener('DOMContentLoaded', function () {
         document.body.classList.add('kv-owner-mode');
+      });
+    }
+  </script>
       });
     }
   </script>

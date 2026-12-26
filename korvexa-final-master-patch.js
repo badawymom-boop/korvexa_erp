@@ -1,11 +1,14 @@
-/* korvexa-final-master-patch.js — الحل الشامل النهائي (مركز الذكاء الاصطناعي + الثيمات + الاتصال الأونلاين) */
+/* korvexa-final-master-patch.js v2.0 — إصلاح نهائي بدون أخطاء كونسول */
 (function () {
   'use strict';
 
-  // 1. إصلاح تعليق شاشة مركز الذكاء الاصطناعي (ai_center) فوراً
+  var SB_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
+
+  // 1. تسجيل مسار ai_center بأمان بعد تحميل قاعدة البيانات فقط
   function fixAiCenterRoute() {
     var app = window.Korvexa;
-    if (!app) { setTimeout(fixAiCenterRoute, 200); return; }
+    if (!app || !app.db) { setTimeout(fixAiCenterRoute, 300); return; }
     var aiFn = app.modules.ai_hub || app.modules.ai;
     if (aiFn) {
       app.modules.ai_center = aiFn;
@@ -15,7 +18,7 @@
     }
   }
 
-  // 2. محرك الثيمات الخمسة القطعي (يتغلب على كل قواعد !important)
+  // 2. محرك الثيمات الخمسة القطعي
   var THEMES = {
     emerald: { grad: 'linear-gradient(90deg,#064e3b,#059669,#10b981)', side: '#064e3b', primary: '#059669', light: false },
     blue:    { grad: 'linear-gradient(90deg,#1e3a8a,#1d4ed8,#2563eb)', side: '#0f172a', primary: '#1d4ed8', light: false },
@@ -65,35 +68,31 @@
     };
     if (map[txt]) {
       window.forceApplyKorvexaTheme(map[txt]);
-      if (window.Korvexa && window.Korvexa.toast) window.Korvexa.toast('🎨 تم تغيير الثيم فوراً إلى: ' + txt);
+      if (window.Korvexa && window.Korvexa.toast) window.Korvexa.toast('🎨 تم تغيير الثيم إلى: ' + txt);
     }
   }, true);
 
-  // 3. محرك الاتصال السحابي Online المباشر والمضمون
-  var SB_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
-  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
-
+  // 3. الاتصال السحابي المباشر بدون إزعاج الكونسول
   function setOnlineBadge(isOnline, msg) {
     var b = document.getElementById('kvCloudSyncBadge');
     if (!b) return;
     b.innerHTML = msg;
     b.style.setProperty('background', isOnline ? '#059669' : '#475569', 'important');
     b.style.setProperty('color', '#ffffff', 'important');
-    b.style.setProperty('border', '1px solid #34d399', 'important');
   }
 
-  async function directSupabasePingAndSync() {
+  async function directSupabaseSync() {
     var app = window.Korvexa;
     if (!app || !app.db) return;
-
-    var userKey = (app.db.settings && app.db.settings.supabaseKey && app.db.settings.supabaseKey.indexOf('eyJ') === 0 && app.db.settings.supabaseKey.length > 120)
-      ? app.db.settings.supabaseKey.trim()
-      : SB_KEY;
+    if (!SB_KEY || SB_KEY.indexOf('eyJ') !== 0) {
+      setOnlineBadge(false, '💾 وضع محلي');
+      return;
+    }
 
     try {
       var res = await fetch(SB_URL + '/rest/v1/korvexa_tenants_db?select=tenant_id&limit=1', {
         method: 'GET',
-        headers: { 'apikey': userKey, 'Authorization': 'Bearer ' + userKey }
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
       });
 
       if (res.ok) {
@@ -101,8 +100,8 @@
         await fetch(SB_URL + '/rest/v1/korvexa_tenants_db', {
           method: 'POST',
           headers: {
-            'apikey': userKey,
-            'Authorization': 'Bearer ' + userKey,
+            'apikey': SB_KEY,
+            'Authorization': 'Bearer ' + SB_KEY,
             'Content-Type': 'application/json',
             'Prefer': 'resolution=merge-duplicates,return=minimal'
           },
@@ -114,7 +113,7 @@
           })
         });
       } else {
-        setOnlineBadge(false, '💾 وضع محلي (' + res.status + ')');
+        setOnlineBadge(false, '💾 وضع محلي');
       }
     } catch (e) {
       setOnlineBadge(false, '💾 وضع محلي');
@@ -124,7 +123,6 @@
   fixAiCenterRoute();
   setTimeout(function () {
     window.forceApplyKorvexaTheme();
-    directSupabasePingAndSync();
-    setInterval(directSupabasePingAndSync, 10000);
-  }, 600);
+    directSupabaseSync();
+  }, 800);
 })();

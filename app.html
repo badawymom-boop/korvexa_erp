@@ -921,17 +921,8 @@
         localStorage.removeItem('kv_cloud_session');
       },
 
-            enterApp: async function (isNewLogin) {
+               enterApp: function (isNewLogin) {
         this.loadDB();
-        if (window.KorvexaCloud && window.KorvexaCloud.isReady()) {
-          const tenantId = (this.session && this.session.tenant) || 'default';
-          const cloudRes = await window.KorvexaCloud.pullFromCloud(tenantId);
-          if (cloudRes && cloudRes.ok && cloudRes.found && cloudRes.data) {
-            this.db = Object.assign(this.defaultDB(), cloudRes.data);
-            this.sanitizeDB();
-            localStorage.setItem(this.getStorageKey(), JSON.stringify(this.db));
-          }
-        }
         if (isNewLogin) {
           this.db.loginLogs = this.db.loginLogs || [];
           this.db.loginLogs.unshift({
@@ -941,6 +932,18 @@
           });
           this.saveDB(true);
         }
+        if (window.KorvexaCloud && window.KorvexaCloud.isReady()) {
+          const tenantId = (this.session && this.session.tenant) || 'default';
+          window.KorvexaCloud.pullFromCloud(tenantId).then((cloudRes) => {
+            if (cloudRes && cloudRes.ok && cloudRes.found && cloudRes.data) {
+              this.db = Object.assign(this.defaultDB(), cloudRes.data);
+              this.sanitizeDB();
+              localStorage.setItem(this.getStorageKey(), JSON.stringify(this.db));
+              this.navigate(localStorage.getItem('kv_last_route') || 'dashboard');
+            }
+          });
+        }
+
 
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('appShell').style.display = 'flex';

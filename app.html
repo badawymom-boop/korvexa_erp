@@ -919,74 +919,76 @@
         names.forEach(function(n) { caches.delete(n); });
       });
     }
-  </script>
-
-  <!-- 1. النواة الأساسية ومحرك الصلاحيات -->
+  <script>
+   <!-- 1. المكتبات الأساسية، الاتصال السحابي، والنواة (تُحمّل أولاً قبل أي منطق) -->
   <script src="simplebar.min.js"></script>
-  <script src="korvexa-core.js?v=1"></script>
-  <script src="korvexa-modules.js?v=4"></script>
-  <script src="korvexa-rbac.js?v=5"></script>
-  <script src="korvexa-support.js?v=1"></script>
-  <script src="korvexa-ui-pro.js?v=2"></script>
-  <script src="korvexa-engine-pro.js?v=1"></script>
-  <script src="korvexa-master-fix.js?v=1"></script>
+  <script src="korvexa-cloud-sync.js?v=1.0"></script>
+  <script src="korvexa-core.js?v=1.0"></script>
+  <script src="korvexa-erp-core-pro.js?v=1.0"></script>
+  <script src="korvexa-engine-pro.js?v=1.0"></script>
 
-  <!-- 2. الوحدات التشغيلية والقطاعات المتخصصة -->
-  <script src="korvexa-hr-suite.js?v=2"></script>
-  <script src="korvexa-crm-portal.js?v=5"></script>
-  <script src="korvexa-erp-core-pro.js?v=2"></script>
-  <script src="korvexa-products-pro.js?v=4"></script>
-  <script src="korvexa-sales-pro.js?v=1"></script>
-  <script src="korvexa-manufacturing.js?v=2"></script>
-  <script src="korvexa-fleet.js?v=1"></script>
-  <script src="korvexa-contracting.js?v=2"></script>
-  <script src="korvexa-education.js?v=1"></script>
-  <script src="korvexa-medical.js?v=1"></script>
-  <script src="korvexa-entities-full.js?v=2"></script>
+  <!-- 2. الصلاحيات، الأمان، وإدارة الموديولات -->
+  <script src="korvexa-rbac.js?v=1.0"></script>
+  <script src="korvexa-security-lock.js?v=1.0"></script>
+  <script src="korvexa-modules.js?v=1.0"></script>
+  <script src="korvexa-apps-roles-pro.js?v=1.0"></script>
+  <script src="korvexa-subscription-center.js?v=1.0"></script>
+  <script src="korvexa-superadmin.js?v=1.0"></script>
 
-  <!-- 3. المحاسبة العامة، دليل الحسابات، القيود، الخزائن، والأصول الثابتة -->
-  <script src="korvexa-accounting-pro.js?v=3"></script>
-  <script src="korvexa-coa-tree-pro.js?v=2"></script>
-  <script src="korvexa-journal-feed-pro.js?v=3"></script>
-  <script src="korvexa-vouchers-pro.js?v=2"></script>
-  <script src="korvexa-treasury-pro.js?v=4"></script>
-  <script src="korvexa-payment-gateways-pro.js?v=1"></script>
-  <script src="korvexa-assets-pro.js?v=2"></script>
+  <!-- 3. هيكل الواجهة، الهوية، التجاوب، واللغة -->
+  <script src="korvexa-ui-pro.js?v=1.0"></script>
+  <script src="korvexa-topbar-clean.js?v=1.0"></script>
+  <script src="korvexa-brand-identity.js?v=1.0"></script>
+  <script src="korvexa-brand-copy.js?v=1.0"></script>
+  <script src="korvexa-mobile-responsive.js?v=1.0"></script>
+  <script src="korvexa-i18n-currency.js?v=1.0"></script>
 
-  <!-- 4. العملاء، المستندات، المرتبات المتكاملة، الأدوار، والاشتراكات -->
-  <script src="korvexa-customers-pro.js?v=2"></script>
-  <script src="korvexa-customer-categories.js?v=1"></script>
-  <script src="korvexa-documents-actions-pro.js?v=2"></script>
-  <script src="korvexa-payroll-suite-pro.js?v=1"></script>
-  <script src="korvexa-apps-roles-pro.js?v=2"></script>
-  <script src="korvexa-subscription-center.js?v=1"></script>
+  <!-- 4. المحاسبة العامة، الضرائب، الخزائن، والأصول -->
+  <script src="korvexa-taxes-numbering-pro.js?v=1.0"></script>
+  <script src="korvexa-coa-tree-pro.js?v=1.0"></script>
+  <script src="korvexa-accounting-pro.js?v=1.0"></script>
+  <script src="korvexa-journal-feed-pro.js?v=1.0"></script>
+  <script src="korvexa-vouchers-pro.js?v=1.0"></script>
+  <script src="korvexa-treasury-pro.js?v=1.0"></script>
+  <script src="korvexa-payment-gateways-pro.js?v=1.0"></script>
+  <script src="korvexa-assets-pro.js?v=1.0"></script>
 
-  <!-- 5. ملفات العرض الشامل 360°، التحليلات، التقارير الـ 154، والذكاء الاصطناعي -->
-  <script src="korvexa-entity-360-view.js?v=2"></script>
-  <script src="korvexa-treasury-360-view.js?v=1"></script>
-  <script src="korvexa-entity-analytics.js?v=2"></script>
-  <script src="korvexa-reports-pro.js?v=22"></script>
-  <script src="korvexa-reports-addon.js?v=2"></script>
-  <script src="korvexa-analytics.js"></script>
-  <script src="korvexa-ai.js?v=7"></script>
+  <!-- 5. المبيعات، المنتجات، العملاء، والموارد البشرية -->
+  <script src="korvexa-products-pro.js?v=1.0"></script>
+  <script src="korvexa-customer-categories.js?v=1.0"></script>
+  <script src="korvexa-customers-pro.js?v=1.0"></script>
+  <script src="korvexa-sales-pro.js?v=1.0"></script>
+  <script src="korvexa-hr-suite.js?v=1.0"></script>
+  <script src="korvexa-payroll-suite-pro.js?v=1.0"></script>
+  <script src="korvexa-crm-portal.js?v=1.0"></script>
+  <script src="korvexa-documents-actions-pro.js?v=1.0"></script>
+  <script src="korvexa-entities-full.js?v=1.0"></script>
 
-  <!-- 6. الإعدادات، الأمان، المزامنة السحابية، الطباعة المعزولة، وشاشة الدخول -->
-  <script src="korvexa-settings-pro.js?v=1"></script>
-  <script src="korvexa-security-lock.js?v=5"></script>
-  <script src="korvexa-superadmin.js?v=1"></script>
-  <script src="korvexa-brand-copy.js?v=7"></script>
-  <script src="korvexa-cloud-sync.js?v=6"></script>
-  <script src="korvexa-export-audit.js?v=11"></script>
-  <script src="korvexa-login-pro.js?v=6"></script>
+  <!-- 6. القطاعات المتخصصة -->
+  <script src="korvexa-manufacturing.js?v=1.0"></script>
+  <script src="korvexa-fleet.js?v=1.0"></script>
+  <script src="korvexa-contracting.js?v=1.0"></script>
+  <script src="korvexa-education.js?v=1.0"></script>
+  <script src="korvexa-medical.js?v=1.0"></script>
 
-  <!-- 7. الطبقة النهائية: الشريط العلوي، هوية Korvexa، التجاوب مع الموبايل، والترجمة الشاملة -->
-  <script src="korvexa-topbar-clean.js?v=2"></script>
-  <script src="korvexa-brand-identity.js?v=5"></script>
-  <script src="korvexa-mobile-responsive.js?v=3"></script>
-  <script src="korvexa-i18n-currency.js?v=8"></script>
-  <script src="korvexa-taxes-numbering-pro.js?v=1"></script>
-  <script src="korvexa-final-master-patch.js?v=9"></script>
+  <!-- 7. العرض الشامل 360°، التقارير، التحليلات، والذكاء الاصطناعي -->
+  <script src="korvexa-entity-360-view.js?v=1.0"></script>
+  <script src="korvexa-treasury-360-view.js?v=1.0"></script>
+  <script src="korvexa-entity-analytics.js?v=1.0"></script>
+  <script src="korvexa-reports-pro.js?v=1.0"></script>
+  <script src="korvexa-reports-addon.js?v=1.0"></script>
+  <script src="korvexa-analytics.js?v=1.0"></script>
+  <script src="korvexa-ai.js?v=1.0"></script>
+
+  <!-- 8. الإعدادات، الدعم، التدقيق، وشاشة الدخول -->
+  <script src="korvexa-settings-pro.js?v=1.0"></script>
+  <script src="korvexa-support.js?v=1.0"></script>
+  <script src="korvexa-export-audit.js?v=1.0"></script>
+  <script src="korvexa-login-pro.js?v=1.0"></script>
+
+  <!-- 9. ملفات قيد التفكيك والحذف النهائي (سيتم إزالتها بعد نقل ما يلزم منها) -->
+  <script src="korvexa-master-fix.js?v=1.0"></script>
+  <script src="korvexa-final-master-patch.js?v=1.0"></script>
 
 </body>
-
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'korvexa-v10.0-unified';
+const CACHE_NAME = 'korvexa-v12.0-unified';
 const ASSETS = [
   './',
   './index.html',

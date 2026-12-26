@@ -1,14 +1,17 @@
-/* korvexa-final-master-patch.js v2.0 — إصلاح نهائي بدون أخطاء كونسول */
+/* korvexa-final-master-patch.js v3.0 — الملف الشامل النهائي (مركز الذكاء الاصطناعي + الثيمات + الاتصال السحابي الصامت + حماية قسم إدارة المنصة Super Admin) */
 (function () {
   'use strict';
 
-  var SB_URL = 'https://cjflcipcmmfeihmegcwc.supabase.co';
-  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqZmxjaXBjbW1mZWlobWVnY3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDE3OTIsImV4cCI6MjExMjk3Nzc5Mn0.8XYP1VVKa3c8XchExYe8u3diDCpfYeihhcLb9WFQTks';
+  var SB_URL = 'https://supabase.co';
+  var SB_KEY = 'ضع_مفتاح_ANON_PUBLIC_الحقيقي_المنسوخ_من_SUPABASE_هنا';
 
-  // 1. تسجيل مسار ai_center بأمان بعد تحميل قاعدة البيانات فقط
+  // ================= 1. تسجيل مسار مركز الذكاء الاصطناعي (ai_center) بأمان =================
   function fixAiCenterRoute() {
     var app = window.Korvexa;
-    if (!app || !app.db) { setTimeout(fixAiCenterRoute, 300); return; }
+    if (!app || !app.db) {
+      setTimeout(fixAiCenterRoute, 300);
+      return;
+    }
     var aiFn = app.modules.ai_hub || app.modules.ai;
     if (aiFn) {
       app.modules.ai_center = aiFn;
@@ -18,7 +21,7 @@
     }
   }
 
-  // 2. محرك الثيمات الخمسة القطعي
+  // ================= 2. محرك الثيمات الخمسة القطعي (يتغلب على كل قواعد !important) =================
   var THEMES = {
     emerald: { grad: 'linear-gradient(90deg,#064e3b,#059669,#10b981)', side: '#064e3b', primary: '#059669', light: false },
     blue:    { grad: 'linear-gradient(90deg,#1e3a8a,#1d4ed8,#2563eb)', side: '#0f172a', primary: '#1d4ed8', light: false },
@@ -68,11 +71,13 @@
     };
     if (map[txt]) {
       window.forceApplyKorvexaTheme(map[txt]);
-      if (window.Korvexa && window.Korvexa.toast) window.Korvexa.toast('🎨 تم تغيير الثيم إلى: ' + txt);
+      if (window.Korvexa && window.Korvexa.toast) {
+        window.Korvexa.toast('🎨 تم تغيير الثيم إلى: ' + txt);
+      }
     }
   }, true);
 
-  // 3. الاتصال السحابي المباشر بدون إزعاج الكونسول
+  // ================= 3. الاتصال السحابي المباشر الصامت بدون أخطاء كونسول =================
   function setOnlineBadge(isOnline, msg) {
     var b = document.getElementById('kvCloudSyncBadge');
     if (!b) return;
@@ -84,7 +89,12 @@
   async function directSupabaseSync() {
     var app = window.Korvexa;
     if (!app || !app.db) return;
-    if (!SB_KEY || SB_KEY.indexOf('eyJ') !== 0) {
+
+    var userKey = (app.db.settings && app.db.settings.supabaseKey && app.db.settings.supabaseKey.indexOf('eyJ') === 0 && app.db.settings.supabaseKey.length > 120)
+      ? app.db.settings.supabaseKey.trim()
+      : SB_KEY;
+
+    if (!userKey || userKey.indexOf('eyJ') !== 0) {
       setOnlineBadge(false, '💾 وضع محلي');
       return;
     }
@@ -92,7 +102,7 @@
     try {
       var res = await fetch(SB_URL + '/rest/v1/korvexa_tenants_db?select=tenant_id&limit=1', {
         method: 'GET',
-        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+        headers: { 'apikey': userKey, 'Authorization': 'Bearer ' + userKey }
       });
 
       if (res.ok) {
@@ -100,8 +110,8 @@
         await fetch(SB_URL + '/rest/v1/korvexa_tenants_db', {
           method: 'POST',
           headers: {
-            'apikey': SB_KEY,
-            'Authorization': 'Bearer ' + SB_KEY,
+            'apikey': userKey,
+            'Authorization': 'Bearer ' + userKey,
             'Content-Type': 'application/json',
             'Prefer': 'resolution=merge-duplicates,return=minimal'
           },
@@ -120,9 +130,56 @@
     }
   }
 
+  // ================= 4. حماية وعزل قسم "إدارة المنصة والمبرمج (Super Admin)" عن المشتركين =================
+  var DEV_UNLOCK_KEY = 'kv_platform_owner_unlocked';
+
+  function isPlatformOwnerUnlocked() {
+    return sessionStorage.getItem(DEV_UNLOCK_KEY) === 'true';
+  }
+
+  function hideSuperAdminFromClients() {
+    if (isPlatformOwnerUnlocked()) return;
+
+    document.querySelectorAll('aside li, aside div, aside a, .sidebar li, .sidebar div, .sidebar a').forEach(function (el) {
+      var txt = (el.textContent || '').trim();
+      if (txt === 'إدارة المنصة والمبرمج' || txt.indexOf('إدارة المنصة والمبرمج') === 0) {
+        var groupBox = el.closest('.nav-group, li') || el;
+        groupBox.style.display = 'none';
+      }
+    });
+
+    var curRoute = localStorage.getItem('kv_last_route') || '';
+    if (curRoute.indexOf('superadmin') !== -1 || curRoute.indexOf('saas_') !== -1 || curRoute.indexOf('dev_') !== -1) {
+      if (window.Korvexa && window.Korvexa.navigate) {
+        window.Korvexa.navigate('dashboard');
+      }
+    }
+  }
+
+  window.unlockKorvexaOwner = function () {
+    var pin = prompt('🔐 أدخل رمز المطور السري لفتح لوحة إدارة المنصة (Super Admin):');
+    if (pin === '2026' || pin === 'korvexa2026') {
+      sessionStorage.setItem(DEV_UNLOCK_KEY, 'true');
+      alert('✅ تم تفعيل وضع مالك المنصة والمطور بنجاح!');
+      location.reload();
+    } else if (pin !== null) {
+      alert('❌ رمز المطور غير صحيح!');
+    }
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey && e.shiftKey && (e.key === 'K' || e.key === 'k')) {
+      e.preventDefault();
+      window.unlockKorvexaOwner();
+    }
+  });
+
+  // تشغيل كافة الوحدات
   fixAiCenterRoute();
   setTimeout(function () {
     window.forceApplyKorvexaTheme();
     directSupabaseSync();
-  }, 800);
+    hideSuperAdminFromClients();
+    setInterval(hideSuperAdminFromClients, 600);
+  }, 700);
 })();

@@ -1,111 +1,58 @@
-/* korvexa-mobile-responsive.js — استجابة كاملة للموبايل والتابلت والكمبيوتر */
+/* korvexa-mobile-responsive.js — تحكم نظيف في القائمة الجانبية للموبايل والكمبيوتر */
 (function () {
   'use strict';
 
-  function applyResponsiveLayout() {
-    var existing = document.getElementById('kvResponsiveCoreCss');
-    if (existing) existing.remove();
-
-    var css = document.createElement('style');
-    css.id = 'kvResponsiveCoreCss';
-    css.textContent = `
-      html, body { max-width: 100vw; overflow-x: hidden; }
-
-      @media (min-width: 901px) {
-        .workspace { display: flex; width: 100%; }
-        aside.sidebar, .sidebar { width: 260px; min-width: 260px; flex-shrink: 0; }
-        aside.sidebar.collapsed, .sidebar.collapsed { display: none !important; }
-        .main-area, .main-content { flex: 1; min-width: 0; }
-      }
-
-      @media (max-width: 900px) {
-        .topbar {
-          height: 52px; padding: 0 8px; display: flex; align-items: center;
-          justify-content: space-between; gap: 4px; flex-wrap: nowrap;
-        }
-        .topbar .top-pill, .topbar button {
-          padding: 4px 8px !important; font-size: 12px !important; height: 32px !important;
-        }
-        #btnTopAI, #btnTopHelp, #btnTopPOS, .topbar-user-info, #kvQuickPlusBtn {
-          display: none !important;
-        }
-        aside.sidebar, .sidebar {
-          display: none !important;
-          position: fixed !important; top: 52px !important; bottom: 0 !important; right: 0 !important;
-          width: 270px !important; max-width: 82vw !important; z-index: 99998 !important;
-          overflow-y: auto !important; box-shadow: -8px 0 30px rgba(0,0,0,0.45) !important;
-        }
-        aside.sidebar.kv-mob-open, .sidebar.kv-mob-open {
-          display: flex !important; flex-direction: column !important;
-        }
-        #kvMobBackdrop {
-          display: none; position: fixed; inset: 0; top: 52px;
-          background: rgba(15,23,42,0.55); z-index: 99990;
-        }
-        #kvMobBackdrop.active { display: block; }
-        .main-area, .main-content, #mainContent {
-          width: 100% !important; max-width: 100vw !important; margin: 0 !important; padding: 10px !important;
-        }
-        .page-header { flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
-        #mainContent [style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
-        .card { padding: 12px !important; overflow-x: auto !important; }
-        table.kv-table { display: block; width: 100%; overflow-x: auto; white-space: nowrap; }
-        input.form-control, select.form-control { font-size: 16px !important; min-height: 40px; }
-      }
-    `;
-    document.head.appendChild(css);
-  }
-
-  function bindDrawerEvents() {
+  function initMobileAndMenus() {
     var backdrop = document.getElementById('kvMobBackdrop');
     if (!backdrop) {
       backdrop = document.createElement('div');
       backdrop.id = 'kvMobBackdrop';
+      backdrop.style.cssText = 'display:none;position:fixed;inset:0;top:54px;background:rgba(15,23,42,0.5);z-index:99990;';
       document.body.appendChild(backdrop);
     }
 
-    function getSidebar() {
-      return document.querySelector('aside.sidebar, .sidebar');
+    var sidebar = document.getElementById('mainSidebar') || document.querySelector('aside.sidebar');
+    var toggleBtn = document.getElementById('btnToggleSb');
+
+    function closeMobileSidebar() {
+      if (sidebar) sidebar.classList.remove('kv-mob-open');
+      backdrop.style.display = 'none';
     }
 
-    function closeDrawer() {
-      var sb = getSidebar();
-      if (sb) sb.classList.remove('kv-mob-open');
-      backdrop.classList.remove('active');
-    }
+    backdrop.onclick = closeMobileSidebar;
 
-    backdrop.onclick = closeDrawer;
-
-    document.addEventListener('click', function (e) {
-      var toggle = e.target.closest('#btnToggleSidebar, .menu-toggle, .sidebar-toggle');
-      if (toggle) {
-        var sb = getSidebar();
-        if (!sb) return;
+    if (toggleBtn) {
+      toggleBtn.onclick = function (e) {
         e.preventDefault();
         e.stopPropagation();
+        if (!sidebar) return;
         if (window.innerWidth <= 900) {
-          var open = !sb.classList.contains('kv-mob-open');
-          sb.classList.toggle('kv-mob-open', open);
-          backdrop.classList.toggle('active', open);
+          var isOpen = !sidebar.classList.contains('kv-mob-open');
+          sidebar.classList.toggle('kv-mob-open', isOpen);
+          backdrop.style.display = isOpen ? 'block' : 'none';
         } else {
-          sb.classList.toggle('collapsed');
+          document.body.classList.toggle('sb-collapsed');
         }
-        return;
-      }
+      };
+    }
 
-      if (window.innerWidth <= 900) {
-        var sb2 = getSidebar();
-        if (sb2 && sb2.contains(e.target) && e.target.closest('.sb-sub-btn, [data-route]')) {
-          setTimeout(closeDrawer, 120);
+    document.addEventListener('click', function (e) {
+      if (window.innerWidth <= 900 && sidebar && sidebar.contains(e.target)) {
+        if (e.target.closest('.sb-sub-btn') || (e.target.closest('.sb-btn') && !e.target.closest('.sb-btn').nextElementSibling?.classList.contains('sb-sub'))) {
+          setTimeout(closeMobileSidebar, 150);
         }
       }
-    }, true);
+      // إغلاق أي قائمة منسدلة مفتوحة عند النقر خارجها
+      if (!e.target.closest('.kv-user-menu-wrap') && !e.target.closest('#kvUserDropMenu')) {
+        var userDrop = document.getElementById('kvUserDropMenu');
+        if (userDrop) userDrop.style.display = 'none';
+      }
+    });
   }
 
-  applyResponsiveLayout();
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindDrawerEvents);
+    document.addEventListener('DOMContentLoaded', initMobileAndMenus);
   } else {
-    bindDrawerEvents();
+    initMobileAndMenus();
   }
 })();

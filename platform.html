@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة مالك المنصة — Korvexa Cloud Platform</title>
+  <link rel="icon" type="image/png" href="assets/logo-icon.png">
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <script>
+    if ('caches' in window) {
+      caches.keys().then(function (k) { k.forEach(function (n) { caches.delete(n); }); });
+    }
+    document.write('<link rel="stylesheet" href="css/korvexa.css?v=' + Date.now() + '">');
+  </script>
+  <style>
+    html, body {
+      margin: 0; padding: 0; overflow-x: hidden;
+      font-family: 'Cairo', 'Tajawal', sans-serif !important;
+    }
+    .app-shell { display: flex !important; flex-direction: row !important; min-height: 100vh !important; width: 100% !important; }
+    .sidebar {
+      position: sticky !important; top: 0 !important;
+      width: 268px !important; min-width: 268px !important; max-width: 268px !important;
+      height: 100vh !important; flex-shrink: 0 !important;
+      display: flex !important; flex-direction: column !important;
+    }
+    .main {
+      flex: 1 1 auto !important; min-width: 0 !important;
+      width: calc(100% - 268px) !important; margin: 0 !important;
+    }
+    .page { padding: 22px 26px !important; max-width: 100% !important; box-sizing: border-box !important; }
+
+    /* Brand Header */
+    .sb-brand {
+      display: flex !important; align-items: center !important; gap: 12px !important;
+      padding: 16px 18px !important; border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+    }
+    .sb-brand img {
+      width: 42px !important; height: 42px !important; object-fit: contain !important;
+      border-radius: 11px !important; flex-shrink: 0 !important;
+    }
+
+    /* Unified Single-Line Topbar */
+    .topbar {
+      display: flex !important; align-items: center !important; justify-content: space-between !important;
+      gap: 14px !important; padding: 12px 24px !important; flex-wrap: nowrap !important;
+      border-bottom: 1px solid var(--border, #e2e8f0) !important;
+    }
+    .tb-title { min-width: 0; }
+    .tb-title h1 { font-size: 1.15rem !important; font-weight: 900 !important; margin: 0 !important; white-space: nowrap; }
+    .tb-sub { font-size: .78rem !important; opacity: .75; }
+    .tb-actions {
+      display: flex !important; align-items: center !important; gap: 10px !important;
+      flex-shrink: 0 !important; margin-inline-start: auto !important;
+    }
+    .topbar .icon-btn {
+      display: inline-flex !important; align-items: center !important; justify-content: center !important;
+      height: 40px !important; padding: 0 13px !important; border-radius: 10px !important;
+      border: 1.5px solid var(--border, #e2e8f0) !important; background: var(--card, #ffffff) !important;
+      color: var(--text, #0f172a) !important; font-weight: 800 !important; font-size: .82rem !important;
+      cursor: pointer !important; white-space: nowrap !important; gap: 6px !important;
+    }
+    .topbar .icon-btn:hover { border-color: var(--primary, #2563eb) !important; color: var(--primary, #2563eb) !important; }
+    .user-pill {
+      display: inline-flex !important; align-items: center !important; gap: 10px !important;
+      height: 42px !important; padding: 4px 14px !important; border-radius: 12px !important;
+      border: 1.5px solid var(--border, #e2e8f0) !important; background: var(--card, #ffffff) !important;
+      white-space: nowrap !important; line-height: 1.2 !important;
+    }
+    .user-pill .u-name { font-weight: 800 !important; font-size: .84rem !important; }
+    .user-pill .u-role { font-size: .71rem !important; color: var(--primary, #2563eb) !important; font-weight: 700 !important; }
+
+    /* Polish Internal Tabs & Buttons */
+    #pageHost .tabs {
+      display: flex !important; gap: 8px !important; flex-wrap: wrap !important;
+      background: var(--card, #fff) !important; padding: 8px !important;
+      border-radius: 14px !important; border: 1px solid var(--border, #e2e8f0) !important;
+      margin-bottom: 16px !important;
+    }
+    #pageHost .tab-btn {
+      padding: 9px 16px !important; border-radius: 10px !important; font-weight: 800 !important;
+      font-size: .85rem !important; transition: all .18s ease !important;
+    }
+    #pageHost .page-actions a[href*="login.html"],
+    #pageHost .page-actions button[id*="Logout"] { display: none !important; }
+
+    @media (max-width: 960px) {
+      .sidebar { position: fixed !important; inset-inline-start: 0 !important; transform: translateX(100%) !important; z-index: 1100 !important; }
+      .sidebar.open { transform: translateX(0) !important; }
+      .main { width: 100% !important; }
+      .topbar { flex-wrap: wrap !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-brand">
+        <img src="assets/logo-icon.png" onerror="this.onerror=null;this.src='assets/logo-full.png';" alt="Korvexa">
+        <div>
+          <div class="sb-name">Korvexa Platform</div>
+          <div class="sb-sub">لوحة مالك المنصة السحابية</div>
+        </div>
+      </div>
+      <nav class="sb-nav" id="ptNav" style="padding:12px 10px;flex:1;">
+        <button type="button" class="sb-item active" data-pt-tab="tenants">
+          <span class="sb-ico">🏢</span><span>إدارة المشتركين والاشتراكات</span>
+        </button>
+        <button type="button" class="sb-item" data-pt-tab="console">
+          <span class="sb-ico">👑</span><span>الموقف المالي (MRR) وخط الطلبات</span>
+        </button>
+      </nav>
+      <div class="sb-foot">
+        <span class="sb-status"><span class="dot-live"></span>متصل بالمنصة</span>
+        <span>Korvexa Cloud</span>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="nav-toggle" id="ptNavToggle" title="القائمة">☰</button>
+        <div class="tb-title">
+          <h1>Korvexa Cloud Platform</h1>
+          <div class="tb-sub">SaaS Owner & Cloud Administration Console</div>
+        </div>
+        <div class="tb-actions">
+          <button type="button" class="icon-btn" id="ptRefreshBtn" title="تحديث البيانات">🔄 تحديث</button>
+          <button type="button" class="icon-btn" id="ptTheme" title="تبديل الوضع الليلي/النهاري">🌓</button>
+          <a href="login.html?mode=platform" class="icon-btn" id="ptLogoutBtn" title="تسجيل الخروج" style="text-decoration:none;color:#dc2626;border-color:#fecaca;">🚪 خروج</a>
+          <div class="user-pill">
+            <div class="u-av">م</div>
+            <div>
+              <div class="u-name" id="poName">مالك المنصة</div>
+              <div class="u-role">Platform Owner</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page" id="pageHost"></main>
+    </div>
+  </div>
+
+  <div class="nav-overlay" id="navOverlay"></div>
+  <div id="modalRoot"></div>
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script>
+    (function () {
+      var v = Date.now();
+      var scripts = [
+        'js/kx-core.js',
+        'js/kx-db.js',
+        'js/kx-ui.js',
+        'js/kx-auth.js',
+        'js/kx-saas.js',
+        'js/kx-cloud.js',
+        'js/kx-engine-v11.js',
+        'js/kx-hr-platform-v11.js',
+        'js/kx-account-support.js'
+      ];
+      scripts.forEach(function (src) {
+        document.write('<script src="' + src + '?t=' + v + '"><\/script>');
+      });
+    })();
+  </script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async function () {
+      const host = document.getElementById('pageHost');
+      let currentTab = 'tenants';
+
+      try {
+        const sess = await KX.Auth.loadSession();
+        if (!sess || sess.scope !== 'platform') {
+          window.location.href = 'login.html?mode=platform';
+          return;
+        }
+        if (KX.SAAS && KX.SAAS.seedPlatform) await KX.SAAS.seedPlatform();
+        document.getElementById('poName').textContent = sess.fullName || sess.username || 'مالك المنصة';
+
+        if (localStorage.getItem('kx_theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        document.getElementById('ptTheme').onclick = function () {
+          const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+          if (dark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('kx_theme', 'light'); }
+          else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('kx_theme', 'dark'); }
+        };
+
+        const toggle = document.getElementById('ptNavToggle');
+        const overlay = document.getElementById('navOverlay');
+        if (toggle) toggle.onclick = function () { document.getElementById('sidebar').classList.toggle('open'); overlay.classList.toggle('show'); };
+        if (overlay) overlay.onclick = function () { document.getElementById('sidebar').classList.remove('open'); overlay.classList.remove('show'); };
+
+        document.getElementById('ptLogoutBtn').onclick = function () {
+          localStorage.removeItem(KX.SESSION_KEY);
+        };
+
+        async function loadPlatformTab(tab) {
+          currentTab = tab;
+          host.innerHTML = '';
+          if (tab === 'console' && KX.pages && KX.pages.platform_console) {
+            await KX.pages.platform_console(host);
+          } else if (KX.SAAS && KX.SAAS.renderConsole) {
+            await KX.SAAS.renderConsole(host);
+          } else if (KX.pages && KX.pages.platform_console) {
+            await KX.pages.platform_console(host);
+          }
+          host.classList.remove('fade-in');
+          void host.offsetWidth;
+          host.classList.add('fade-in');
+        }
+
+        KX.App = KX.App || {};
+        KX.App.refresh = function () { loadPlatformTab(currentTab); };
+
+        document.getElementById('ptRefreshBtn').onclick = function () {
+          loadPlatformTab(currentTab);
+        };
+
+        document.querySelectorAll('[data-pt-tab]').forEach(function (btn) {
+          btn.onclick = function () {
+            document.querySelectorAll('[data-pt-tab]').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            loadPlatformTab(btn.getAttribute('data-pt-tab'));
+          };
+        });
+
+        await loadPlatformTab('tenants');
+      } catch (e) {
+        host.innerHTML = '<div class="card" style="border-color:#fecaca;background:#fef2f2;">' +
+          '<h3 style="color:var(--red);font-weight:800;">تعذر فتح لوحة المنصة</h3>' +
+          '<p style="font-weight:600;">' + KX.esc(e.message) + '</p></div>';
+        console.error(e);
+      }
+    });
+  </script>
+</body>
+</html>

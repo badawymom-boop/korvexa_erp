@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl" id="appHtmlRoot">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Korvexa Cloud ERP — شريكك الرقمي لإدارة أعمالك</title>
+  <meta name="description" content="نظام Korvexa Cloud ERP السحابي لإدارة المبيعات والمشتريات والمخزون والحسابات العامة والموارد البشرية">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b1120">
+  <link rel="icon" type="image/png" href="assets/logo-icon.png">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/korvexa.css">
+</head>
+<body>
+  <div class="support-banner" id="supportModeBanner">
+    <div>🛡️ <b>وضع الدعم الفني المباشر نشط:</b> أنت تتصفح وتدير حساب العميل <b id="supTargetTenantName">—</b> (<span class="mono" id="supTargetAccNo">—</span>)</div>
+    <button type="button" class="btn btn-sm" id="btnExitSupportSession">✕ إنهاء جلسة الدعم والعودة للمنصة</button>
+  </div>
+
+  <div class="nav-overlay" id="navOverlay"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/logo-icon.png" alt="Korvexa" id="brandLogoSm">
+        <div>
+          <div class="b-name">Korvexa ERP</div>
+          <div class="b-sub" id="sbTagline">شريكك الرقمي لإدارة أعمالك</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav"></nav>
+
+      <div class="sidebar-foot">
+        <span>● Korvexa Cloud ERP متصل سحابياً</span>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button type="button" class="icon-btn" id="navToggle" aria-label="القائمة">☰</button>
+        <div class="brand-mini">
+          <div>
+            <div class="company-name" id="topCompany">Korvexa Cloud ERP</div>
+            <div class="company-sub" id="topSub">شريكك الرقمي لإدارة أعمالك</div>
+          </div>
+        </div>
+
+        <div class="kx-support-pill" id="topSupportBadges" title="رقم الحساب ورمز الدعم اللحظي">
+          <span>🆔 <b class="mono" id="topAccountNo">—</b></span>
+          <span>|</span>
+          <span>🔐 <b class="mono" id="topSupportPin">------</b> <small id="topPinTimer">05:00</small></span>
+        </div>
+
+        <div class="topbar-spacer"></div>
+
+        <div class="tb-actions">
+          <button type="button" class="kx-lang-pill" id="btnAppLang" title="تغيير لغة الواجهة">EN 🌐</button>
+          <button type="button" class="icon-btn" id="btnCloudSync" title="مزامنة البيانات السحابية الآن">☁️</button>
+          <button type="button" class="icon-btn" id="btnPalette" title="بحث وانتقال سريع (Ctrl+K)">⌘</button>
+          <button type="button" class="icon-btn" id="btnTheme" title="الوضع الليلي / النهاري">🌓</button>
+
+          <div class="kx-user-wrap" id="userMenuWrap">
+            <div class="user-pill" id="userPill" title="خيارات الحساب والمؤسسة">
+              <div class="u-av" id="userAv">م</div>
+              <div>
+                <div class="u-name" id="userName">مستخدم</div>
+                <div class="u-role" id="userRole">مالك المنشأة</div>
+              </div>
+              <span style="font-size:.7rem;opacity:.7;">▾</span>
+            </div>
+
+            <div class="kx-user-menu" id="userDropdown">
+              <button type="button" id="mnuMyProfile">👤 البريد الشخصي والأمان</button>
+              <button type="button" id="mnuOrgSettings">⚙️ إعدادات المؤسسة والشركة</button>
+              <button type="button" id="mnuAccountInfo">🏢 معلومات الحساب: <b class="mono" id="ddAccountNo">—</b></button>
+              <button type="button" id="mnuSupportInfo">🔐 رمز الدعم اللحظي: <b class="mono" id="ddSupportPin">------</b></button>
+              <button type="button" class="kx-dd-upgrade" id="mnuUpgradePlan">🔄 تجديد / ترقية الباقة</button>
+              <hr class="kx-dd-sep">
+              <button type="button" class="danger" id="mnuLogout">🚪 تسجيل الخروج الآمن</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-host" id="pageHost"></main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastStack"></div>
+    <script>
+    (async function () {
+      var v = '38.0';
+      try {
+        var apiUrl = ['https:/', '/github.com'].join('');
+        var res = await fetch(apiUrl, { cache: 'no-store' });
+        if (res.ok) {
+          var data = await res.json();
+          if (data && data.sha) v = data.sha.slice(0, 8);
+        }
+      } catch (e) {}
+
+      var scripts = [
+        'js/kx-core.js',
+        'js/kx-db.js',
+        'js/kx-cloud.js',
+        'js/kx-auth.js',
+        'js/kx-ui.js',
+        'js/kx-print-ai-v11.js',
+        'js/kx-accounting.js',
+        'js/kx-partners.js',
+        'js/kx-inventory.js',
+        'js/kx-sales.js',
+        'js/kx-purchases.js',
+        'js/kx-treasury.js',
+        'js/kx-attendance.js',
+        'js/kx-hr.js',
+        'js/kx-hr-platform-v11.js',
+        'js/kx-fleet.js',
+        'js/kx-marketing.js',
+        'js/kx-sitebuilder.js',
+        'js/kx-tax.js',
+        'js/kx-reports.js',
+        'js/kx-details.js',
+        'js/kx-settings.js',
+        'js/kx-verticals.js',
+        'js/kx-manufacturing.js',
+        'js/kx-io-engine.js',
+        'js/kx-enterprise-suites.js',
+        'js/kx-i18n.js',
+        'js/kx-app.js',
+        'js/kx-account-support.js'
+      ];
+
+      function loadNext(i) {
+        if (i >= scripts.length) {
+          if (document.readyState !== 'loading') {
+            document.dispatchEvent(new Event('DOMContentLoaded'));
+          }
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = scripts[i] + '?v=' + v;
+        s.onload = function () { loadNext(i + 1); };
+        s.onerror = function () { loadNext(i + 1); };
+        document.body.appendChild(s);
+      }
+      loadNext(0);
+    })();
+  </script>
+</body>
+</html>
+

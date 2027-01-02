@@ -1,0 +1,17 @@
+{
+  "name": "Korvexa Cloud ERP — SaaS Edition",
+  "short_name": "Korvexa",
+  "description": "منصة سحابية متعددة المشتركين: محاسبة، مخازن، مبيعات، HR وبصمة، أسطول، تسويق، موقع إلكتروني، ضرائب 22 دولة عربية وذكاء اصطناعي — تعمل حتى بدون إنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    { "src": "assets/logo-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/logo-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/logo-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
